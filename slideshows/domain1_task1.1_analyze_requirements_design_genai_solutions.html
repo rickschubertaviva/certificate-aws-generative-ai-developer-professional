@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 1 · Task 1.1 — Analyze requirements and design GenAI solutions</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 1</div>
+  <h1>Task 1.1: Analyze requirements and design GenAI solutions</h1>
+  <p class="big muted">How to go from “we want to use GenAI” to a design you can defend — with the right model, the right deployment option, a proven PoC, and a repeatable standard.</p>
+  <div class="grid3" style="margin-top:30px">
+    <div class="card o"><h3>Skill 1.1.1</h3>Create architectural designs that fit business needs and technical constraints (FMs, integration patterns, deployment strategies).</div>
+    <div class="card b"><h3>Skill 1.1.2</h3>Build proof-of-concepts to validate feasibility, performance and business value before full-scale deployment (e.g. Amazon Bedrock).</div>
+    <div class="card g"><h3>Skill 1.1.3</h3>Create standardized components for consistent implementations (AWS Well-Architected Framework, WA Tool Generative AI Lens).</div>
+  </div>
+  <p class="muted" style="margin-top:30px">Use ← / → keys (or the buttons below) to navigate.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>The generative AI lifecycle</h2>
+  <p>The Well-Architected Generative AI Lens describes six phases. Task 1.1 lives mostly in the first two — but you design with all six in mind.</p>
+  <div class="flow">
+    <div class="step">1. Scoping</div><div class="arrow">→</div>
+    <div class="step">2. Model selection</div><div class="arrow">→</div>
+    <div class="step">3. Model customization</div><div class="arrow">→</div>
+    <div class="step">4. Development &amp; integration</div><div class="arrow">→</div>
+    <div class="step">5. Deployment</div><div class="arrow">→</div>
+    <div class="step">6. Continuous improvement</div><div class="arrow">↺</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Not a waterfall</h3>AWS says an <b>iterative</b> approach is required to get to a working prototype. You loop back (e.g. a PoC shows the model is too slow → back to model selection).</div>
+    <div class="card b"><h3>Every phase × 6 pillars</h3>Each phase is evaluated against the six Well-Architected pillars: operational excellence, security, reliability, performance efficiency, cost optimization, sustainability.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lifecycle.html">GenAI Lens – Generative AI lifecycle</a> · <a href="https://aws.amazon.com/blogs/architecture/announcing-the-aws-well-architected-generative-ai-lens/">Announcing the GenAI Lens</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Analyze requirements</div>
+  <h2>Phase 1 — Scoping: understand the problem first</h2>
+  <p>The primary focus is to decide <b>whether GenAI is even relevant</b> to the problem, and at what risk and cost.</p>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Questions AWS tells you to ask</h3>
+      <ul>
+        <li>What kinds of models do we need to consider?</li>
+        <li>Will an <b>off-the-shelf</b> model do, or must we <b>customize</b>?</li>
+        <li>Is <b>one model</b> enough, or do we need <b>several models</b> in an orchestrated workflow?</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Outputs of good scoping</h3>
+      <ul>
+        <li><b>Success metrics</b> — how you will measure model performance</li>
+        <li>Technical &amp; organizational <b>feasibility</b></li>
+        <li>A <b>risk profile</b> (technology + business risks)</li>
+        <li>Availability &amp; quality of data (if customizing)</li>
+        <li><b>Cost drivers</b>: prompt length, data access patterns, model choice, agent orchestration</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Scoping is writing the “definition of done” before you write code. Without success metrics, you can’t later prove a PoC worked.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lifecycle.html">GenAI Lens – Scoping</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Analyze requirements</div>
+  <h2>Scoping tool: the Generative AI Security Scoping Matrix</h2>
+  <p>Five scopes classify <i>how much of the stack you own</i>. The further right, the more control — and the more responsibility.</p>
+  <table>
+    <tr><th>Scope</th><th>What it is</th><th>Your perspective</th></tr>
+    <tr><td><b>1</b> Consumer app</td><td>Public GenAI service used as-is</td><td rowspan="2"><span class="pill o">Buyer</span> data governance, review enterprise agreements</td></tr>
+    <tr><td><b>2</b> Enterprise app</td><td>Business app with GenAI features</td></tr>
+    <tr><td><b>3</b> Pre-trained models</td><td>You build an app on an existing FM (e.g. via Amazon Bedrock)</td><td rowspan="3"><span class="pill b">Builder</span> decide which data is in scope, do threat modeling</td></tr>
+    <tr><td><b>4</b> Fine-tuned models</td><td>You fine-tune an existing FM with your data</td></tr>
+    <tr><td><b>5</b> Self-trained models</td><td>You train a model from scratch</td></tr>
+  </table>
+  <div class="tip">Most builders land in Scope 3 or 4. Scope 5 needs the most expertise, money and time. A trained model inherits the data classification of its training data.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/whitepapers/latest/navigating-security-landscape-genai/scoping-generative-ai-use-cases.html">Scoping generative AI use cases</a> · <a href="https://aws.amazon.com/blogs/security/securing-generative-ai-data-compliance-and-privacy-considerations/">Securing generative AI (Security Blog)</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Deployment strategy</div>
+  <h2>Three layers of GenAI on AWS</h2>
+  <div class="grid3">
+    <div class="card g"><h3>1. Ready-to-use assistants</h3>Amazon Quick Suite, Kiro. No model to choose or manage.<br><br><span class="muted">Use for employee productivity / dev assistance.</span></div>
+    <div class="card o"><h3>2. Build apps &amp; agents</h3><b>Amazon Bedrock</b> — fully managed, serverless access to many FMs through a single API, plus RAG, guardrails, customization.<br><b>Amazon Bedrock AgentCore</b> — build, deploy, operate agents with any framework or model.</div>
+    <div class="card b"><h3>3. Host / customize / train yourself</h3><b>Amazon SageMaker AI</b>, <b>SageMaker HyperPod</b>, or self-managed on <b>EC2 / EKS / ECS</b>.<br><br><span class="muted">More control ↔ more operational work.</span></div>
+  </div>
+  <div class="analogy">Golden rule from AWS: <b>start with the most managed option that meets your requirements</b>, and only move toward more control when a specific requirement forces you to.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choosing a generative AI service</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Deployment strategy</div>
+  <h2>Quick decision path for inference</h2>
+  <p><b>Start with Amazon Bedrock.</b> Then check these in order — each is a common reason to pick something else:</p>
+  <table>
+    <tr><th>#</th><th>Question</th><th>If “yes” →</th></tr>
+    <tr><td>1</td><td>Is the model <b>unavailable in Bedrock</b> (and can’t be brought in via Custom Model Import)?</td><td>SageMaker AI / HyperPod (standard formats) or self-managed (nonstandard / proprietary formats)</td></tr>
+    <tr><td>2</td><td>Do you need <b>deeper control</b> (inference engine, speculative decoding, custom quantization, specific accelerators)?</td><td>SageMaker AI, HyperPod or self-managed</td></tr>
+    <tr><td>3</td><td>Is the model <b>unavailable in the Region</b> you must use, and cross-Region inference doesn’t meet residency rules?</td><td>Host it in that Region on SageMaker AI / HyperPod / self-managed</td></tr>
+  </table>
+  <h3>Among the “more control” options</h3>
+  <ul>
+    <li><b>SageMaker AI</b> — most managed; standard model formats; inference endpoints.</li>
+    <li><b>SageMaker HyperPod</b> — nonstandard formats or more framework control; AWS still handles cluster resiliency.</li>
+    <li><b>EC2 / EKS / ECS</b> — full control, full responsibility (deploy, scale, patch, monitor).</li>
+  </ul>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choose</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Appropriate FMs</div>
+  <h2>Phase 2 — Choosing a foundation model</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Selection factors (AWS decision guide)</h3>
+      <ul>
+        <li><b>Modality</b> — text, image, video, audio, embeddings</li>
+        <li><b>Quality of response</b> — usually the <i>most important</i> criterion</li>
+        <li><b>Inference latency</b> — smaller = usually faster &amp; cheaper</li>
+        <li><b>Context window</b> — long docs / long conversations</li>
+        <li><b>Reasoning &amp; tool use</b> — matters for agents</li>
+        <li><b>Price</b> — per token / per request vs value</li>
+        <li><b>Customization support</b></li>
+        <li><b>Lifecycle</b> — Bedrock models go <code>Active → Legacy → End-of-Life</code></li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Modality → example models</h3>
+      <table>
+        <tr><td>Language tasks</td><td>Amazon Nova 2 Lite, Anthropic Claude</td></tr>
+        <tr><td>Search / RAG embeddings</td><td>Amazon Nova Multimodal Embeddings, Amazon Titan Text Embeddings V2</td></tr>
+        <tr><td>Image generation</td><td>Amazon Nova Canvas, Stability AI Stable Image</td></tr>
+        <tr><td>Video generation</td><td>Amazon Nova Reel, Luma AI Ray2</td></tr>
+      </table>
+      <p class="muted">The GenAI Lens also lists: size, accuracy, training data, compatibility with existing infrastructure, and the provider’s data usage policies.</p>
+    </div>
+  </div>
+  <div class="tip">Plan for model upgrades from day one (lifecycle!). A design that hard-codes one model version is a weak design.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide – Choosing a foundation model</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lifecycle.html">GenAI Lens – Model selection</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Appropriate FMs</div>
+  <h2>Do you even need to customize the model?</h2>
+  <p>AWS: <i>“Many use cases need no customization: good prompts and RAG with Amazon Bedrock Knowledge Bases are often enough.”</i></p>
+  <div class="flow">
+    <div class="step">Prompt engineering</div><div class="arrow">→</div>
+    <div class="step">RAG<br><span class="muted" style="font-weight:400">Bedrock Knowledge Bases</span></div><div class="arrow">→</div>
+    <div class="step">Fine-tuning / distillation / continued pre-training</div><div class="arrow">→</div>
+    <div class="step">Train from scratch</div>
+  </div>
+  <p class="muted">← cheaper, faster, less effort &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; more effort, cost, data needed →</p>
+  <div class="grid2">
+    <div class="card o"><h3>Customization in Amazon Bedrock</h3>
+      <ul>
+        <li><b>Supervised fine-tuning</b> — your labeled examples</li>
+        <li><b>Reinforcement fine-tuning</b> — reward functions (e.g. Lambda or a judge model)</li>
+        <li><b>Distillation</b> — big “teacher” → small, cheaper “student”</li>
+        <li><b>Continued pre-training</b> — your <i>unlabeled</i> domain data</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bring your own model</h3>
+      <b>Bedrock Custom Model Import</b>: run models you fine-tuned elsewhere (e.g. SageMaker AI) in Bedrock with on-demand throughput. Supported open-weight architectures only; weights in <b>Hugging Face format</b>.<br><br>
+      <b>SageMaker JumpStart</b>: deploy open-weight FMs and customize with <b>PEFT / LoRA</b>.
+    </div>
+  </div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Model customization, Customization needs, SageMaker AI</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Deployment strategies</div>
+  <h2>Amazon Bedrock consumption options</h2>
+  <table>
+    <tr><th>Option</th><th>What it is</th><th>Pick it when…</th></tr>
+    <tr><td><b>On-demand – Standard</b></td><td>Pay per token, no commitment, no idle cost</td><td>Variable, spiky or unpredictable traffic</td></tr>
+    <tr><td><b>On-demand – Priority</b></td><td>Fastest response times, price premium</td><td>Time-sensitive, latency-critical apps</td></tr>
+    <tr><td><b>On-demand – Flex</b></td><td>Lower cost; requests may see more latency</td><td>Non-time-critical workloads</td></tr>
+    <tr><td><b>Reserved</b></td><td>Dedicated throughput with term commitment (account-level)</td><td>Predictable workloads</td></tr>
+    <tr><td><b>Provisioned Throughput</b></td><td>Buy <b>model units</b> (tokens/minute), billed hourly; commitment of 1 or 6 months, or no commitment</td><td>Consistent, guaranteed throughput for a base or custom model</td></tr>
+    <tr><td><b>Custom model deployment (on-demand)</b></td><td>Deploy a supported custom model and pay per token; use the deployment ARN as <code>modelId</code></td><td>Custom model with variable traffic (supported models &amp; Regions only)</td></tr>
+    <tr><td><b>Batch inference</b></td><td>Prompts in a file in S3 → outputs to S3, asynchronous. Select models at <b>50% lower price</b> than on-demand</td><td>No real-time need (e.g. nightly summarization, bulk embeddings)</td></tr>
+  </table>
+  <div class="trap">Batch inference does <b>not</b> support provisioned models or tool calls. Inference profiles (cross-Region) do <b>not</b> support Provisioned Throughput.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-120b.html">Bedrock model card – Service tiers</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/deploy-custom-model-on-demand.html">Deploy a custom model for on-demand inference</a> · <a href="https://docs.aws.amazon.com/cli/latest/reference/bedrock/create-provisioned-model-throughput.html">create-provisioned-model-throughput</a> · <a href="https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/">Cost optimization for Bedrock</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Batch inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">Cross-Region inference</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Technical constraints</div>
+  <h2>Cross-Region inference (CRIS) &amp; data residency</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Geographic CRIS</h3>Requests stay within a geography (e.g. US, EU, APAC). Use it when you have <b>data residency</b> requirements. Inference profile IDs carry a geo prefix such as <code>us.</code></div>
+    <div class="card b"><h3>Global CRIS</h3>Can route to any supported commercial Region worldwide. Highest throughput; about <b>10% cheaper</b> on token pricing than geographic CRIS.</div>
+  </div>
+  <h3>Facts to remember</h3>
+  <ul>
+    <li>No additional routing cost — you pay based on the Region you call from.</li>
+    <li>Data stays on the AWS network, encrypted in transit; CloudTrail logs the request in your <b>source</b> Region (incl. where it was processed).</li>
+    <li>It raises throughput and reduces throttling during peaks.</li>
+    <li>If residency must stay in <b>one single Region</b> where the model isn’t offered → CRIS can’t help; host the model there (SageMaker AI / HyperPod / self-managed).</li>
+  </ul>
+  <div class="trap">AWS describes CRIS as a <b>capacity</b> mechanism, not a failover / disaster-recovery mechanism.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide – Cross-Region inference, Regions and data residency</a> · <a href="https://aws.amazon.com/blogs/machine-learning/implementing-resilience-patterns-with-amazon-bedrock-and-llm-gateway/">Resilience patterns with Bedrock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-supported.html">Inference profile prefixes</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Deployment strategies</div>
+  <h2>If you host on SageMaker AI: pick the inference option</h2>
+  <table>
+    <tr><th>Option</th><th>Best for</th><th>Key limits / notes</th></tr>
+    <tr><td><b>Real-time inference</b></td><td>Sustained traffic, low &amp; consistent latency</td><td>Payload &lt; 6 MB; processing up to 60 s; autoscaling; GPU support</td></tr>
+    <tr><td><b>Serverless inference</b></td><td>Intermittent / unpredictable traffic with idle periods</td><td>Payload ≤ 4 MB; <b>no GPU</b> (suits small CPU models); cold starts; scales to zero</td></tr>
+    <tr><td><b>Asynchronous inference</b></td><td>Large payloads, long processing, queue requests</td><td>Payload ≤ 1 GB; up to 15 min processing</td></tr>
+    <tr><td><b>Batch transform</b></td><td>Offline predictions on big datasets available up front</td><td>Payload ≤ 100 MB per request</td></tr>
+  </table>
+  <div class="tip">“Large FM + needs a GPU” rules out Serverless Inference → use a GPU-based real-time (or async) endpoint.</div>
+  <div class="analogy">Bedrock on-demand: pay per token, nothing to run. SageMaker endpoints: you pay for instances whether they’re used or not — cheaper only at sustained high utilization or with existing compute commitments.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html">SageMaker inference feature matrix</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hosting-faqs.html">Model Hosting FAQs</a> · <a href="https://aws.amazon.com/sagemaker/ai/faqs/">SageMaker AI FAQs</a> · <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide – Cost and usage patterns</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Integration patterns</div>
+  <h2>Integration patterns for calling FMs</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Converse API (<code>Converse</code> / <code>ConverseStream</code>)</h3>
+      One consistent API for all Bedrock models that support messages → <b>write code once, switch models</b> by changing <code>modelId</code>. Supports tool use (function calling) and guardrails. Model-specific params can still be passed.
+    </div>
+    <div class="card b"><h3>InvokeModel / InvokeModelWithResponseStream</h3>
+      Base inference operations with model-specific request bodies. Still valid, but less portable across models.
+    </div>
+    <div class="card g"><h3>Streaming vs batch</h3>
+      Use <code>ConverseStream</code> for token-by-token chat UX. Use batch inference for offline bulk jobs.
+    </div>
+    <div class="card p"><h3>Common gateway pattern</h3>
+      Combine services: Bedrock for frontier/proprietary models + SageMaker AI / HyperPod for fine-tuned or open-weight models, <b>behind a common gateway layer</b> with consistent safeguards such as <b>Amazon Bedrock Guardrails</b>.
+    </div>
+  </div>
+  <div class="tip">Requirement says “switch or compare models with minimal code changes” → think <b>Converse API</b> (and a model-agnostic gateway).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Inference using Converse API</a> · <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide – Using more than one service</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Putting it together</div>
+  <h2>A typical serverless GenAI design (illustrative)</h2>
+  <div class="arch">
+    <div class="box"><b>Client</b>Web / mobile app</div>
+    <div class="box"><b>Amazon API Gateway</b>Auth, throttling, single entry point</div>
+    <div class="box"><b>AWS Lambda</b>Business logic, prompt templating, calls Converse API</div>
+    <div class="box"><b>Amazon Bedrock</b>FM via on-demand / CRIS profile<br>+ Guardrails<br>+ Knowledge Bases (RAG)</div>
+    <div class="box"><b>Data</b>Docs in S3 → vector store for RAG</div>
+  </div>
+  <h3>Why this maps to the requirements</h3>
+  <ul>
+    <li><b>Spiky traffic, small team</b> → serverless end-to-end, pay per use, lowest operational burden.</li>
+    <li><b>Need to swap models later</b> → Converse API, model ID as configuration.</li>
+    <li><b>Responsible AI</b> → Guardrails filter harmful content, redact sensitive info, contextual grounding checks.</li>
+    <li><b>Company knowledge</b> → RAG with Bedrock Knowledge Bases instead of fine-tuning.</li>
+  </ul>
+  <p class="muted">This is a common composition of documented services, not a single official AWS reference architecture. Swap pieces when constraints change (see next slide).</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide – Bedrock features (Knowledge Bases, Guardrails, Converse API)</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.1 · Cheat sheet</div>
+  <h2>Constraint → design choice</h2>
+  <table>
+    <tr><th>Requirement / constraint in the question</th><th>Likely answer</th></tr>
+    <tr><td>Unpredictable, spiky traffic; no ops team</td><td>Bedrock on-demand (serverless)</td></tr>
+    <tr><td>Consistent performance guaranteed; custom Bedrock model</td><td>Provisioned Throughput</td></tr>
+    <tr><td>Millions of docs overnight, no real-time need, cut cost</td><td>Bedrock batch inference (S3 in/out)</td></tr>
+    <tr><td>More throughput / fewer throttles, data must stay in EU</td><td>Geographic cross-Region inference profile</td></tr>
+    <tr><td>Max throughput, process anywhere, lower cost</td><td>Global cross-Region inference</td></tr>
+    <tr><td>Must stay in one Region where the model isn’t in Bedrock</td><td>Host in that Region on SageMaker AI / HyperPod</td></tr>
+    <tr><td>Fine-tuned open-weight model, want serverless</td><td>Bedrock Custom Model Import (HF-format weights)</td></tr>
+    <tr><td>Need to control inference engine / quantization / accelerators</td><td>SageMaker AI, HyperPod or self-managed</td></tr>
+    <tr><td>Answer questions from internal documents</td><td>RAG (Bedrock Knowledge Bases) before fine-tuning</td></tr>
+    <tr><td>Switch models without code changes</td><td>Converse API (+ gateway)</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choosing a generative AI service</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">Cross-Region inference</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.2 · Proof of concept</div>
+  <h2>Why a PoC — and how not to do it</h2>
+  <div class="grid2">
+    <div class="card o"><h3>A PoC must validate three things</h3>
+      <ul>
+        <li><b>Feasibility</b> — can the model do the task at the required quality?</li>
+        <li><b>Performance</b> — latency, throughput, quotas/capacity in your Region</li>
+        <li><b>Business value</b> — cost per request vs value delivered</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>The anti-pattern: “vibe testing”</h3>
+      AWS warns that many teams validate GenAI on their <i>emotional reaction</i> to outputs instead of real criteria — and get stuck in a never-ending test cycle. Without quantitative tests you also can’t safely move to newer, cheaper models later.
+    </div>
+  </div>
+  <h3>Do this instead</h3>
+  <ul>
+    <li>Use the <b>success metrics</b> defined during scoping.</li>
+    <li>Test on <b>your own data</b> — validate routing, performance and economics on your workload, not on published behavior or list prices.</li>
+    <li>Run statistically meaningful test sets (typically hundreds of test cases).</li>
+    <li>Include quality, safety, component-level and <b>price-performance</b> tests.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/publicsector/going-beyond-vibes-evaluating-your-amazon-bedrock-workloads-for-production/">Going beyond vibes</a> · <a href="https://aws.amazon.com/blogs/machine-learning/operationalize-generative-ai-workloads-and-scale-to-hundreds-of-use-cases-with-amazon-bedrock-part-1-genaiops/">GenAIOps with Bedrock</a> · <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide – Validate before you commit</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.2 · PoC toolkit</div>
+  <h2>Fast experimentation with Amazon Bedrock</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock playgrounds (console)</h3>
+      <ul>
+        <li><b>Chat</b> and <b>text</b> playgrounds; configure inference parameters.</li>
+        <li>Chat playground shows <b>latency, input tokens, output tokens, cost</b>.</li>
+        <li><b>Define metric criteria</b> the model metrics should match.</li>
+        <li><b>Compare mode</b>: up to <b>3 models</b> side by side.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Amazon Bedrock in SageMaker Unified Studio</h3>
+      Discover models, try prompts in a playground, and build GenAI apps with knowledge bases and guardrails — with <b>little or no code</b>. Apps can be shared and compared too.
+    </div>
+    <div class="card g"><h3>Converse API in a notebook / Lambda</h3>
+      Same code, different <code>modelId</code> → quick programmatic comparisons. Capture token usage and latency (e.g. publish to CloudWatch).
+    </div>
+    <div class="card p"><h3>Prompt management &amp; Flows</h3>
+      Version and reuse prompts; build workflows visually linking prompts, models, knowledge bases, guardrails and Lambda (Bedrock Flows, formerly Prompt Flows).
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-playground-chat.html">Chat playground</a> · <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-playground-text.html">Text playground</a> · <a href="https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/bedrock-explore-chat-playground-app.html">Chat playground in Unified Studio</a> · <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.2 · Measure, don’t guess</div>
+  <h2>Amazon Bedrock Evaluations</h2>
+  <table>
+    <tr><th>Evaluation type</th><th>How it works</th><th>Use it for</th></tr>
+    <tr><td><b>Programmatic (automatic)</b></td><td>Built-in curated datasets or your own prompt dataset; predefined metrics like <b>accuracy, robustness, toxicity</b></td><td>Fast, objective baseline across models</td></tr>
+    <tr><td><b>Human-based</b></td><td>Your own <b>work team</b> (employees or industry SMEs, up to 50 workers per team) rates responses; compare up to 2 inference sources</td><td>Subjective metrics: friendliness, style, brand voice</td></tr>
+    <tr><td><b>LLM-as-a-judge</b></td><td>A <b>generator</b> model answers, an <b>evaluator</b> model scores and explains; built-in or custom metrics</td><td>Human-like quality judgments at scale (correctness, helpfulness, harmfulness…)</td></tr>
+    <tr><td><b>RAG evaluation</b></td><td>Dataset of queries + ground truth; checks retrieval and generated answers</td><td>Validating a knowledge base / RAG source</td></tr>
+  </table>
+  <ul>
+    <li>Can evaluate Bedrock FMs, Marketplace, customized and imported models — and <b>non-Bedrock</b> models by bringing your own inference responses.</li>
+    <li>Full report lands in the <b>S3 bucket</b> you specify.</li>
+  </ul>
+  <div class="tip">“Compare candidate FMs on our own data before choosing” → Bedrock model evaluation. “Brand-voice / tone” → human evaluation.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Evaluate the performance of Amazon Bedrock resources</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/human-worker-evaluations.html">Work teams for human evaluations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-jobs-management-create-human.html">Create a human-based evaluation job</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html">LLM as a judge</a> · <a href="https://aws.amazon.com/bedrock/faqs/">Bedrock FAQs</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.2 · From PoC to production</div>
+  <h2>Before you scale: the go / no-go checklist</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Technical</h3>
+      <ul>
+        <li>Quality meets the success metrics (evaluation scores, not vibes)</li>
+        <li>Latency meets the target at expected load</li>
+        <li><b>Capacity</b>: service quotas for the model + Region; CRIS or Provisioned Throughput if needed</li>
+        <li>Model / feature <b>availability in your Regions</b></li>
+        <li>Model lifecycle: how long will this version stay Active?</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Business</h3>
+      <ul>
+        <li>Cost per request at real volume (per-token vs. fully loaded instance cost)</li>
+        <li>Value delivered vs. cost — could a smaller model give the same result cheaper?</li>
+        <li>Risk profile accepted (security, compliance, responsible AI)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">AWS notes capacity “can override every other criterion”: the right option on paper isn’t right if you can’t get enough capacity in the Region you need.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Capacity and throughput, Cost and usage patterns, Choosing a foundation model</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.3 · Standardization</div>
+  <h2>AWS Well-Architected + the Generative AI Lens</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Operational excellence</h3>Run &amp; improve workloads; observability, automation, operational controls.</div>
+    <div class="card r"><h3>Security</h3>Protect data, systems and assets.</div>
+    <div class="card b"><h3>Reliability</h3>Perform correctly and consistently; recover automatically.</div>
+    <div class="card g"><h3>Performance efficiency</h3>Use compute efficiently as demand and tech evolve.</div>
+    <div class="card p"><h3>Cost optimization</h3>Deliver business value at the lowest price point.</div>
+    <div class="card g"><h3>Sustainability</h3>Long-term environmental, economic and societal impact.</div>
+  </div>
+  <h3>What the GenAI Lens adds</h3>
+  <ul>
+    <li>Best practices per <b>lifecycle phase × pillar</b> for apps on <b>Amazon Bedrock</b>, <b>Amazon Q</b> and <b>SageMaker AI</b> (cloud-agnostic, with AWS implementation guidance).</li>
+    <li>Covers model selection, prompt engineering, model customization, workload integration, continuous improvement. <b>Excludes</b> model training and advanced customization techniques.</li>
+    <li>Includes responsible AI, data architecture and agentic AI preambles, plus architecture scenarios (e.g. multi-tenant GenAI platform).</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lens.html">Generative AI Lens</a> · <a href="https://aws.amazon.com/blogs/architecture/announcing-the-updated-aws-well-architected-generative-ai-lens/">Updated GenAI Lens</a> · <a href="https://aws.amazon.com/blogs/architecture/announcing-the-aws-well-architected-generative-ai-lens/">Announcing the GenAI Lens</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.3 · Standardization</div>
+  <h2>The 6 GenAI Lens design principles</h2>
+  <div class="grid2">
+    <div class="card o"><h3>1. Design for controlled autonomy</h3>Guardrails, boundaries, clear failure conditions keep AI systems safe, efficient and cost-effective.</div>
+    <div class="card b"><h3>2. Implement comprehensive observability</h3>Metrics across every layer: user feedback, model behavior, resource use, security events.</div>
+    <div class="card g"><h3>3. Optimize resource efficiency</h3>Choose components on <b>empirical</b> requirements, not assumptions; right-size models.</div>
+    <div class="card r"><h3>4. Establish distributed resilience</h3>Stay up despite component or regional failure: redundancy, automated recovery, geographic distribution.</div>
+    <div class="card p"><h3>5. Standardize resource management</h3>Centralized catalogs &amp; controls for <b>prompts, models and access permissions</b>; version control.</div>
+    <div class="card o"><h3>6. Secure interaction boundaries</h3>Least privilege, secure comms, input/output sanitization, monitoring.</div>
+  </div>
+  <div class="tip">Principle 5 is the heart of Skill 1.1.3: standardized, centrally governed components → consistent implementations across teams.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/design-principles.html">GenAI Lens – Design principles</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.3 · AWS WA Tool</div>
+  <h2>Using the AWS Well-Architected Tool</h2>
+  <p>In the WA Tool you define a workload, answer the review questions, and receive an <b>improvement plan</b> listing high and medium risks with remediation steps.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Lens Catalog</h3>Official AWS lenses, including <b>Generative AI</b>, available to all users with <b>no installation</b>. The Well-Architected Framework lens is applied by default to all workloads.</div>
+    <div class="card b"><h3>Custom lenses</h3>Add your <b>own pillars, questions, best practices and improvement plans</b> (JSON). Publish a version, then share with up to 300 accounts/users, or with AWS Organizations / OUs.</div>
+    <div class="card g"><h3>Profiles</h3>Capture business context and goals → WA Tool <b>prioritizes</b> the most relevant questions and risks.</div>
+    <div class="card p"><h3>Review templates</h3>Pre-fill answers common across many workloads → <b>consistency and standardization</b> across teams.</div>
+  </div>
+  <div class="tip">“Enforce our company’s own GenAI standards in every team’s architecture review” → <b>custom lens</b> shared through AWS Organizations (alongside the Generative AI lens from the Lens Catalog).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/userguide/lens-catalog.html">Lens Catalog</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/userguide/lenses-sharing.html">Sharing a custom lens</a> · <a href="https://aws.amazon.com/documentation-overview/well-architected-tool/">WA Tool docs – customized reviews</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/userguide/tool-profiles.html">Tool profiles</a> · <a href="https://aws.amazon.com/blogs/mt/expand-the-depth-of-well-architected-reviews-with-the-new-lens-catalog-feature/">Lens Catalog blog</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 1.1.3 · Standardized components</div>
+  <h2>What “standardized components” look like in practice</h2>
+  <table>
+    <tr><th>Component</th><th>How to standardize it</th><th>Lens link</th></tr>
+    <tr><td>Infrastructure</td><td>IaC with AWS CDK, CloudFormation or Terraform; versioned; CI/CD pipelines; quick rollbacks</td><td>Ops excellence – <i>automate operational management</i></td></tr>
+    <tr><td>Prompts</td><td>Central catalog with versions and templates (e.g. Bedrock Prompt Management)</td><td>Ops excellence – <i>establish operational controls</i></td></tr>
+    <tr><td>Model access</td><td>Model catalog + model routing / common gateway; Converse API</td><td>Model selection phase; <i>standardize resource management</i></td></tr>
+    <tr><td>Safety</td><td>Shared Bedrock Guardrails applied regardless of the model</td><td>Design for controlled autonomy</td></tr>
+    <tr><td>Quality gates</td><td>Standard evaluation datasets &amp; metrics (Bedrock Evaluations)</td><td>Ops excellence – model performance evaluation</td></tr>
+    <tr><td>Cost controls</td><td>Limits on prompt length, response size, workflow stop conditions</td><td>Cost optimization principles</td></tr>
+  </table>
+  <div class="analogy">The multi-tenant GenAI platform scenario in the lens packages these as shared <b>building blocks</b> for lines of business, so every team doesn’t reinvent security, governance and compliance.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/operational-excellence.html">Operational excellence</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html">Cost optimization</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lifecycle.html">Lifecycle – Model selection, Deployment</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/multi-tenant-generative-ai-platform-scenario.html">Multi-tenant platform scenario</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 1.1 questions</h2>
+  <div class="trap">Picking fine-tuning when <b>RAG or better prompts</b> would solve it — AWS says these are often enough.</div>
+  <div class="trap">Picking SageMaker endpoints for <b>spiky</b> traffic “to save money” — instance-based options only win at sustained high utilization.</div>
+  <div class="trap">Using <b>global</b> cross-Region inference when the question mentions <b>data residency</b> → geographic CRIS (or single-Region hosting).</div>
+  <div class="trap">Expecting Provisioned Throughput to work through an inference profile — it doesn’t.</div>
+  <div class="trap">Using SageMaker <b>Serverless Inference</b> for a large GPU model — it has no GPU support.</div>
+  <div class="trap">Treating the WA Generative AI Lens as covering <b>model training</b> — it explicitly excludes training and advanced customization.</div>
+  <div class="trap">Validating a PoC by “it looks good” — use evaluations with metrics tied to scoping success criteria.</div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="2">
+    <b>1.</b> A retailer wants to generate product descriptions for 2 million SKUs every night. Results are not needed in real time. The goal is to minimize cost on Amazon Bedrock.
+    <ul class="opts">
+      <li>A. On-demand Priority tier</li>
+      <li>B. Provisioned Throughput with a 6-month commitment</li>
+      <li>C. Bedrock batch inference with input/output in S3</li>
+      <li>D. SageMaker real-time endpoint</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Batch inference is for non-real-time bulk jobs and select models are 50% cheaper than on-demand. Priority costs more; PT and real-time endpoints are for steady online traffic.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>2.</b> An EU bank needs more throughput for a Bedrock model during peaks, but all processing must remain inside the EU.
+    <ul class="opts">
+      <li>A. Global cross-Region inference profile</li>
+      <li>B. Geographic (EU) cross-Region inference profile</li>
+      <li>C. Provisioned Throughput through a cross-Region inference profile</li>
+      <li>D. Move the workload to a US Region</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Geographic CRIS keeps processing within the geography. Global can route worldwide. PT isn’t supported through inference profiles.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>3.</b> A team must compare three candidate FMs on their own support tickets, including whether answers match the company’s brand voice.
+    <ul class="opts">
+      <li>A. Chat playground compare mode only</li>
+      <li>B. Public leaderboard benchmarks</li>
+      <li>C. Programmatic evaluation with built-in datasets only</li>
+      <li>D. Bedrock model evaluation with their own dataset, including a human-based evaluation for brand voice</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Use your own data; human evaluation fits subjective metrics like brand voice. Playground is good for exploration but not systematic validation.</div>
+  </div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="0">
+    <b>4.</b> A central architecture team wants every business unit to review its GenAI workloads against both AWS best practices and internal company rules, in a consistent way.
+    <ul class="opts">
+      <li>A. Apply the Generative AI lens from the WA Tool Lens Catalog and publish a custom lens with internal rules, shared via AWS Organizations</li>
+      <li>B. Email a spreadsheet checklist to each team</li>
+      <li>C. Use only the default Well-Architected Framework lens</li>
+      <li>D. Ask each team to write its own lens</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Lens Catalog gives the official GenAI lens; custom lenses add your own questions and can be shared with Organizations/OUs for consistency.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A team fine-tuned an open-weight model on SageMaker AI and now wants to run it serverless with on-demand pricing and minimal ops.
+    <ul class="opts">
+      <li>A. Deploy to SageMaker Serverless Inference with GPUs</li>
+      <li>B. Amazon Bedrock Custom Model Import (weights in Hugging Face format, supported architecture)</li>
+      <li>C. Self-manage on Amazon EKS</li>
+      <li>D. Retrain the model in Bedrock from scratch</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Custom Model Import runs supported fine-tuned models in Bedrock with on-demand throughput. Serverless Inference has no GPU support; EKS adds ops.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> The business wants to be able to move to newer, cheaper FMs in the future with minimal code changes.
+    <ul class="opts">
+      <li>A. Use InvokeModel with each provider’s native request body</li>
+      <li>B. Fine-tune the current model so it never needs replacing</li>
+      <li>C. Use the Bedrock Converse API with the model ID as configuration, plus a standard evaluation suite</li>
+      <li>D. Pin to one model version forever</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Converse gives one interface across models; a standard evaluation suite lets you prove the new model is as good before switching. Models also move to Legacy/EOL, so pinning forever fails.</div>
+  </div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>1.1.1 Design</h3>
+      <ul>
+        <li>Scope first: success metrics, risks, costs</li>
+        <li>Start with the most managed option (Bedrock)</li>
+        <li>Choose FM by modality, quality, latency, context, price, lifecycle</li>
+        <li>Prompts/RAG before fine-tuning</li>
+        <li>Match consumption option to traffic &amp; residency</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>1.1.2 PoC</h3>
+      <ul>
+        <li>Validate feasibility, performance, value</li>
+        <li>Playgrounds &amp; compare mode to explore</li>
+        <li>Bedrock Evaluations to measure</li>
+        <li>Your own data, not vibes</li>
+        <li>Check quotas, capacity, Regions, cost at scale</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>1.1.3 Standardize</h3>
+      <ul>
+        <li>6 pillars × lifecycle phases</li>
+        <li>6 GenAI Lens design principles</li>
+        <li>WA Tool: Lens Catalog, custom lenses, profiles, review templates</li>
+        <li>Shared prompts, gateways, guardrails, IaC, evaluations</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choosing a generative AI service</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lens.html">AWS Well-Architected Generative AI Lens</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Amazon Bedrock Evaluations</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">Cross-Region inference</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/userguide/lens-catalog.html">AWS WA Tool – Lens Catalog</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>
