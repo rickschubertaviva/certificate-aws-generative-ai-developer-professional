@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 3 · Task 3.3 — Implement AI governance and compliance mechanisms</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 3</div>
+  <h1>Task 3.3: Implement AI governance and compliance mechanisms</h1>
+  <p class="big muted">How to prove — to an auditor, a regulator or your own risk team — what your GenAI system is, where its data came from, what it said, who called it, and that the rules were enforced the whole time.</p>
+  <div class="grid2" style="margin-top:26px">
+    <div class="card o"><h3>Skill 3.3.1 · Compliance frameworks</h3>Programmatic model cards (SageMaker AI), automatic data lineage (AWS Glue), metadata tagging for source attribution, decision logs in CloudWatch Logs.</div>
+    <div class="card b"><h3>Skill 3.3.2 · Data source tracking</h3>Register data sources in the AWS Glue Data Catalog, tag FM-generated content with its sources, audit logging with AWS CloudTrail.</div>
+    <div class="card g"><h3>Skill 3.3.3 · Organizational governance</h3>Frameworks that align FM use with company policy, regulation and responsible AI principles — enforced consistently across accounts.</div>
+    <div class="card p"><h3>Skill 3.3.4 · Continuous monitoring</h3>Detect misuse, drift and policy violations; bias drift; alerting &amp; auto-remediation; token-level redaction; response logging; output policy filters.</div>
+  </div>
+  <p class="muted" style="margin-top:26px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01-domain3.html">AIP-C01 exam guide – Domain 3</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Governance = Document → Trace → Enforce → Monitor</h2>
+  <div class="flow">
+    <div class="step">1. Document<br><span class="muted" style="font-weight:400">model cards, registry</span></div><div class="arrow">→</div>
+    <div class="step">2. Trace<br><span class="muted" style="font-weight:400">catalog, lineage, metadata, logs</span></div><div class="arrow">→</div>
+    <div class="step">3. Enforce<br><span class="muted" style="font-weight:400">SCPs, IAM, Bedrock policies, Config</span></div><div class="arrow">→</div>
+    <div class="step">4. Monitor<br><span class="muted" style="font-weight:400">metrics, GuardDuty, drift, alarms</span></div><div class="arrow">↺</div>
+  </div>
+  <table>
+    <tr><th>Question an auditor asks</th><th>AWS building block</th></tr>
+    <tr><td>“What is this model for, and how risky is it?”</td><td>Amazon SageMaker Model Cards (+ Model Registry)</td></tr>
+    <tr><td>“Where did the training / RAG data come from?”</td><td>AWS Glue Data Catalog + Data Catalog lineage; document metadata</td></tr>
+    <tr><td>“What exactly did the model receive and answer?”</td><td>Amazon Bedrock model invocation logging → CloudWatch Logs / S3</td></tr>
+    <tr><td>“Who called which API, when, from where?”</td><td>AWS CloudTrail</td></tr>
+    <tr><td>“How do you guarantee every team follows the rules?”</td><td>SCPs, IAM condition keys, Amazon Bedrock policies in AWS Organizations, AWS Config</td></tr>
+    <tr><td>“How would you notice misuse or drift?”</td><td>Guardrail metrics in CloudWatch, GuardDuty AI Protection, drift/bias monitoring, alarms</td></tr>
+  </table>
+  <div class="analogy">Think of a flight recorder plus a maintenance logbook: the logbook (model card, lineage) says what the plane is and what was done to it; the recorder (invocation logs, CloudTrail) says what actually happened on every flight.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">SageMaker Model Cards</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html">Glue Data Catalog lineage</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Bedrock model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock + CloudTrail</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.1 · Compliance frameworks</div>
+  <h2>Amazon SageMaker Model Cards — the model’s “passport”</h2>
+  <p>Document critical details about a model <b>in a single place</b> for governance and reporting: intended use, risk rating, training details &amp; metrics, evaluation results, considerations and custom information.</p>
+  <div class="grid2">
+    <div class="card o"><h3>What goes in a card</h3>
+      <ul>
+        <li><b>Intended uses</b> — what it’s for <i>and</i> what it is <b>not</b> for, plus assumptions</li>
+        <li><b>Risk rating</b> — <code>unknown</code>, <code>low</code>, <code>medium</code>, <code>high</code> (you assign it)</li>
+        <li>Business details, training details, evaluation details</li>
+        <li><b>Additional information</b> — custom properties (structure itself is fixed)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Why auditors like it</h3>
+      <ul>
+        <li>Any edit other than the <b>approval status</b> creates a <b>new version</b> → immutable record, “cannot be tampered with”</li>
+        <li>Status: <code>Draft</code> → <code>PendingReview</code> → <code>Approved</code> → <code>Archived</code></li>
+        <li><b>Export to PDF</b> to share with stakeholders</li>
+        <li>Optional <b>KMS key</b> for highly sensitive content</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Model cards also work for models <b>not trained in SageMaker AI</b> (e.g. an FM you use) — but then nothing is auto-populated; you supply all the information.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Amazon SageMaker Model Cards</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards-faqs.html">Model card FAQs</a> · <a href="https://docs.aws.amazon.com/botocore/latest/reference/services/sagemaker/client/create_model_card.html">create_model_card API</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.1 · Programmatic model cards</div>
+  <h2>Creating model cards as code (CI/CD-friendly)</h2>
+  <div class="grid2">
+    <div class="card o"><h3>API: <code>CreateModelCard</code></h3>
+      <ul>
+        <li><code>ModelCardName</code>, <code>Content</code> (a string in the <b>model card JSON schema</b>), <code>ModelCardStatus</code>, optional <code>SecurityConfig.KmsKeyId</code>, <code>Tags</code></li>
+        <li>SageMaker Python SDK can <b>auto-populate</b> model and training info (everything available from <code>describe-model</code>)</li>
+        <li>Evaluation metrics: upload JSON reports from <b>SageMaker Clarify</b> or <b>Model Monitor</b> to S3 and give the S3 URI → parsed automatically</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Integrated with SageMaker Model Registry</h3>
+      <ul>
+        <li>Each model package version has <b>exactly one</b> model card (1:1)</li>
+        <li>Model cards update automatically when you change model package versions</li>
+        <li>Registry stores versions + <b>approval status</b>; <code>sagemaker:ModelApprovalStatus</code> condition key restricts who can mark a package <code>Approved</code></li>
+        <li>ML lineage tracking shows datasets, training jobs, pipelines, endpoints for a registered version</li>
+      </ul>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="step">Train / select FM</div><div class="arrow">→</div>
+    <div class="step">Pipeline calls CreateModelCard (Draft)</div><div class="arrow">→</div>
+    <div class="step">Attach eval reports (S3 URI)</div><div class="arrow">→</div>
+    <div class="step">Reviewer → Approved</div><div class="arrow">→</div>
+    <div class="step">Export PDF for auditors</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/botocore/latest/reference/services/sagemaker/client/create_model_card.html">create_model_card</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Model card JSON schema</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards-faqs.html">Model card FAQs</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture-generative-ai/model-customization.html">Security Reference Architecture for GenAI – Model customization</a> · <a href="https://aws.amazon.com/blogs/machine-learning/improve-governance-of-models-with-amazon-sagemaker-unified-model-cards-and-model-registry/">Unified Model Cards and Model Registry</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.2 · Register data sources</div>
+  <h2>AWS Glue Data Catalog — the inventory of your data</h2>
+  <p>Before you can trace data, it must be <b>registered</b>. The Data Catalog holds databases and tables (metadata) that describe your data stores.</p>
+  <table>
+    <tr><th>Way to populate the catalog</th><th>When to use</th></tr>
+    <tr><td><b>AWS Glue crawler</b></td><td>Most common &amp; recommended: automatically discovers data stores, infers schema, creates/updates tables; can run on a schedule to pick up new data and schema changes</td></tr>
+    <tr><td><b>Manual definition</b> (console, Lake Formation, CLI, Glue APIs)</td><td>Sources that cannot be crawled</td></tr>
+    <tr><td><b>Other AWS services</b> (e.g. Lake Formation, Athena)</td><td>Services that discover and register data sources for you</td></tr>
+    <tr><td><b>External catalogs / Hive Metastore import</b></td><td>Bring existing metadata (Databricks Unity Catalog, Snowflake Horizon, Hive Metastore)</td></tr>
+  </table>
+  <div class="tip">Bedrock model invocation logs written to S3 can themselves be <b>catalogued with AWS Glue</b> and queried with Amazon Athena — a common audit-reporting pattern.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/populate-catalog-methods.html">Populating the AWS Glue Data Catalog</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html">Using crawlers</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Bedrock invocation logging – S3 destination</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.1 · Automatic data lineage</div>
+  <h2>AWS Glue Data Catalog lineage</h2>
+  <p>Records how data moves and changes: which jobs read which datasets, which datasets they wrote, and (where possible) <b>which source columns each output column came from</b>.</p>
+  <div class="grid2">
+    <div class="card o"><h3>How it works</h3>
+      <ul>
+        <li><b>On by default</b> for AWS Glue <b>6.1+</b> Spark jobs (ETL, streaming, notebooks) — no library, script change or job parameter</li>
+        <li>Also captured by default from <b>Amazon EMR</b> (supported releases) and <b>Amazon SageMaker AI</b></li>
+        <li>Built on <b>OpenLineage</b>: events are sent with <code>PostLineageEvent</code>; job role needs <code>glue:PostLineageEvent</code></li>
+        <li>Records run context: account, Region, job name, run ID and the <b>IAM role</b> that ran it</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>What you get</h3>
+      <ul>
+        <li><b>Provenance &amp; compliance</b>: where a dataset came from and which jobs touch sensitive data</li>
+        <li><b>Impact / root-cause analysis</b></li>
+        <li>View on the table’s <b>Lineage</b> tab, via API (<code>GetLineageNode</code>), or SageMaker AI Studio</li>
+        <li><b>Audit with SQL</b>: optional Iceberg system table <code>aws-catalog.lineage.events</code></li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Read-only queries (plain <code>SELECT</code>) aren’t captured — lineage is emitted when a job <b>writes</b>. Glue versions earlier than 6.1 don’t support Data Catalog lineage (older jobs could send lineage to Amazon DataZone via “Generate lineage events”).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html">What is data lineage in the Glue Data Catalog?</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-glue-etl.html">Lineage for AWS Glue ETL jobs</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-aws-services.html">Automatic lineage capture from AWS services</a> · <a href="https://docs.aws.amazon.com/datazone/latest/userguide/datazone-data-lineage.html">Data lineage in Amazon DataZone</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skills 3.3.1 / 3.3.2 · Source attribution</div>
+  <h2>Metadata tagging so every answer can name its source</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Tag the documents (Bedrock Knowledge Bases, S3)</h3>
+      <ul>
+        <li>Add a sidecar file <code>fileName.extension.metadata.json</code> in the <b>same folder</b> as the document (max <b>10 KB</b>)</li>
+        <li>Attributes like <code>source_system</code>, <code>owner</code>, <code>classification</code>, <code>created_date</code></li>
+        <li><code>includeForEmbedding</code>: <code>false</code> = stored for filtering only; <code>true</code> = also prepended to the chunk before embedding</li>
+        <li>Use <b>metadata filters</b> at query time (e.g. only <code>department = HR</code>)</li>
+      </ul>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;font-size:.85rem;color:#ffd27a">{ "metadataAttributes": {
+    "source_system": "policy-portal",
+    "classification": "internal" } }</pre>
+    </div>
+    <div class="card b"><h3>Attribute the generated content</h3>
+      <ul>
+        <li><code>RetrieveAndGenerate</code> (and <code>InvokeAgent</code>) return <b><code>citations</code></b></li>
+        <li>Each citation = a <b>span</b> of the generated text + <code>retrievedReferences</code> (cited text, location, metadata)</li>
+        <li>Store the answer <b>with</b> its citations → every sentence traceable to a source document</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Metadata is the label on each library book; citations are the footnotes in the essay the model writes. You need both to prove where a claim came from.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">Connect to Amazon S3 for your knowledge base – Document metadata fields</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure queries – metadata filtering</a> · <a href="https://docs.aws.amazon.com/cli/v1/reference/bedrock-agent-runtime/retrieve-and-generate.html">retrieve-and-generate (citations)</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.1 · Resource tagging</div>
+  <h2>Tagging AWS resources consistently</h2>
+  <div class="grid2">
+    <div class="card o"><h3>AWS Organizations tag policies</h3>
+      <ul>
+        <li>Standardize tag keys, capitalization and allowed values across accounts (e.g. <code>CostCenter</code> must use defined case and values)</li>
+        <li>Optionally <b>enforce</b> for chosen resource types → noncompliant tagging operations are prevented</li>
+        <li>Untagged resources aren’t evaluated → combine with SCPs to block creation without a compliant tag</li>
+        <li>Requires the tag policies feature enabled from the management account</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bedrock: application inference profiles</h3>
+      <ul>
+        <li>User-created profiles you can <b>tag</b> (e.g. <code>costCenter</code>, <code>applicationId</code>)</li>
+        <li>Invoke the model with the profile ARN → usage &amp; cost attributable per app / team / tenant</li>
+        <li>System-defined (cross-Region) inference profiles <b>do not support tags</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Attribute Bedrock usage and cost to each business unit” → <b>application inference profiles</b> with cost allocation tags.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html">Tag policies</a> · <a href="https://repost.aws/knowledge-center/organizations-scp-tag-policies">re:Post – SCPs and tag policies</a> · <a href="https://docs.aws.amazon.com/PRM/latest/aws-prm-onboarding-guide/bedrock-best-practices.html">Bedrock inference profiles and tagging</a> · <a href="https://aws.amazon.com/blogs/machine-learning/manage-multi-tenant-amazon-bedrock-costs-using-application-inference-profiles/">Application inference profiles (blog)</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skills 3.3.1 / 3.3.4 · Decision &amp; response logs</div>
+  <h2>Amazon Bedrock model invocation logging</h2>
+  <p>Collects the <b>full request, full response and metadata</b> for invocations in your account and Region. This is your “what did the model see and say” record.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Key facts</h3>
+      <ul>
+        <li><b>Disabled by default</b>; once enabled, logging continues until the logging configuration is deleted</li>
+        <li>Covers <code>Converse</code>, <code>ConverseStream</code>, <code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code> (bedrock-runtime endpoint)</li>
+        <li>Destinations: <b>CloudWatch Logs</b>, <b>S3</b>, or both — <b>same account and Region</b> only</li>
+        <li>Choose data types: text, image, embedding (on by default via API); video and audio are opt-in</li>
+        <li>Config APIs: <code>PutModelInvocationLoggingConfiguration</code> / Get / Delete</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Where the data lands</h3>
+      <ul>
+        <li>Log events contain input/output JSON bodies up to <b>100 KB</b></li>
+        <li>Larger bodies / binary data → S3 objects (CloudWatch-only setups need an S3 location for large data)</li>
+        <li>CloudWatch Logs → query with <b>Logs Insights</b>, metric filters, subscriptions</li>
+        <li>S3 → Athena, Glue catalog, OpenSearch, EventBridge</li>
+        <li>Each record has <code>identity.arn</code> (caller), <code>modelId</code>, input/output token counts</li>
+        <li><b>Per-request metadata tagging</b>: pass <code>requestMetadata</code> key-values (team, app, tenant) on Converse/InvokeModel → recorded in the log for attribution</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Keep a reviewable record of every prompt and response for compliance” → <b>model invocation logging</b> (not CloudTrail, which records API activity, not payloads).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Monitor model invocation using CloudWatch Logs and Amazon S3</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-request-metadata.html">Per-request metadata tagging</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.2 · Audit logging</div>
+  <h2>AWS CloudTrail for Amazon Bedrock</h2>
+  <p>CloudTrail records <b>who</b> called <b>which API</b>, <b>when</b>, and from <b>where</b>. Know which Bedrock calls are management vs data events:</p>
+  <table>
+    <tr><th>Logged as…</th><th>Bedrock operations</th><th>What you must do</th></tr>
+    <tr><td><span class="pill g">Management events</span></td><td><code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code>, <code>Converse</code>, <code>ConverseStream</code>, <code>ListAsyncInvokes</code></td><td>Logged by default</td></tr>
+    <tr><td><span class="pill o">Data events</span></td><td><code>InvokeAgent</code> / <code>InvokeInlineAgent</code>, <code>Retrieve</code> / <code>RetrieveAndGenerate</code>, <code>InvokeFlow</code>, <code>RenderPrompt</code>, <code>ApplyGuardrail</code> (incl. guardrail evaluations during model invocation), <code>StartAsyncInvoke</code>, <code>GetAsyncInvoke</code>, <code>InvokeModelWithBidirectionalStream</code></td><td>Not logged by default (extra charges) — configure <b>advanced event selectors</b> per resource type (e.g. <code>AWS::Bedrock::AgentAlias</code>, <code>AWS::Bedrock::KnowledgeBase</code>, <code>AWS::Bedrock::Guardrail</code>)</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card b"><h3>Cross-Region inference</h3>Calls are logged in the <b>source</b> Region; <code>additionalEventData.inferenceRegion</code> shows where it was processed.</div>
+    <div class="card g"><h3>Long-term audit</h3>Data events are high-volume and not logged by default — use a trail or a <b>CloudTrail Lake</b> event data store to keep and query them.</div>
+  </div>
+  <div class="trap">“Audit every knowledge-base query or agent call” — default CloudTrail won’t show them. You must enable <b>data events</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Monitor Amazon Bedrock API calls using CloudTrail</a> · <a href="https://aws.amazon.com/blogs/machine-learning/securing-amazon-bedrock-cross-region-inference-geographic-and-global/">Securing cross-Region inference</a> · <a href="https://aws.amazon.com/blogs/mt/auditing-generative-ai-workloads-with-aws-cloudtrail/">Auditing GenAI workloads with CloudTrail</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skills 3.3.2 / 3.3.4 · Comparing the logs</div>
+  <h2>CloudTrail vs invocation logs — and keeping logs safe</h2>
+  <table>
+    <tr><th></th><th>AWS CloudTrail</th><th>Bedrock model invocation logging</th></tr>
+    <tr><td>Answers</td><td>Who called which API, when, from where</td><td>What prompt went in, what response came out</td></tr>
+    <tr><td>Payload</td><td>API metadata (no prompt/response bodies)</td><td>Full request &amp; response bodies + metadata</td></tr>
+    <tr><td>Default</td><td>Management events on; data events opt-in</td><td>Off — you must enable it</td></tr>
+    <tr><td>Typical use</td><td>Security audit, forensics, GuardDuty input</td><td>Compliance review, quality analysis, guardrail analytics</td></tr>
+  </table>
+  <h3>Logs contain PII → protect them: CloudWatch Logs data protection</h3>
+  <ul>
+    <li>Data protection policy per log group or for the <b>whole account</b> (applies to existing and future log groups)</li>
+    <li>Managed data identifiers (PII, PHI, financial, credentials) + custom identifiers; ML + pattern matching</li>
+    <li>Masked at <b>all egress points</b> (Logs Insights, metric filters, subscriptions); only principals with <code>logs:Unmask</code> see raw data</li>
+    <li>Masks only data ingested <b>after</b> the policy is set; emits <code>LogEventsWithFindings</code> metric</li>
+  </ul>
+  <div class="src">Sources: <a href="https://repost.aws/articles/ARw0WsGGWpSxavYym89kjUWQ/responding-to-guardduty-ai-protection-findings">re:Post – invocation logs complement CloudTrail</a> · <a href="https://aws.amazon.com/blogs/alps/unlocking-ai-flexibility-in-switzerland-a-guide-to-cross-region-inference-for-eu-data-processing-and-model-access/">CloudTrail excludes payload (blog)</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html">Help protect sensitive log data with masking</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.3 · Organizational governance</div>
+  <h2>Anchor your framework in AWS’s responsible AI dimensions</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Fairness</h3>Considering impacts on different groups of stakeholders</div>
+    <div class="card b"><h3>Explainability</h3>Understanding and evaluating system outputs</div>
+    <div class="card r"><h3>Privacy &amp; security</h3>Appropriately obtaining, using and protecting data and models</div>
+    <div class="card g"><h3>Safety</h3>Reducing harmful system output and misuse</div>
+    <div class="card p"><h3>Controllability</h3>Mechanisms to monitor and steer AI system behavior</div>
+    <div class="card o"><h3>Veracity &amp; robustness</h3>Correct outputs, even with unexpected or adversarial inputs</div>
+    <div class="card b"><h3>Governance</h3>Best practices across the AI supply chain, incl. providers and deployers</div>
+    <div class="card g"><h3>Transparency</h3>Stakeholders can make informed choices about engaging with an AI system</div>
+    <div class="card p"><h3>How to operationalize</h3>Ethics review board, human-in-the-loop for high-risk decisions, disclosure that users talk to AI, bias feedback channels</div>
+  </div>
+  <div class="tip">The GenAI Lens says these must be applied through a <b>systematic review</b> of the system along each dimension — and veracity weighs more heavily for GenAI than for classic ML.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/responsible-ai.html">GenAI Lens – Responsible AI</a> · <a href="https://aws.amazon.com/ai/responsible-ai/">AWS Responsible AI</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/prod-monitoring-security.html">Prescriptive Guidance – Ethics and responsible AI</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.3 · Enforce, don’t just document</div>
+  <h2>Preventive controls across the organization</h2>
+  <table>
+    <tr><th>Control</th><th>What it enforces</th></tr>
+    <tr><td><b>SCPs</b> (AWS Organizations)</td><td>Org-wide model <b>allowlists</b> (deny <code>bedrock:InvokeModel*</code> on <code>NotResource</code> of approved model ARNs); deny AI APIs in unused Regions/accounts</td></tr>
+    <tr><td><b>IAM condition key</b> <code>bedrock:GuardrailIdentifier</code></td><td>Deny <code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code>, <code>Converse</code>, <code>ConverseStream</code> unless the request uses the required guardrail (and version)</td></tr>
+    <tr><td><b>Amazon Bedrock policies</b> (AWS Organizations)</td><td>Reference a guardrail from the management account → <b>automatically applied</b> to all Bedrock inference calls in targeted OUs/accounts, no per-call change needed</td></tr>
+    <tr><td><b>Account-level enforcement</b></td><td>Designate a guardrail <b>version</b> for all Bedrock model invocations in one account (set up in each Region)</td></tr>
+    <tr><td><b>Model Registry approval</b> (<code>sagemaker:ModelApprovalStatus</code>)</td><td>Only a release role can mark a model version <code>Approved</code> for deployment</td></tr>
+  </table>
+  <div class="trap">Bedrock policies are <b>declarative</b> — not SCPs. Org root/OU/account attachments are merged by inheritance into one <b>effective policy</b> (check with <code>DescribeEffectivePolicy</code>). The guardrail needs a versioned guardrail + resource-based policy for the org, and <b>Automated Reasoning</b> checks are not supported in enforcements.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/security/implementing-least-privilege-access-for-amazon-bedrock/">Least privilege for Bedrock (SCP allowlist)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce specific guardrails</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_bedrock.html">Amazon Bedrock policies</a> · <a href="https://aws.amazon.com/blogs/aws/amazon-bedrock-guardrails-supports-cross-account-safeguards-with-centralized-control-and-management/">Cross-account safeguards GA</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.3 · Prove compliance continuously</div>
+  <h2>Detective controls &amp; audit evidence</h2>
+  <div class="grid2">
+    <div class="card o"><h3>AWS Config</h3>
+      <ul>
+        <li>Conformance pack <b>“Security and Governance Best Practices for Amazon Bedrock”</b> — baseline security configuration checks for Bedrock workloads</li>
+        <li><b>Remediation</b> via AWS Systems Manager <b>Automation documents</b> — manual or <b>automatic</b>, with retries</li>
+        <li>For org-wide rules: EventBridge rule on <i>Config Rules Compliance Change</i> → SSM Automation</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>AWS Audit Manager – GenAI best practices framework v2</h3>
+      <ul>
+        <li>Prebuilt controls for <b>Amazon Bedrock and SageMaker AI</b>, grouped by 8 principles: Responsible, Safe, Fair, Sustainable, Resilience, Privacy, Accuracy, Secure</li>
+        <li>Automated evidence from Config, Security Hub, CloudTrail and service APIs; plus manual evidence</li>
+        <li>Generate <b>assessment reports</b> for auditors</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap"><b>AWS Audit Manager is no longer open to new customers</b> (existing customers can continue). Know what it does for the exam, but for new builds expect Config conformance packs, Security Hub and your own evidence pipelines.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/config/latest/developerguide/security-and-governance-best-practices-for-amazon-bedrock.html">Config conformance pack for Bedrock</a> · <a href="https://docs.aws.amazon.com/config/latest/developerguide/remediation.html">Remediating noncompliant resources</a> · <a href="https://repost.aws/knowledge-center/add-config-remediation-actions">re:Post – remediation for organizational rules</a> · <a href="https://docs.aws.amazon.com/audit-manager/latest/userguide/aws-generative-ai-best-practices.html">Audit Manager GenAI framework v2</a> · <a href="https://aws.amazon.com/blogs/aws/aws-audit-manager-extends-generative-ai-best-practices-framework-to-amazon-sagemaker/">Audit Manager extends framework to SageMaker</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.4 · AI output policy filters</div>
+  <h2>Guardrails as runtime policy — and their metrics</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Policy filters</h3>
+      <ul>
+        <li>Content filters (hate, insults, sexual, violence, misconduct, prompt attacks)</li>
+        <li>Denied topics · word filters · sensitive information filters</li>
+        <li>Contextual grounding checks · Automated Reasoning checks</li>
+        <li><b>Detect mode</b>: evaluate on real traffic and report in the trace <b>without blocking</b> → tune false positives first</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>CloudWatch namespace <code>AWS/Bedrock/Guardrails</code></h3>
+      <ul>
+        <li><code>Invocations</code>, <code>InvocationLatency</code>, errors, throttles, <code>TextUnitCount</code></li>
+        <li><b><code>InvocationsIntervened</code></b> — how often the guardrail stepped in</li>
+        <li>Dimensions: <code>GuardrailPolicyType</code> (Content/Topic/Word/SensitiveInformation/ContextualGrounding), <code>GuardrailContentSource</code> (Input/Output), guardrail ARN + version</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">A sudden spike in <code>InvocationsIntervened</code> for <code>SensitiveInformationPolicy</code> on <b>Input</b> may mean someone is trying to extract data → alarm on it.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-guardrails-cw-metrics.html">Monitor Guardrails using CloudWatch metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-harmful-content-handling-options.html">Guardrails detect mode</a> · <a href="https://aws.amazon.com/bedrock/faqs/">Bedrock FAQs – Guardrails safeguards</a> · <a href="https://repost.aws/articles/AR-ZBYACEoSSeYSLhKzu83uQ/troubleshooting-and-monitoring-amazon-bedrock-guardrails-usage-with-amazon-cloudwatch">re:Post – monitoring Guardrails</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.4 · Token-level redaction</div>
+  <h2>Redacting PII inside prompts, responses and logs</h2>
+  <table>
+    <tr><th>Tool</th><th>How it redacts</th><th>Notes</th></tr>
+    <tr><td><b>Bedrock Guardrails sensitive information filters</b></td><td><b>Mask</b>: replaces the entity with its type, e.g. <code>{NAME}</code>, <code>{EMAIL}</code>. <b>Block</b>: rejects the whole request/response with your message</td><td>Built-in PII types + custom <b>regex</b>; input and output; probabilistic, context-aware. Doesn’t evaluate tool-call arguments/results or tool definitions</td></tr>
+    <tr><td><b>Amazon Comprehend PII</b></td><td>Returns entity type, confidence and <b>begin/end offsets</b> → you redact exactly those characters</td><td>English/Spanish; detect in real time or batch; <b>redaction output requires an async batch job</b></td></tr>
+    <tr><td><b>CloudWatch Logs data protection</b></td><td>Masks matching data in log events at egress</td><td>Protects your invocation/decision logs; <code>logs:Unmask</code> to view</td></tr>
+  </table>
+  <div class="analogy">Mask = black marker over just the name; Block = refusing to hand over the whole document.</div>
+  <div class="trap">Choose <b>Mask</b> when the rest of the content is still useful (e.g. call-summary with names hidden). Choose <b>Block</b> when any PII means the response must not be returned at all.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Remove PII with sensitive information filters</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend – PII</a> · <a href="https://aws.amazon.com/blogs/machine-learning/detecting-and-redacting-pii-using-amazon-comprehend/">Detecting and redacting PII with Comprehend</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html">CloudWatch Logs masking</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.4 · Automated misuse detection</div>
+  <h2>Amazon GuardDuty AI Protection</h2>
+  <p>Analyzes CloudTrail management events and data events from <b>Amazon Bedrock, Amazon Bedrock AgentCore and SageMaker AI</b> to detect threats against your AI workloads. No trail or data-event setup needed — GuardDuty creates a CloudTrail <b>service-linked channel</b> itself.</p>
+  <table>
+    <tr><th>Finding type</th><th>Detects</th></tr>
+    <tr><td><code>Impact:IAMUser/AnomalousModelInvocation</code></td><td>Invocations that deviate from the identity’s/account’s baseline (unusual IP, API, model or user agent) — Bedrock or SageMaker AI</td></tr>
+    <tr><td><code>Impact:IAMUser/CostHarvesting</code></td><td>Anomalous input/output <b>token volumes</b> — computationally expensive inputs sent to inflate your costs (cost harvesting)</td></tr>
+    <tr><td><code>Impact:IAMUser/PromptInjection.Direct</code></td><td>Direct prompt-injection attempts — <b>requires Bedrock Guardrails</b>, Bedrock only</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card b"><h3>Best practice from the docs</h3>Enforce a prompt-attack guardrail org-wide with Bedrock policies so GuardDuty can raise prompt-injection findings everywhere.</div>
+    <div class="card p"><h3>AWS-side abuse detection</h3>Amazon Bedrock itself may use automated abuse detection for violations of AWS or model-provider policies — you are still responsible for your inputs and outputs.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/guardduty/latest/ug/ai-protection.html">GuardDuty AI Protection</a> · <a href="https://docs.aws.amazon.com/guardduty/latest/ug/findings-ai-protection.html">AI Protection finding types</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html">Amazon Bedrock abuse detection</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.4 · Drift &amp; bias drift</div>
+  <h2>Monitoring drift and bias drift</h2>
+  <div class="grid2">
+    <div class="card o"><h3>SageMaker Model Monitor (for SageMaker endpoints)</h3>
+      <ul>
+        <li><b>Data quality</b> drift</li>
+        <li><b>Model quality</b> (needs ground-truth labels)</li>
+        <li><b>Bias drift</b> — via SageMaker Clarify</li>
+        <li><b>Feature attribution drift</b></li>
+        <li>Baseline at training time → violations of thresholds → metrics &amp; <b>CloudWatch alarms</b> → retrain</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bias drift with Clarify</h3>
+      Live data can differ from training data (e.g. new demographics), introducing bias over time. Clarify continuously computes bias metrics (e.g. <b>DPPL</b>) against an allowed range and raises <b>CloudWatch</b> alerts when exceeded; reports viewable in SageMaker Studio.
+    </div>
+  </div>
+  <div class="trap"><b>Amazon SageMaker Model Monitor is no longer open to new customers</b> (existing customers continue; no new features planned). For Bedrock FMs, track drift in behaviour with guardrail metrics, invocation-log analysis and periodic evaluations instead.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-mlops.html">SageMaker Model Monitor</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-model-monitor-bias-drift.html">Bias drift for models in production</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html">Model Monitor availability change</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/mlops06-bp02.html">ML Lens MLOPS06-BP02</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 3.3.4 · Alerting &amp; remediation</div>
+  <h2>Automated alerting and remediation workflows</h2>
+  <div class="flow">
+    <div class="step">Signal<br><span class="muted" style="font-weight:400">guardrail metrics, invocation logs, GuardDuty findings, Config compliance</span></div><div class="arrow">→</div>
+    <div class="step">Detect<br><span class="muted" style="font-weight:400">metric filter / CloudWatch alarm (static or anomaly band)</span></div><div class="arrow">→</div>
+    <div class="step">Route<br><span class="muted" style="font-weight:400">SNS / EventBridge rule</span></div><div class="arrow">→</div>
+    <div class="step">Act<br><span class="muted" style="font-weight:400">Lambda, Step Functions, SSM Automation</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Documented building blocks</h3>
+      <ul>
+        <li><b>Metric filters</b> on invocation logs → custom metrics (e.g. guardrail interventions per filter)</li>
+        <li>CloudWatch <b>anomaly detection</b> alarms (<code>ANOMALY_DETECTION_BAND</code>) → SNS actions</li>
+        <li>Config rule noncompliance → <b>SSM Automation</b> auto-remediation</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Example: detect missing guardrails</h3>
+      Invocation logs to S3 → S3 event to <b>EventBridge</b> → <b>Step Functions</b> inspects each log for a missing guardrail → alert email. Pair it with <code>bedrock:GuardrailIdentifier</code> or Bedrock policies to <b>prevent</b> it next time.
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/implementing-a-serverless-architecture-to-detect-absence-of-guardrails-in-amazon-bedrock-inference-api-calls/">Detect absence of Guardrails (Compute Blog)</a> · <a href="https://aws.amazon.com/blogs/machine-learning/safeguard-a-generative-ai-travel-agent-with-prompt-engineering-and-amazon-bedrock-guardrails/">Guardrail metric filters (blog)</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutMetricAlarm.html">PutMetricAlarm – anomaly detection</a> · <a href="https://docs.aws.amazon.com/config/latest/developerguide/setup-autoremediation.html">Config auto remediation</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Putting it together</div>
+  <h2>A governed GenAI workload (illustrative)</h2>
+  <div class="arch">
+    <div class="box"><b>Data</b>S3 docs + <code>.metadata.json</code>; Glue crawler → Data Catalog; Glue 6.1 lineage</div>
+    <div class="box"><b>Model</b>Model card (risk rating, intended use) in Model Registry, approved by release role</div>
+    <div class="box"><b>Inference</b>Bedrock + KB citations; guardrail enforced by Bedrock policy; SCP model allowlist</div>
+    <div class="box"><b>Records</b>Invocation logs → CloudWatch Logs (masked) + S3; CloudTrail incl. data events</div>
+    <div class="box"><b>Watch</b>Guardrail metrics &amp; alarms, GuardDuty AI Protection, Config conformance pack → auto-remediation</div>
+  </div>
+  <ul style="margin-top:16px">
+    <li><b>3.3.1</b> model cards · lineage · tags · decision logs</li>
+    <li><b>3.3.2</b> catalog · citations/metadata · CloudTrail</li>
+    <li><b>3.3.3</b> responsible AI dimensions → SCPs, IAM conditions, Bedrock policies, Config</li>
+    <li><b>3.3.4</b> misuse/drift detection · redaction · response logging · policy filters · alerting</li>
+  </ul>
+  <p class="muted">A composition of documented services for study purposes, not a single official AWS reference architecture.</p>
+  <div class="src">Sources: see the individual slides — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html">Glue lineage</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Model Cards</a> · <a href="https://docs.aws.amazon.com/guardduty/latest/ug/ai-protection.html">GuardDuty AI Protection</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Requirement in the question</th><th>Likely answer</th></tr>
+    <tr><td>Versioned, tamper-evident documentation of intended use &amp; risk rating, exportable for auditors</td><td>SageMaker Model Cards (API / SDK), export PDF</td></tr>
+    <tr><td>Trace which tables/columns fed a dataset, minimal code</td><td>AWS Glue Data Catalog lineage (Glue 6.1+, on by default)</td></tr>
+    <tr><td>Discover and register S3/JDBC data sources automatically</td><td>AWS Glue crawler → Data Catalog</td></tr>
+    <tr><td>Show which document each part of an answer came from</td><td>Knowledge Bases + <code>.metadata.json</code>; <code>RetrieveAndGenerate</code> citations</td></tr>
+    <tr><td>Keep every prompt &amp; response for review</td><td>Bedrock model invocation logging (CloudWatch Logs / S3)</td></tr>
+    <tr><td>Who invoked the model / queried the KB</td><td>CloudTrail (KB, agents, flows, ApplyGuardrail = <b>data events</b>)</td></tr>
+    <tr><td>Guardrail on every Bedrock call in every account, no code change</td><td>Amazon Bedrock policy in AWS Organizations</td></tr>
+    <tr><td>Reject calls that don’t specify the approved guardrail</td><td>IAM <code>bedrock:GuardrailIdentifier</code> condition</td></tr>
+    <tr><td>Only approved model families org-wide</td><td>SCP deny with <code>NotResource</code> allowlist</td></tr>
+    <tr><td>Replace names/emails with placeholders in output</td><td>Guardrails sensitive info filter – <b>Mask</b></td></tr>
+    <tr><td>PII in logs must be hidden from most operators</td><td>CloudWatch Logs data protection policy</td></tr>
+    <tr><td>Stolen credentials running expensive inference</td><td>GuardDuty AI Protection (CostHarvesting)</td></tr>
+    <tr><td>Fairness metrics of a SageMaker endpoint drifting</td><td>Clarify bias drift monitoring + CloudWatch alarms</td></tr>
+    <tr><td>Auto-fix noncompliant resources</td><td>AWS Config rule + SSM Automation remediation</td></tr>
+  </table>
+  <div class="src">Sources: compiled from the AWS documentation cited on slides 3–19.</div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 3.3 questions</h2>
+  <div class="trap">Using <b>CloudTrail</b> to store prompts and responses — CloudTrail records API activity; payloads come from <b>model invocation logging</b>.</div>
+  <div class="trap">Assuming CloudTrail captures knowledge-base retrievals or agent calls by default — those are <b>data events</b> needing advanced event selectors.</div>
+  <div class="trap">Forgetting model invocation logging is <b>off by default</b>, and that its destination must be in the <b>same account and Region</b>.</div>
+  <div class="trap">Treating Bedrock policies like SCPs — they are <b>declarative</b>, resolved to one effective policy per account.</div>
+  <div class="trap">Using a <b>detective</b> control (Config, metrics) when the question asks to <b>prevent</b> (SCP, IAM condition, Bedrock policy) — or vice versa.</div>
+  <div class="trap">Picking <b>Block</b> when the business still needs the content with PII removed → <b>Mask</b>.</div>
+  <div class="trap">Expecting lineage from read-only queries, or from Glue jobs older than 6.1 in the Data Catalog.</div>
+  <div class="trap">Recommending Audit Manager or Model Monitor for a <b>new</b> customer without noting both are no longer open to new customers.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-aws-services.html">Lineage capture</a> · <a href="https://docs.aws.amazon.com/audit-manager/latest/userguide/aws-generative-ai-best-practices.html">Audit Manager</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html">Model Monitor availability</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A bank must retain every prompt sent to and response returned by its Amazon Bedrock chatbot so compliance staff can review individual conversations.
+    <ul class="opts">
+      <li>A. Rely on AWS CloudTrail management events for <code>Converse</code></li>
+      <li>B. Enable Amazon Bedrock model invocation logging to CloudWatch Logs and/or S3</li>
+      <li>C. Create CloudWatch alarms on <code>InvocationsIntervened</code></li>
+      <li>D. Enable GuardDuty AI Protection</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Invocation logging captures full request/response bodies plus metadata. CloudTrail records API activity without the payload; guardrail metrics and GuardDuty don’t store conversations.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>2.</b> A security team must ensure a corporate guardrail is applied to every Amazon Bedrock inference call in all accounts of the organization, without changing application code.
+    <ul class="opts">
+      <li>A. An AWS Organizations tag policy requiring a <code>guardrail</code> tag</li>
+      <li>B. Ask each team to pass <code>guardrailConfig</code> in every request</li>
+      <li>C. An Amazon Bedrock policy in AWS Organizations referencing the versioned guardrail</li>
+      <li>D. An AWS Config rule that reports noncompliance</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Bedrock policies (organization-level enforcement) automatically apply the guardrail to all model invocations in targeted accounts. Option B needs code changes; D only detects.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> Model risk management requires versioned, tamper-evident documentation of each model’s intended use and risk rating, created automatically by the ML pipeline and exportable for auditors.
+    <ul class="opts">
+      <li>A. Create SageMaker Model Cards through the <code>CreateModelCard</code> API / SageMaker Python SDK and export them to PDF</li>
+      <li>B. Write a wiki page per model</li>
+      <li>C. Store a README next to model artifacts in S3</li>
+      <li>D. Use CloudTrail Lake queries</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Model cards hold intended use and risk rating, are created programmatically, create a new version on every edit (except status), and export to PDF.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards-faqs.html">Model card FAQs</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> An internal assistant built on Amazon Bedrock Knowledge Bases must show users which source document supports each part of the answer, and let them restrict answers to their own department’s documents.
+    <ul class="opts">
+      <li>A. Fine-tune the model on all department documents</li>
+      <li>B. Add the department name to the system prompt only</li>
+      <li>C. Enable CloudTrail data events for the knowledge base</li>
+      <li>D. Add <code>.metadata.json</code> files with a department attribute, filter on it at query time, and return the <code>citations</code> from <code>RetrieveAndGenerate</code></li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Metadata files enable filtering; citations map spans of generated text to retrieved references. CloudTrail audits calls but doesn’t attribute content.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A contact centre summarizes calls with an FM. Summaries must still be produced, but customer names and email addresses must never appear in them.
+    <ul class="opts">
+      <li>A. Guardrails sensitive information filter with action <b>Block</b></li>
+      <li>B. Guardrails sensitive information filter with action <b>Mask</b> for NAME and EMAIL</li>
+      <li>C. A denied topic called “personal data”</li>
+      <li>D. Delete the logs after 1 day</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Mask replaces the entities with <code>{NAME}</code>/<code>{EMAIL}</code> and keeps the rest; Block would reject the whole summary.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> A company fears leaked access keys could be used to run large volumes of expensive Bedrock inference. They want managed, automatic detection.
+    <ul class="opts">
+      <li>A. SageMaker Model Monitor data-quality checks</li>
+      <li>B. SageMaker Model Cards with a high risk rating</li>
+      <li>C. Amazon GuardDuty AI Protection</li>
+      <li>D. AWS Glue Data Catalog lineage</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. GuardDuty AI Protection analyzes CloudTrail events and raises <code>Impact:IAMUser/CostHarvesting</code> and anomalous-invocation findings.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">KB document metadata</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Sensitive information filters</a> · <a href="https://docs.aws.amazon.com/guardduty/latest/ug/findings-ai-protection.html">GuardDuty AI Protection findings</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid2">
+    <div class="card o"><h3>3.3.1 Compliance frameworks</h3>
+      <ul>
+        <li>Model cards: intended use, risk rating, versions, PDF, API-driven</li>
+        <li>Glue Data Catalog lineage: default in Glue 6.1+, column-level, OpenLineage</li>
+        <li>Tag resources (tag policies, application inference profiles)</li>
+        <li>Invocation logs = decision log in CloudWatch Logs / S3</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>3.3.2 Data source tracking</h3>
+      <ul>
+        <li>Crawlers register sources in the Data Catalog</li>
+        <li><code>.metadata.json</code> + citations for source attribution</li>
+        <li>CloudTrail: invoke = management events; KB/agents/flows/guardrails = data events</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>3.3.3 Organizational governance</h3>
+      <ul>
+        <li>8 responsible AI dimensions → policies</li>
+        <li>Prevent: SCP allowlists, <code>bedrock:GuardrailIdentifier</code>, Bedrock policies</li>
+        <li>Detect &amp; prove: Config conformance pack, remediation; Audit Manager (existing customers)</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>3.3.4 Continuous monitoring</h3>
+      <ul>
+        <li>Guardrail metrics (<code>InvocationsIntervened</code>), detect mode</li>
+        <li>GuardDuty AI Protection for misuse</li>
+        <li>Bias/data drift (Clarify / Model Monitor for existing customers)</li>
+        <li>Mask PII (Guardrails, Comprehend, CloudWatch Logs) · alarms → EventBridge/SNS → Lambda/SSM</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Main sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">SageMaker Model Cards</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-what-is.html">Glue Data Catalog lineage</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Bedrock invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/guardduty/latest/ug/ai-protection.html">GuardDuty AI Protection</a></div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

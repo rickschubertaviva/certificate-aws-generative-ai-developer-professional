@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 1 · Task 1.5 — Design retrieval mechanisms for FM augmentation</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 1</div>
+  <h1>Task 1.5: Design retrieval mechanisms for FM augmentation</h1>
+  <p class="big muted">How to feed a foundation model the right facts at the right time: split documents into chunks, turn them into vectors, store and search them well, improve the user’s query, and expose all of it through standard APIs and tools.</p>
+  <div class="grid3" style="margin-top:24px">
+    <div class="card o"><h3>Skill 1.5.1</h3>Document segmentation: chunking strategies (Bedrock Knowledge Bases chunking, custom chunking with Lambda).</div>
+    <div class="card b"><h3>Skill 1.5.2</h3>Embedding solutions: choose and configure embedding models (Titan, dimensions, batch generation with Lambda).</div>
+    <div class="card g"><h3>Skill 1.5.3</h3>Vector search: deploy vector stores (OpenSearch, Aurora pgvector, Bedrock Knowledge Bases).</div>
+    <div class="card p"><h3>Skill 1.5.4</h3>Advanced search: semantic and hybrid search, rerankers.</div>
+    <div class="card o"><h3>Skill 1.5.5</h3>Query handling: query expansion, decomposition and transformation (Bedrock, Lambda, Step Functions).</div>
+    <div class="card b"><h3>Skill 1.5.6</h3>Consistent access: function calling interfaces, MCP clients, standardized vector query APIs.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html">Retrieving information with Amazon Bedrock Knowledge Bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html">Retrieve data and generate AI responses with Knowledge Bases</a></div>
+  <p class="muted" style="margin-top:24px">Use ← / → keys (or the buttons below) to navigate.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Retrieval Augmented Generation (RAG) in two pipelines</h2>
+  <p>Every skill in this task is one step of these two flows.</p>
+  <h3>Ingestion (offline, when data changes)</h3>
+  <div class="flow">
+    <div class="step">Data source<br><span class="muted">S3, web, Confluence…</span></div><div class="arrow">→</div>
+    <div class="step">Parse<br><span class="muted">default / BDA / FM</span></div><div class="arrow">→</div>
+    <div class="step">Chunk<br><span class="muted">1.5.1</span></div><div class="arrow">→</div>
+    <div class="step">Embed<br><span class="muted">1.5.2</span></div><div class="arrow">→</div>
+    <div class="step">Vector store<br><span class="muted">1.5.3</span></div>
+  </div>
+  <h3>Query time (online, every request)</h3>
+  <div class="flow">
+    <div class="step">User query</div><div class="arrow">→</div>
+    <div class="step">Rewrite / decompose<br><span class="muted">1.5.5</span></div><div class="arrow">→</div>
+    <div class="step">Embed query + search<br><span class="muted">semantic / hybrid · 1.5.4</span></div><div class="arrow">→</div>
+    <div class="step">Rerank<br><span class="muted">1.5.4</span></div><div class="arrow">→</div>
+    <div class="step">Augment prompt + generate</div>
+  </div>
+  <div class="analogy">RAG is an open-book exam. Ingestion builds a well-indexed book. Query time is finding the right pages quickly and handing only those pages to the model.</div>
+  <div class="tip">Amazon Bedrock Knowledge Bases manages the whole ingestion flow plus <code>Retrieve</code> / <code>RetrieveAndGenerate</code> at query time. Building it yourself (Lambda, OpenSearch, Step Functions) is the “more control, more ops” answer.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html">Retrieving information with Knowledge Bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">Parsing options</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Before chunking · Parsing</div>
+  <h2>Parsing: getting clean content out of files</h2>
+  <table>
+    <tr><th>Parser</th><th>What it does</th><th>Cost</th><th>Pick it when…</th></tr>
+    <tr><td><b>Bedrock default parser</b></td><td>Parses <b>text only</b> in .txt, .md, .html, .doc/.docx, .xls/.xlsx, .pdf</td><td>No usage charges</td><td>Documents are plain text</td></tr>
+    <tr><td><b>Bedrock Data Automation (BDA)</b></td><td>Fully managed multimodal processing (figures, charts, tables, images), no prompting needed</td><td>Per page / image</td><td>Rich PDFs, minimal effort</td></tr>
+    <tr><td><b>Foundation model as parser</b></td><td>Multimodal extraction; you can customize the extraction prompt (Claude, Nova or Llama 4 vision models)</td><td>Input + output tokens</td><td>You need custom extraction instructions</td></tr>
+  </table>
+  <div class="trap">If you choose BDA or an FM parser, it is used for <b>all</b> .pdf files in the data source, even text-only ones, and you pay for it.</div>
+  <div class="tip">Docs with figures, charts, tables or images → AWS recommends BDA or an FM parser instead of the default parser.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">Parsing options for your data source</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html">Supported models and Regions for parsing</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.1 · Document segmentation</div>
+  <h2>Why chunk at all?</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>The idea</h3>
+      <ul>
+        <li>An embedding is one vector for one piece of text. Long text → one blurry vector.</li>
+        <li>Splitting into <b>chunks</b> gives each idea its own, sharper vector, so search finds the precise passage.</li>
+        <li>Only matching chunks (not whole files) go into the prompt → fewer tokens, lower cost.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>The trade-off</h3>
+      <ul>
+        <li><b>Small chunks</b> → precise matches, but may lose surrounding context.</li>
+        <li><b>Large chunks</b> → more context, but less precise vectors and more tokens.</li>
+        <li><b>Overlap</b> repeats text across neighbouring chunks so an idea cut at a border isn’t lost.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Chunking is cutting a cookbook into recipe cards. Cards too small = half a recipe. Cards too big = you hand over the whole chapter to answer one question.</div>
+  <div class="tip">In Bedrock Knowledge Bases, chunking is set per <b>data source</b> (<code>vectorIngestionConfiguration.chunkingConfiguration</code>) and applies to <b>text</b> only.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works for knowledge bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_ChunkingConfiguration.html">ChunkingConfiguration API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_VectorIngestionConfiguration.html">VectorIngestionConfiguration API</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.1 · Document segmentation</div>
+  <h2>The Bedrock Knowledge Bases chunking strategies</h2>
+  <table>
+    <tr><th>Strategy (<code>chunkingStrategy</code>)</th><th>How it splits</th><th>Key settings</th><th>Use when</th></tr>
+    <tr><td><b>Default</b></td><td>About <b>300 tokens</b> per chunk, keeps sentences whole</td><td>None</td><td>Quick start, general text</td></tr>
+    <tr><td><b>Fixed-size</b> <code>FIXED_SIZE</code></td><td>Chunks of roughly a set token size</td><td><code>maxTokens</code> (1–8,192), <code>overlapPercentage</code> (1–99)</td><td>Uniform docs, predictable size</td></tr>
+    <tr><td><b>Hierarchical</b> <code>HIERARCHICAL</code></td><td>Two layers: large <b>parent</b> chunks and small <b>child</b> chunks inside them</td><td>Parent max tokens, child max tokens, <code>overlapTokens</code></td><td>Precise matching but the answer needs the wider context (long manuals, legal text)</td></tr>
+    <tr><td><b>Semantic</b> <code>SEMANTIC</code></td><td>NLP finds where the <b>meaning changes</b> between sentences</td><td><code>maxTokens</code>, <code>bufferSize</code> (0–1), <code>breakpointPercentileThreshold</code> (50–99)</td><td>Docs without clear structure; topic boundaries matter</td></tr>
+    <tr><td><b>No chunking</b> <code>NONE</code></td><td>Each file = one chunk</td><td>—</td><td>You pre-split files yourself, or use a custom Lambda</td></tr>
+  </table>
+  <div class="trap">With <b>no chunking</b> you can’t see page numbers in citations or filter on the <code>x-amz-bedrock-kb-document-page-number</code> metadata field.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_FixedSizeChunkingConfiguration.html">FixedSizeChunkingConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_SemanticChunkingConfiguration.html">SemanticChunkingConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_HierarchicalChunkingConfiguration.html">HierarchicalChunkingConfiguration</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.1 · Document segmentation</div>
+  <h2>Hierarchical vs semantic in detail</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Hierarchical: “search small, return big”</h3>
+      <ul>
+        <li>Search runs against the small <b>child</b> chunks (precise embeddings).</li>
+        <li>Matching children are <b>replaced by their parent</b> chunk, so the model gets broad context.</li>
+        <li>Because several children can share one parent, you may get <b>fewer results</b> than <code>numberOfResults</code>.</li>
+        <li>Overlap is an absolute number of tokens (e.g. 60 → last 60 tokens repeated at the start of the next chunk).</li>
+      </ul>
+      <div class="trap">AWS doesn’t recommend hierarchical chunking with an <b>Amazon S3 Vectors</b> bucket as the vector store. Large chunk sizes (over 8,000 tokens combined) can also hit metadata size limits.</div>
+    </div>
+    <div class="card b">
+      <h3>Semantic: “split where the topic changes”</h3>
+      <ul>
+        <li>Each sentence is compared to the next. With threshold <b>90</b>, the 10% least-similar sentence pairs become split points.</li>
+        <li>Higher threshold → fewer, larger chunks. Chunks over <code>maxTokens</code> are split again.</li>
+        <li><code>bufferSize = 1</code> → sentence 10 is embedded together with sentences 9 and 11 (a moving context window).</li>
+        <li>Uses a foundation model → <b>extra cost</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Non-text media: with Amazon Nova Multimodal Embeddings, audio/video is chunked by the embedding model itself (segments of 1–30 s, default 5 s), not by these text strategies.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_SemanticChunkingConfiguration.html">SemanticChunkingConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_HierarchicalChunkingConfiguration.html">HierarchicalChunkingConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Prerequisites – Using Amazon S3 Vectors</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.1 · Custom chunking with Lambda</div>
+  <h2>Custom transformation Lambda</h2>
+  <p>When none of the built-in strategies fit (e.g. split a contract by clause number, or add per-chunk tags), plug an <b>AWS Lambda</b> function into ingestion.</p>
+  <div class="flow">
+    <div class="step">Parsed file</div><div class="arrow">→</div>
+    <div class="step">Built-in chunking<br><span class="muted">or NONE</span></div><div class="arrow">→</div>
+    <div class="step">Your Lambda<br><span class="muted">stepToApply = POST_CHUNKING</span></div><div class="arrow">→</div>
+    <div class="step">Intermediate S3 bucket</div><div class="arrow">→</div>
+    <div class="step">Embed + store</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Pattern A: fully custom chunking</h3>Set chunking strategy to <b>NONE</b> and supply a Lambda + an <b>intermediate S3 bucket</b>. The Lambda reads the file, writes its own chunks back to that bucket, and returns references to them.</div>
+    <div class="card b"><h3>Pattern B: built-in chunking + metadata</h3>Keep a built-in strategy and use the Lambda only to <b>add chunk-level metadata</b>. Chunk-level metadata overrides file-level metadata (useful for filtering later).</div>
+  </div>
+  <div class="tip">“Domain-specific splitting logic”, “keep using Knowledge Bases” → custom transformation Lambda with NONE chunking. You can also supply a KMS key for the intermediate data.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-custom-transformation.html">Use a custom transformation Lambda function</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-customize-ingestion.html">Customize ingestion for a data source</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.2 · Embedding solutions</div>
+  <h2>What an embedding model does</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Text → numbers that capture meaning</h3>
+      <ul>
+        <li>An embedding model turns text (or images, audio, video) into a <b>vector</b>: a list of numbers.</li>
+        <li>Similar meaning → vectors close together, so “car insurance” can match “motor policy”.</li>
+        <li>The model only produces vectors. The <b>vector database</b> does the similarity search.</li>
+        <li>Use the <b>same model</b> for documents and queries, or the vectors won’t be comparable.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Choosing a model: what to compare</h3>
+      <ul>
+        <li><b>Modality</b>: text only, or multimodal</li>
+        <li><b>Languages</b>: English vs multilingual</li>
+        <li><b>Max input</b> size per call (tokens / characters)</li>
+        <li><b>Dimensions</b>: more = richer, but more storage and slower search</li>
+        <li><b>Vector type</b>: float vs binary (smaller)</li>
+        <li><b>Store support</b> for that dimension / type</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">An embedding is a GPS coordinate for meaning. Documents about similar things are “nearby”, and search is “find the nearest neighbours of the question’s coordinate”.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html">Amazon Titan Text Embeddings models</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html">Supported models for Knowledge Bases</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.2 · Embedding solutions</div>
+  <h2>Amazon Titan Text Embeddings V2: the exam favourite</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Key facts</h3>
+      <ul>
+        <li>Model ID <code>amazon.titan-embed-text-v2:0</code></li>
+        <li>Max input: <b>8,192 tokens</b> or 50,000 characters</li>
+        <li>Output dimensions: <b>1,024</b> (default), 512 or 256</li>
+        <li>English, plus 100+ languages in preview</li>
+        <li>Use cases: RAG, document search, reranking</li>
+        <li>On-Demand and Provisioned Throughput</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Request parameters</h3>
+      <ul>
+        <li><code>inputText</code>: the text to embed</li>
+        <li><code>dimensions</code>: 1024 / 512 / 256</li>
+        <li><code>normalize</code>: default <b>true</b></li>
+        <li><code>embeddingTypes</code>: <code>float</code> (default) and/or <code>binary</code></li>
+      </ul>
+      <p class="muted">No generation parameters (no <code>maxTokenCount</code>, <code>topP</code>, etc.); it isn’t a text generator.</p>
+    </div>
+  </div>
+  <div class="tip">Need to cut vector storage cost or speed up search? Use <b>fewer dimensions</b> (512/256) or <b>binary</b> embeddings. Binary vectors in a Knowledge Base are only supported with <b>OpenSearch Serverless</b> and <b>OpenSearch Managed clusters</b>.</div>
+  <div class="trap">Embedding models are throttled by <b>requests per minute (RPM)</b>, not tokens per minute. Bulk ingestion needs batching or retries with backoff.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html">Titan Text Embeddings models</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-titan-embed-text.html">Titan Embeddings request/response</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Vector store prerequisites (binary vectors)</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.2 · Embedding solutions</div>
+  <h2>Embedding models you can use with Knowledge Bases</h2>
+  <table>
+    <tr><th>Model</th><th>Dimensions (in Knowledge Bases)</th><th>Vector types</th><th>Notes</th></tr>
+    <tr><td>Amazon Titan Embeddings G1 – Text</td><td>1,536</td><td>Float</td><td>Older generation</td></tr>
+    <tr><td><b>Amazon Titan Text Embeddings V2</b></td><td>256 / 512 / 1,024</td><td>Float, binary</td><td>Flexible size, 8K tokens</td></tr>
+    <tr><td>Cohere Embed English v3 / Multilingual v3</td><td>1,024</td><td>Float, binary</td><td>Use <code>input_type</code> <code>search_document</code> for corpus and <code>search_query</code> for queries; 512 tokens per text</td></tr>
+    <tr><td>Cohere Embed v3 (Multimodal)</td><td>1,024</td><td>Float, binary</td><td>Mixed text + image datasets; works with any parser</td></tr>
+    <tr><td>Amazon Titan Multimodal Embeddings G1</td><td>1,024</td><td>Float</td><td>Text + image</td></tr>
+    <tr><td><b>Amazon Nova Multimodal Embeddings</b></td><td>1,024</td><td>Float</td><td>Text, image, document, video, audio in one space (the model itself also offers 3,072 / 384 / 256)</td></tr>
+  </table>
+  <div class="tip">“Search across text <b>and</b> images/video/audio in one index” → Nova Multimodal Embeddings. “Many languages” → a multilingual model (e.g. Cohere Multilingual). “Cheapest storage, text only” → Titan V2 at lower dimensions or binary.</div>
+  <div class="trap">The vector index dimension must match the embedding model’s output. Changing the model or dimension means re-embedding everything into a new index.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html">Supported models and Regions for Knowledge Bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-embed-v3.html">Cohere Embed v3</a> · <a href="https://docs.aws.amazon.com/nova/latest/nova2-userguide/embeddings.html">Using Amazon Nova embeddings</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.2 · Batch embedding generation</div>
+  <h2>Generating embeddings at scale (Lambda, batch, Step Functions)</h2>
+  <div class="grid3">
+    <div class="card o">
+      <h3>Lambda + InvokeModel</h3>
+      <ul>
+        <li>Event-driven: new S3 object → Lambda chunks it → calls <code>InvokeModel</code> per chunk → writes vectors to the store.</li>
+        <li>Good for small/steady volumes and near-real-time updates.</li>
+        <li>Watch RPM quotas; retry with backoff.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Bedrock batch inference</h3>
+      <ul>
+        <li><code>CreateModelInvocationJob</code>; Titan Text Embeddings V2 is supported.</li>
+        <li>Input = JSONL in S3: <code>{"recordId": …, "modelInput": {…}}</code>; output written to S3.</li>
+        <li>Output order isn’t guaranteed → match on <code>recordId</code>. There’s a minimum record count per job.</li>
+        <li>Best for big, non-urgent backfills.</li>
+      </ul>
+    </div>
+    <div class="card g">
+      <h3>Step Functions</h3>
+      <ul>
+        <li>Optimized <code>bedrock:invokeModel</code> integration works with <b>embedding</b> models.</li>
+        <li>Payloads over 256 KiB → pass an S3 URI as <code>Input</code>.</li>
+        <li>Built-in Retry/Catch; Map state to fan out over many files.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Bedrock Knowledge Bases does all of this for you during a <b>sync / ingestion job</b>. Choose DIY only when the question requires custom pipelines or a store KB doesn’t support.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-supported.html">Batch inference – supported models</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-data.html">Format and upload batch inference data</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions – Invoke and customize Amazon Bedrock models</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html">Titan Text Embeddings</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.3 · Vector search solutions</div>
+  <h2>Vector stores supported by Bedrock Knowledge Bases</h2>
+  <table>
+    <tr><th>Store</th><th>Strength (AWS guidance)</th><th>Think of it when the question says…</th></tr>
+    <tr><td><b>Amazon S3 Vectors</b></td><td>Cost-optimized, durable, elastic; sub-second queries; best for infrequent query workloads; pure vector search</td><td>“Lowest cost”, “very large scale (up to 2 billion vectors per index)”, “infrequent queries”</td></tr>
+    <tr><td><b>Amazon OpenSearch Serverless</b></td><td>Vector + full-text search, hybrid search, analytics; no cluster to manage</td><td>“Hybrid / keyword + semantic”, “serverless”, “low latency”</td></tr>
+    <tr><td>Amazon OpenSearch Service <b>managed cluster</b></td><td>Same engine, you control the cluster</td><td>“Existing OpenSearch domain”</td></tr>
+    <tr><td><b>Amazon Aurora PostgreSQL (pgvector)</b></td><td>SQL + ACID; vectors next to relational data</td><td>“Already on PostgreSQL”, “join with business data”, “SQL skills”</td></tr>
+    <tr><td><b>Amazon Neptune Analytics</b></td><td>GraphRAG: graph + vectors for connected facts</td><td>“Relationships between entities”, “multi-hop”</td></tr>
+    <tr><td>Pinecone · Redis Enterprise Cloud · MongoDB Atlas</td><td>Third-party stores; credentials in Secrets Manager</td><td>“Already use Pinecone / MongoDB…”</td></tr>
+  </table>
+  <div class="tip">Console <b>Quick create</b> can build an OpenSearch Serverless, Aurora PostgreSQL Serverless, Neptune Analytics or S3 Vectors store for you, including the index and field mappings.</div>
+  <div class="trap">OpenSearch <b>managed clusters</b> used as a KB vector store must have <b>public</b> access; VPC-only domains aren’t supported for Knowledge Bases.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_StorageConfiguration.html">StorageConfiguration API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Prerequisites for your own vector store</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-create.html">Create a knowledge base</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Prescriptive Guidance – vector database comparison</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.3 · OpenSearch</div>
+  <h2>Amazon OpenSearch Service as a vector store</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>How it works</h3>
+      <ul>
+        <li>Vectors live in a <b>k-NN index</b>: field type <code>knn_vector</code>, index setting <code>index.knn: true</code>.</li>
+        <li>Approximate nearest-neighbour algorithms such as <b>HNSW</b> (graph) or <b>IVF</b>.</li>
+        <li>For Knowledge Bases on OpenSearch Serverless, use the <b>faiss</b> engine; <b>nmslib is not supported</b>.</li>
+        <li>OpenSearch also does classic <b>BM25 keyword</b> search, so one engine can do both → hybrid search.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Using it with Knowledge Bases (Serverless)</h3>
+      <ul>
+        <li>Create a <b>vector search collection</b> and a vector index with engine <b>faiss</b>.</li>
+        <li>Map three fields: vector field, <b>text</b> field (chunk text), Bedrock-managed <b>metadata</b> field.</li>
+        <li>Euclidean distance is recommended for float vectors.</li>
+        <li>Metadata filtering needs faiss; an existing nmslib index must be replaced by a new faiss index and a new knowledge base.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">HNSW is like a motorway network on top of local roads: jump fast between distant regions, then take small roads to the exact address. It is approximate, but very fast.</div>
+  <div class="tip">S3 Vectors + OpenSearch can be combined: keep rarely queried vectors cheaply in S3 Vectors, and import them into OpenSearch Serverless when you need higher throughput, low latency, aggregations or hybrid search.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Prerequisites – Using OpenSearch Serverless</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/knn.html">OpenSearch Service k-NN search</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/s3-opensearch-vector-bucket-integration.html">Import from S3 Vectors to OpenSearch Serverless</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.3 · Aurora PostgreSQL + pgvector</div>
+  <h2>Amazon Aurora PostgreSQL with pgvector</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Prerequisites for a Knowledge Base</h3>
+      <ul>
+        <li>pgvector <b>0.5.0 or later</b> (adds HNSW indexing)</li>
+        <li><b>RDS Data API</b> enabled on the cluster</li>
+        <li>DB credentials in <b>AWS Secrets Manager</b></li>
+        <li>In the console: cluster ARN, secret ARN, database name, table name</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Setup (simplified)</h3>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;font-size:.85rem;color:#ffd27a;white-space:pre-wrap">CREATE EXTENSION IF NOT EXISTS vector;
+CREATE SCHEMA bedrock_integration;
+CREATE TABLE bedrock_integration.bedrock_kb (
+  id uuid PRIMARY KEY, embedding vector(1024),
+  chunks text, metadata json, custom_metadata jsonb);
+CREATE INDEX ON bedrock_integration.bedrock_kb
+  USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX ON bedrock_integration.bedrock_kb
+  USING gin (to_tsvector('simple', chunks));</pre>
+    </div>
+  </div>
+  <div class="tip"><code>vector(1024)</code> must equal the embedding model’s dimensions. The GIN text index on <code>chunks</code> is what enables <b>hybrid</b> search on Aurora.</div>
+  <div class="analogy">pgvector lets your existing PostgreSQL database “understand meaning” without adding a new database to run.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html">Using Aurora PostgreSQL as a Knowledge Base for Amazon Bedrock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Prerequisites – Using Amazon Aurora (RDS)</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.3 · Managed options</div>
+  <h2>Least operational overhead: let Bedrock manage the store</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Knowledge Base + Quick create</h3>
+      <ul>
+        <li>Bedrock creates the vector store for you: <b>OpenSearch Serverless</b>, <b>Aurora PostgreSQL Serverless</b>, <b>Neptune Analytics</b> or <b>S3 Vectors</b>.</li>
+        <li>You pick the data source, parser, chunking and embedding model; Bedrock runs ingestion.</li>
+        <li>Re-sync the data source when documents change.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Bedrock Managed Knowledge Base (newer)</h3>
+      <ul>
+        <li>AWS now recommends it “for optimized retrieval accuracy and a managed experience”.</li>
+        <li>Storage, indexing and retrieval are fully managed; a service-managed embedding model by default.</li>
+        <li><b>Hybrid</b> search is always on. Per request, choose the managed reranker, a Bedrock reranking model, or no reranking.</li>
+        <li>The managed reranker needs the managed embedding model. The embedding model type can’t be changed after creation.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Minimal operational overhead” + “RAG on documents in S3” → Bedrock Knowledge Bases (managed store) beats self-managing OpenSearch domains or Aurora clusters.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html">Retrieving information with Knowledge Bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-create.html">Create a managed knowledge base</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-create.html">Create a knowledge base (Quick create)</a> · <a href="https://aws.amazon.com/blogs/machine-learning/migrate-to-amazon-bedrock-managed-knowledge-base-with-your-coding-agent/">AWS ML Blog – Migrate to Managed Knowledge Base</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.4 · Advanced search</div>
+  <h2>Semantic vs keyword vs hybrid search</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Semantic (vector)</h3>Finds text with similar <b>meaning</b>. “How do I cancel?” matches “terminating your policy”. Weak on exact codes, IDs, product names.</div>
+    <div class="card b"><h3>Keyword (lexical, BM25)</h3>Finds exact <b>words</b>. Great for “error E-4012” or “SKU 88-123”. Misses synonyms.</div>
+    <div class="card g"><h3>Hybrid</h3>Runs <b>both</b> and merges the results. Best of both, usually the best default for enterprise text.</div>
+  </div>
+  <h3>In Bedrock Knowledge Bases</h3>
+  <ul>
+    <li><code>overrideSearchType</code>: <code>HYBRID</code> or <code>SEMANTIC</code> (otherwise Bedrock chooses).</li>
+    <li>Hybrid works only with <b>Aurora (RDS)</b>, <b>OpenSearch Serverless</b> and <b>MongoDB</b> stores that have a filterable text field. Other stores use semantic search.</li>
+    <li><code>numberOfResults</code> (default <b>5</b>) controls how many chunks come back.</li>
+  </ul>
+  <h3>In OpenSearch (DIY)</h3>
+  <p>A <b>search pipeline</b> with a <b>normalization processor</b> (<code>min_max</code> or <code>l2</code>) and a combination technique (<code>arithmetic_mean</code>, <code>geometric_mean</code>, <code>harmonic_mean</code>) plus a <code>hybrid</code> query. Normalization is needed because BM25 and vector scores are on different scales.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure and customize queries and response generation</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-configure-neural-search.html">OpenSearch Serverless – hybrid search</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.4 · Rerankers</div>
+  <h2>Reranking: a second, smarter sort</h2>
+  <div class="flow">
+    <div class="step">Vector search returns many candidates</div><div class="arrow">→</div>
+    <div class="step">Reranker scores each (query, chunk) pair</div><div class="arrow">→</div>
+    <div class="step">Keep the top few</div><div class="arrow">→</div>
+    <div class="step">Smaller, better prompt</div>
+  </div>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Why</h3>
+      <ul>
+        <li>Puts the most relevant chunks first, so you can send <b>fewer</b> chunks → lower cost and latency, often better answers.</li>
+        <li>Text only.</li>
+        <li>Use it in <code>Retrieve</code> / <code>RetrieveAndGenerate</code> (overrides the default KB ranking) or standalone via the <code>Rerank</code> API (any documents).</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Models in Bedrock</h3>
+      <table>
+        <tr><td><b>Amazon Rerank 1.0</b><br><code>amazon.rerank-v1:0</code></td><td>us-west-2, ca-central-1, eu-central-1, ap-northeast-1 (<b>not</b> us-east-1)</td></tr>
+        <tr><td><b>Cohere Rerank 3.5</b><br><code>cohere.rerank-v3-5:0</code></td><td>Also in us-east-1 and others</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="analogy">Vector search is a quick shortlist by the receptionist. The reranker is the specialist who reads every shortlisted CV against the job description.</div>
+  <div class="tip">“Relevant docs are retrieved but not in the top results” or “reduce chunks sent to the model without losing quality” → add a reranker.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Improve relevance with reranking</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html">Supported Regions and models for reranking</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.4 · Metadata filtering</div>
+  <h2>Metadata filters: search only where it makes sense</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Explicit filters</h3>
+      <ul>
+        <li>Add metadata to S3 docs with a <code>&lt;file&gt;.metadata.json</code> sidecar (e.g. <code>year</code>, <code>department</code>), or per chunk with a Lambda.</li>
+        <li>Operators: <code>equals</code>, <code>notEquals</code>, <code>greaterThan(OrEquals)</code>, <code>lessThan(OrEquals)</code>, <code>in</code>, <code>notIn</code>, <code>startsWith</code>, <code>stringContains</code>, <code>listContains</code>.</li>
+        <li>Combine with <code>andAll</code> / <code>orAll</code> (up to 5 filters each).</li>
+        <li><code>startsWith</code> works only on OpenSearch Serverless; <code>startsWith</code>/<code>stringContains</code> aren’t supported on S3 Vectors or managed knowledge bases.</li>
+      </ul>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;font-size:.85rem;color:#ffd27a;white-space:pre-wrap">"filter": {"andAll": [
+  {"equals": {"key": "department", "value": "HR"}},
+  {"greaterThanOrEquals": {"key": "year", "value": 2024}}]}</pre>
+    </div>
+    <div class="card b">
+      <h3>Implicit filtering</h3>
+      <ul>
+        <li><code>implicitFilterConfiguration</code>: an FM reads the query and builds the filter for you from the metadata attributes you describe.</li>
+        <li>Supported with Anthropic Claude models.</li>
+      </ul>
+      <h3>Why it matters</h3>
+      <ul>
+        <li>Better precision (only 2024 HR policies)</li>
+        <li>Basic multi-tenant / access scoping (e.g. filter on <code>tenant_id</code>)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Bedrock Guardrails apply to the <b>input</b> and the <b>generated response</b>, not to the retrieved references. Don’t rely on guardrails to stop a user seeing chunks they shouldn’t; filter at retrieval.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure queries – metadata and filtering</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">Query a knowledge base and generate responses</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.5 · Query handling</div>
+  <h2>Making the query better before you search</h2>
+  <table>
+    <tr><th>Technique</th><th>What it does</th><th>Example</th></tr>
+    <tr><td><b>Rewriting / transformation</b></td><td>An FM cleans the query: removes formatting instructions and chit-chat, and extracts keywords and filter values</td><td>“List the ingredients in the nuts and seeds granola, allergens in bold” → keywords + <code>product_name = "nuts and seeds granola"</code></td></tr>
+    <tr><td><b>Expansion</b></td><td>Adds synonyms or related terms so more relevant chunks match</td><td>“PTO” → “paid time off, annual leave”</td></tr>
+    <tr><td><b>Decomposition</b></td><td>Splits a complex question into simpler sub-queries, retrieves for each, then combines</td><td>“Compare 2023 and 2024 revenue” → two retrievals</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card o"><h3>Built into Bedrock Knowledge Bases</h3>
+      <ul>
+        <li><code>RetrieveAndGenerate</code> → <code>orchestrationConfiguration.queryTransformationConfiguration.type = QUERY_DECOMPOSITION</code></li>
+        <li><code>AgenticRetrieveStream</code>: an FM decomposes the query, retrieves <b>iteratively</b> and checks whether results are sufficient (with trace events)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>DIY</h3>Call a small, fast FM (via Lambda or a Step Functions state) to rewrite the query, then run your own hybrid search with the extracted keywords and filters. A small model keeps added latency low.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure queries – query decomposition</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html">Retrieving information (AgenticRetrieveStream)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_AgenticRetrieveStream.html">AgenticRetrieveStream API</a> · <a href="https://aws.amazon.com/blogs/machine-learning/from-rag-to-fabric-lessons-learned-from-building-real-world-rags-at-genaiic-part-1/">AWS ML Blog – Lessons from GenAIIC (query rewriting)</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.5 · Orchestrating query pipelines</div>
+  <h2>Lambda + Step Functions for multi-step query processing</h2>
+  <div class="flow">
+    <div class="step">User query</div><div class="arrow">→</div>
+    <div class="step">Bedrock InvokeModel<br><span class="muted">rewrite / decompose</span></div><div class="arrow">→</div>
+    <div class="step">Parallel or Map state<br><span class="muted">Retrieve per sub-query</span></div><div class="arrow">→</div>
+    <div class="step">Lambda: merge + dedupe<br><span class="muted">(optional Rerank)</span></div><div class="arrow">→</div>
+    <div class="step">InvokeModel: final answer</div>
+  </div>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Step Functions facts</h3>
+      <ul>
+        <li>Optimized integration <code>arn:aws:states:::bedrock:invokeModel</code> (text, image and embedding models).</li>
+        <li>Other Bedrock APIs (e.g. Knowledge Base <code>Retrieve</code>) via <b>AWS SDK integrations</b>.</li>
+        <li>Request body up to 256 KiB inline, otherwise S3 <code>Input</code>/<code>Output</code>.</li>
+        <li>AWS provides a “prompt chaining with Amazon Bedrock” sample.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Watch out</h3>
+      <ul>
+        <li>In a <b>Parallel</b> state, if any branch fails, the whole state fails, unless you add <b>Retry</b>/<b>Catch</b>.</li>
+        <li>Retry with exponential backoff helps with throttling.</li>
+        <li>Each extra FM call adds latency and cost; use small models for rewriting.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Visual, auditable, multi-step workflow with retries and error handling” → Step Functions. “One quick transformation” → a Lambda function is enough.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions – Invoke and customize Amazon Bedrock models</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-parallel.html">Parallel workflow state</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html">Knowledge Base retrieval APIs</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.6 · Standardized APIs</div>
+  <h2>Standard retrieval APIs in Bedrock Knowledge Bases</h2>
+  <table>
+    <tr><th>API</th><th>Returns</th><th>Use when</th></tr>
+    <tr><td><code>Retrieve</code></td><td>The most relevant <b>source chunks</b> (with scores and metadata)</td><td>You control the prompt, the model or extra steps (custom RAG, agents, rerank yourself)</td></tr>
+    <tr><td><code>RetrieveAndGenerate</code></td><td>A generated <b>answer with citations</b> to source chunks</td><td>You want the full RAG flow in one call (supports <code>inferenceConfig</code>, guardrails, streaming via <code>RetrieveAndGenerateStream</code>)</td></tr>
+    <tr><td><code>GenerateQuery</code></td><td>Natural language → a query for a <b>structured data store</b></td><td>Knowledge base connected to structured data (e.g. a data warehouse)</td></tr>
+    <tr><td><code>AgenticRetrieveStream</code></td><td>Deduplicated chunks from iterative sub-queries + trace events</td><td>Complex multi-step questions</td></tr>
+    <tr><td><code>Rerank</code></td><td>Documents reordered by relevance</td><td>Rerank any list of texts</td></tr>
+  </table>
+  <div class="tip">One API for every vector store: your app calls <code>Retrieve</code> the same way whether the KB sits on S3 Vectors, OpenSearch or Aurora. That is the “standardized API for vector queries”.</div>
+  <div class="trap">Citations in a custom <code>RetrieveAndGenerate</code> prompt template need the <code>$output_format_instructions$</code> placeholder. Remove it and you lose citations.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html">Retrieving information with Knowledge Bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">Query a KB and generate responses</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure queries (prompt templates)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Rerank</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.6 · Function calling</div>
+  <h2>Function calling (tool use) with the Converse API</h2>
+  <div class="flow">
+    <div class="step">1. Send messages + <code>toolConfig</code></div><div class="arrow">→</div>
+    <div class="step">2. Model replies <code>stopReason: tool_use</code> + <code>toolUse</code> block</div><div class="arrow">→</div>
+    <div class="step">3. <b>Your code</b> runs the tool (e.g. Retrieve)</div><div class="arrow">→</div>
+    <div class="step">4. Send back a <code>toolResult</code></div><div class="arrow">→</div>
+    <div class="step">5. Model writes the final answer</div>
+  </div>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Tool definition (<code>toolSpec</code>)</h3>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;font-size:.85rem;color:#ffd27a;white-space:pre-wrap">{"toolSpec": {
+  "name": "search_policies",
+  "description": "Search HR policy documents",
+  "inputSchema": {"json": {
+    "type": "object",
+    "properties": {"query": {"type": "string"}},
+    "required": ["query"]}}}}</pre>
+    </div>
+    <div class="card b">
+      <h3>Key points</h3>
+      <ul>
+        <li>The model <b>does not call tools itself</b>; it asks, and your application executes (client-side tool use).</li>
+        <li><code>name</code> (1–64 chars, <code>[a-zA-Z0-9_-]</code>) + <code>description</code> + JSON <code>inputSchema</code>.</li>
+        <li><code>toolChoice</code> can force a tool if the model supports it.</li>
+        <li>Converse = one tool format for every supporting model.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">The model is a manager who writes a request slip (“please search for X”). Your code is the assistant who actually goes to the filing cabinet and brings the result back.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use.html">Tool use (function calling)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ToolSpecification.html">ToolSpecification</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ToolConfiguration.html">ToolConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API (stopReason)</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Skill 1.5.6 · Model Context Protocol (MCP)</div>
+  <h2>MCP: one standard plug for tools and data</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>What MCP gives you</h3>
+      <ul>
+        <li>An open protocol: an <b>MCP client</b> (in your agent or assistant) discovers and calls tools exposed by <b>MCP servers</b>.</li>
+        <li>Write a retrieval tool once, then reuse it from any MCP-compatible client or framework.</li>
+      </ul>
+      <h3>AWS Bedrock KB Retrieval MCP server</h3>
+      <ul>
+        <li>Tool <code>QueryKnowledgeBases</code>: query, knowledge_base_id, number_of_results (default 10), optional reranking (AMAZON or COHERE), data_source_ids.</li>
+        <li>Lists available KBs through the <code>resource://knowledgebases</code> resource.</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>Amazon Bedrock AgentCore Gateway</h3>
+      <ul>
+        <li>Fully managed: turns <b>OpenAPI</b> specs, <b>Smithy</b> models and <b>Lambda</b> functions into <b>MCP-compatible tools</b> behind one endpoint.</li>
+        <li>Inbound auth (who is the agent?) and outbound auth (OAuth to tools, token refresh) in one service.</li>
+        <li>Built-in <b>semantic tool search</b> helps agents pick the right tool from a large catalog.</li>
+        <li>Works with Strands Agents, LangGraph, CrewAI, LlamaIndex.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Many teams and agents need consistent, secured access to the same retrieval tools” → expose them as MCP tools (e.g. via AgentCore Gateway) instead of re-coding integrations in every app.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">Amazon Bedrock AgentCore Gateway</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-core-concepts.html">Gateway core concepts</a> · <a href="https://aws.amazon.com/blogs/machine-learning/unlocking-the-power-of-model-context-protocol-mcp-on-aws/">AWS ML Blog – Unlocking MCP on AWS</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Think…</th></tr>
+    <tr><td>Answers need wide context, but search must be precise</td><td><b>Hierarchical chunking</b></td></tr>
+    <tr><td>Docs have no clear structure; split by topic</td><td><b>Semantic chunking</b> (extra FM cost)</td></tr>
+    <tr><td>Domain-specific splitting rules inside Knowledge Bases</td><td><b>Custom transformation Lambda</b> + NONE chunking</td></tr>
+    <tr><td>PDFs with tables, charts, images</td><td><b>BDA</b> or <b>FM parser</b></td></tr>
+    <tr><td>Reduce vector storage cost</td><td>Titan V2 at <b>256/512 dims</b> or <b>binary</b> (OpenSearch)</td></tr>
+    <tr><td>Text + images/video/audio in one search</td><td><b>Nova Multimodal Embeddings</b></td></tr>
+    <tr><td>Embed millions of docs, not urgent</td><td><b>Bedrock batch inference</b> (JSONL in S3)</td></tr>
+    <tr><td>Lowest-cost vector storage, infrequent queries</td><td><b>Amazon S3 Vectors</b></td></tr>
+    <tr><td>Exact IDs/codes + meaning</td><td><b>Hybrid search</b> (OpenSearch Serverless, Aurora, MongoDB)</td></tr>
+    <tr><td>Already on PostgreSQL, join with business data</td><td><b>Aurora pgvector</b></td></tr>
+    <tr><td>Relationships between entities</td><td><b>Neptune Analytics</b> (GraphRAG)</td></tr>
+    <tr><td>Right docs retrieved but ranked low</td><td><b>Reranker</b> (Amazon Rerank / Cohere Rerank)</td></tr>
+    <tr><td>Complex multi-part question</td><td><b>QUERY_DECOMPOSITION</b> / <b>AgenticRetrieveStream</b></td></tr>
+    <tr><td>Want chunks only, custom prompt</td><td><code>Retrieve</code> (not RetrieveAndGenerate)</td></tr>
+    <tr><td>Reusable tools across agents</td><td><b>MCP</b> / <b>AgentCore Gateway</b></td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">Chunking</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">Parsing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html">Supported models</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Vector DB comparison</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Query configuration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Rerank</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">AgentCore Gateway</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Watch out</div>
+  <h2>Common traps</h2>
+  <div class="grid2">
+    <div class="card r"><h3>Hybrid everywhere?</h3>No. In Knowledge Bases, hybrid search needs Amazon RDS (Aurora), OpenSearch Serverless or MongoDB with a filterable text field. S3 Vectors is vector-only.</div>
+    <div class="card r"><h3>“Hierarchical returns exactly N results”</h3>No. Children are replaced by parents, so you can get <b>fewer</b> than <code>numberOfResults</code>.</div>
+    <div class="card r"><h3>Mixing embedding models</h3>Query and documents must use the same model and dimension. Switching models = re-embed and re-index.</div>
+    <div class="card r"><h3>Guardrails protect retrieved chunks</h3>No. They apply to input and generated output, not to retrieved references. Use metadata filters / separate KBs for access control.</div>
+    <div class="card r"><h3>Amazon Rerank in us-east-1</h3>Amazon Rerank 1.0 isn’t available in us-east-1; Cohere Rerank 3.5 is.</div>
+    <div class="card r"><h3>The model calls your tool</h3>No. With client-side tool use, the model returns a <code>toolUse</code> request and <b>your code</b> executes it.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure queries</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">Chunking</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">Query a KB and generate responses</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html">Reranking Regions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use.html">Tool use</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A legal team’s RAG app retrieves precise clauses, but answers lack the surrounding section context. They use Bedrock Knowledge Bases on OpenSearch Serverless and want minimal custom code.
+    <ul class="opts">
+      <li>A. Switch to no chunking so each contract is one chunk</li>
+      <li>B. Use hierarchical chunking (small child chunks for search, parent chunks returned)</li>
+      <li>C. Increase fixed-size overlap to 99%</li>
+      <li>D. Write a custom Lambda that appends the whole document to each chunk</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Hierarchical chunking searches small child chunks and returns their larger parents: precise and with context. No chunking produces blurry vectors on huge texts; a Lambda adds custom code.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> Support engineers search manuals by exact error codes (e.g. “E-4012”) and by natural language descriptions. Semantic-only results miss exact codes. The KB uses Aurora PostgreSQL with the recommended indexes.
+    <ul class="opts">
+      <li>A. Increase embedding dimensions to 3,072</li>
+      <li>B. Move to Amazon S3 Vectors</li>
+      <li>C. Use semantic chunking</li>
+      <li>D. Set <code>overrideSearchType</code> to <code>HYBRID</code></li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Hybrid search combines keyword and semantic matching and is supported on Aurora (with the text index). S3 Vectors is vector-only; dimensions and chunking don’t add keyword matching.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A company must embed 40 million archived documents for a new index. Results aren’t needed for several days and cost should be minimal.
+    <ul class="opts">
+      <li>A. Bedrock batch inference with Titan Text Embeddings V2, JSONL input in S3</li>
+      <li>B. A Lambda function calling InvokeModel synchronously for each document on a schedule</li>
+      <li>C. Provisioned Throughput for the embedding model</li>
+      <li>D. Call RetrieveAndGenerate for each document</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Batch inference suits large, non-urgent jobs and supports Titan Text Embeddings V2 (match results by <code>recordId</code>). Per-call Lambda hits RPM throttling; PT is for steady online traffic; RetrieveAndGenerate is a query API.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">Chunking</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Search type</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-supported.html">Batch inference models</a></div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> A RAG app sends 20 chunks to the model. The right answers are usually in the retrieved set, but rarely in the top 5. The team wants to send fewer chunks to cut cost without losing quality.
+    <ul class="opts">
+      <li>A. Increase <code>numberOfResults</code> to 50</li>
+      <li>B. Apply a Bedrock guardrail to the retrieved chunks</li>
+      <li>C. Add a reranker model (e.g. Amazon Rerank or Cohere Rerank) in the Retrieve call and keep the top few</li>
+      <li>D. Switch the embedding model to binary vectors</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. A reranker reorders candidates by relevance so you can send fewer, better chunks. More results add tokens; guardrails don’t apply to retrieved references; binary vectors save storage, not ranking quality.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> Users ask questions like “How did EMEA and APAC Q3 sales compare, and which grew faster?” A single retrieval misses half the facts. The app uses RetrieveAndGenerate.
+    <ul class="opts">
+      <li>A. Use a larger generation model</li>
+      <li>B. Enable query decomposition (<code>QUERY_DECOMPOSITION</code>) in the orchestration configuration</li>
+      <li>C. Switch from hybrid to semantic search</li>
+      <li>D. Use fixed-size chunks of 8,192 tokens</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Query decomposition splits the complex question into sub-queries so each part is retrieved. A bigger model can’t answer from facts that were never retrieved.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> Several agent teams (different frameworks) need the same secured access to internal search APIs (defined in OpenAPI) and Lambda-based KB lookups, with least custom integration code.
+    <ul class="opts">
+      <li>A. Each team writes its own HTTP client and stores API keys in code</li>
+      <li>B. Put every document into each agent’s system prompt</li>
+      <li>C. Share one Python library and copy it into every repository</li>
+      <li>D. Expose the APIs and Lambda functions as MCP tools through Amazon Bedrock AgentCore Gateway</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. AgentCore Gateway turns OpenAPI and Lambda targets into MCP-compatible tools behind one endpoint, with inbound/outbound auth, usable from any MCP-compatible framework.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Rerank</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Query decomposition</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">AgentCore Gateway</a></div>
+</section>
+
+<!-- 28 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>1.5.1 Chunking</h3>
+      <ul>
+        <li>Default ≈300 tokens; fixed, hierarchical, semantic, none</li>
+        <li>Hierarchical = search small, return big</li>
+        <li>Semantic = split on meaning (FM cost)</li>
+        <li>Custom Lambda (POST_CHUNKING) for custom logic/metadata</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>1.5.2 Embeddings</h3>
+      <ul>
+        <li>Titan V2: 8K tokens, 1024/512/256, float/binary</li>
+        <li>Nova Multimodal for mixed media</li>
+        <li>Same model for docs + queries</li>
+        <li>Batch inference / Lambda / Step Functions for scale</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>1.5.3 Vector stores</h3>
+      <ul>
+        <li>S3 Vectors = cheapest; OpenSearch = hybrid &amp; speed</li>
+        <li>Aurora pgvector = SQL; Neptune = GraphRAG</li>
+        <li>Quick create / managed KB = least ops</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>1.5.4 Advanced search</h3>
+      <ul>
+        <li>Hybrid = keyword + semantic</li>
+        <li>Rerankers sort candidates → fewer chunks</li>
+        <li>Metadata filters for precision and scoping</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>1.5.5 Query handling</h3>
+      <ul>
+        <li>Rewrite, expand, decompose</li>
+        <li>QUERY_DECOMPOSITION, AgenticRetrieveStream</li>
+        <li>Step Functions for multi-step flows</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>1.5.6 Access</h3>
+      <ul>
+        <li>Retrieve vs RetrieveAndGenerate</li>
+        <li>Converse tool use: your code runs the tool</li>
+        <li>MCP + AgentCore Gateway for shared tools</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works for knowledge bases</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-custom-transformation.html">Custom transformation Lambda</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html">Titan Text Embeddings</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html">Supported models for Knowledge Bases</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Vector store prerequisites</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Choosing an AWS vector database</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure queries (hybrid, filters, decomposition)</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Reranking</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use.html">Tool use (function calling)</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">AgentCore Gateway</a></li>
+  </ul>
+  <div class="src">All facts in this deck come from the AWS documentation pages linked on each slide.</div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

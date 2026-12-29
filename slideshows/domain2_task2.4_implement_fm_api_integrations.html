@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 2 · Task 2.4 — Implement FM API integrations</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 2</div>
+  <h1>Task 2.4: Implement FM API integrations</h1>
+  <p class="big muted">How your application actually talks to a foundation model: synchronous and asynchronous calls, streaming tokens to users in real time, surviving throttling and outages, and sending each request to the right model.</p>
+  <div class="grid2" style="margin-top:26px">
+    <div class="card o"><h3>Skill 2.4.1 · Flexible model interaction</h3>Bedrock APIs for synchronous requests from any compute; AWS SDKs + Amazon SQS for asynchronous processing; Amazon API Gateway request validation for custom API clients.</div>
+    <div class="card b"><h3>Skill 2.4.2 · Real-time interaction</h3>Bedrock streaming APIs for incremental responses; WebSockets or server-sent events (SSE); API Gateway chunked transfer (response streaming).</div>
+    <div class="card g"><h3>Skill 2.4.3 · Resilient FM systems</h3>SDK exponential backoff; API Gateway rate limiting; fallbacks for graceful degradation; AWS X-Ray tracing across service boundaries.</div>
+    <div class="card p"><h3>Skill 2.4.4 · Intelligent model routing</h3>Static routing in code; AWS Step Functions for content-based routing; metrics-based / intelligent routing; API Gateway request transformations.</div>
+  </div>
+  <p class="muted" style="margin-top:26px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Bedrock Converse API</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Three ways to call a model on Amazon Bedrock</h2>
+  <table>
+    <tr><th>Style</th><th>Bedrock operations</th><th>What the caller experiences</th><th>Typical use</th></tr>
+    <tr><td><span class="pill o">Synchronous</span></td><td><code>Converse</code>, <code>InvokeModel</code></td><td>Waits until <b>all</b> tokens are generated, then gets one response</td><td>Short answers, backend calls, classification</td></tr>
+    <tr><td><span class="pill b">Streaming</span></td><td><code>ConverseStream</code>, <code>InvokeModelWithResponseStream</code></td><td>Receives the answer <b>piece by piece</b> as it is generated</td><td>Chatbots and assistants – lower perceived latency</td></tr>
+    <tr><td><span class="pill g">Asynchronous</span></td><td><code>StartAsyncInvoke</code>, batch inference, or your own queue (SQS)</td><td>Gets an ID / acknowledgement now, the result <b>later</b> (e.g. in S3)</td><td>Long-running jobs, bulk processing, traffic you can delay</td></tr>
+  </table>
+  <div class="analogy">Synchronous = ordering at a counter and waiting. Streaming = a waiter bringing dishes as each one is ready. Asynchronous = leaving your order and getting a text message when it’s done.</div>
+  <div class="tip">If the question says “users complain they stare at a blank screen while long answers generate”, the answer is a <b>streaming</b> API – not a bigger model or more retries.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Improve Bedrock latency</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_StartAsyncInvoke.html">StartAsyncInvoke</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.1 · Synchronous requests</div>
+  <h2>Converse vs InvokeModel</h2>
+  <div class="grid2">
+    <div class="card o">
+      <h3>Converse / ConverseStream</h3>
+      <ul>
+        <li><b>One consistent API</b> for all Bedrock models that support messages – write code once, change the <code>modelId</code> to switch models</li>
+        <li>Request fields: <code>messages</code>, <code>system</code>, <code>inferenceConfig</code>, <code>toolConfig</code>, <code>guardrailConfig</code>, <code>promptVariables</code>, <code>requestMetadata</code>, <code>serviceTier</code></li>
+        <li>Model-specific parameters go in <code>additionalModelRequestFields</code></li>
+        <li>Supports tool use and guardrails</li>
+        <li>Available on the <code>bedrock-runtime</code> endpoint only</li>
+      </ul>
+    </div>
+    <div class="card b">
+      <h3>InvokeModel / InvokeModelWithResponseStream</h3>
+      <ul>
+        <li>You send the <b>model provider’s native request body</b></li>
+        <li>Each model family can need a different payload shape → switching models means changing code</li>
+        <li>Useful when you need a model-specific feature or a non-chat model format</li>
+      </ul>
+    </div>
+  </div>
+  <h3>IAM permissions</h3>
+  <p><code>Converse</code> needs <code>bedrock:InvokeModel</code>; <code>ConverseStream</code> needs <code>bedrock:InvokeModelWithResponseStream</code>.</p>
+  <div class="tip">“Minimal code changes when swapping models” → <b>Converse API</b> with the model ID stored as configuration.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Carry out a conversation with the Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ConverseStream.html">ConverseStream API reference</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.1 · Language-specific SDKs</div>
+  <h2>Calling Bedrock from any compute with the AWS SDKs</h2>
+  <div class="flow">
+    <div class="step">Lambda / ECS / EKS / EC2 / on-premises app</div><div class="arrow">→</div>
+    <div class="step">AWS SDK<br><span class="muted">(Python, Java, JavaScript, Go, .NET …)</span></div><div class="arrow">→</div>
+    <div class="step">bedrock-runtime endpoint</div><div class="arrow">→</div>
+    <div class="step">Foundation model</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>What the SDK does for you</h3>
+      <ul>
+        <li>Signs requests and handles <b>authentication</b> (IAM credentials)</li>
+        <li>Built-in <b>retries</b> and <b>timeouts</b></li>
+        <li>Same operations in every language – the AWS code library has Bedrock Runtime examples for many SDKs (e.g. Python/boto3, Java, JavaScript, Go v2, .NET <code>AWSSDK.BedrockRuntime</code>)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Watch-outs</h3>
+      <ul>
+        <li>The <b>AWS CLI does not support streaming</b> operations such as <code>ConverseStream</code> – use an SDK</li>
+        <li>Check a model supports streaming with <code>GetFoundationModel</code> → <code>responseStreamingSupported</code></li>
+        <li>Grant the compute’s IAM role only the Bedrock actions it needs</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">The SDK is a universal remote: the buttons (APIs) are the same whichever room (compute environment) you’re in.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/code-library/latest/ug/go_2_bedrock-runtime_code_examples.html">AWS code library – Bedrock Runtime (Go v2)</a> · <a href="https://aws.amazon.com/blogs/dotnet/getting-started-with-amazon-bedrock-in-net-applications/">Bedrock in .NET (AWS blog)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Bedrock latency</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.1 · Asynchronous processing</div>
+  <h2>Decouple with Amazon SQS + AWS Lambda</h2>
+  <p>When the caller doesn’t need an immediate answer, put the request on a queue and let workers call the model at a controlled pace.</p>
+  <div class="arch">
+    <div class="box"><b>Producer</b>API / app sends a message (SDK <code>SendMessage</code>)</div>
+    <div class="box"><b>SQS queue</b>Buffers requests; absorbs spikes</div>
+    <div class="box"><b>Lambda</b>Polls the queue, gets <b>batches</b></div>
+    <div class="box"><b>Bedrock</b><code>Converse</code> / <code>InvokeModel</code></div>
+    <div class="box"><b>Result store</b>e.g. S3 / DynamoDB, notify client</div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card o"><h3>Why it helps</h3>
+      <ul>
+        <li>Control the <b>consumption rate</b> with batch size and concurrency → stay under model quotas</li>
+        <li>Spikes wait in the queue instead of turning into throttling errors</li>
+        <li>Failed messages are retried automatically</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Must-knows</h3>
+      <ul>
+        <li>Lambda invokes your function <b>synchronously</b> with a batch of messages</li>
+        <li>Delivery is <b>at least once</b> → make processing <b>idempotent</b></li>
+        <li>If the function errors, the <b>whole batch</b> becomes visible again (unless you use partial batch responses)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html">Using Lambda with Amazon SQS</a> · <a href="https://aws.amazon.com/blogs/architecture/rate-limiting-strategies-for-serverless-applications/">Rate limiting strategies for serverless apps (Architecture Blog)</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.1 · Asynchronous processing</div>
+  <h2>SQS → Lambda settings the exam likes</h2>
+  <table>
+    <tr><th>Setting</th><th>What AWS recommends / the facts</th><th>Why it matters for FM calls</th></tr>
+    <tr><td><b>Visibility timeout</b></td><td>At least <b>6×</b> the function timeout (function timeout must not exceed it)</td><td>Slow model calls must not cause the message to reappear while still being processed</td></tr>
+    <tr><td><b>Partial batch response</b></td><td><code>ReportBatchItemFailures</code> → only failed messages return to the queue</td><td>One bad prompt doesn’t force reprocessing (and re-paying for) the whole batch</td></tr>
+    <tr><td><b>Dead-letter queue</b></td><td>Set <code>maxReceiveCount</code> to at least <b>5</b></td><td>Poison messages leave the queue after repeated failures</td></tr>
+    <tr><td><b>Batch size / window</b></td><td><code>BatchSize</code> default 10; <code>MaximumBatchingWindowInSeconds</code> 0–300</td><td>Trade latency for efficiency</td></tr>
+    <tr><td><b>Maximum concurrency</b></td><td>Set on the event source mapping; limits concurrent invocations per queue</td><td>Caps parallel calls to Bedrock → protects your tokens-per-minute quota</td></tr>
+    <tr><td><b>Message size</b></td><td>Up to 1 MiB; larger payloads → store in S3 and send a reference</td><td>Long documents/prompts go to S3, the message carries the pointer</td></tr>
+  </table>
+  <div class="tip">“Stop the queue consumer from overwhelming the model API” → <b>maximum concurrency</b> on the SQS event source mapping (AWS suggests evaluating this first for SQS rate control).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html">Configuring SQS event source mappings</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-parameters.html">SQS ESM parameters</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html">SQS ESM scaling</a> · <a href="https://aws.amazon.com/blogs/compute/introducing-faster-polling-scale-up-for-aws-lambda-functions-configured-with-amazon-sqs/">Faster SQS polling (Compute Blog)</a> · <a href="https://aws.amazon.com/sqs/faqs/">SQS FAQs</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.1 · Asynchronous processing</div>
+  <h2>Bedrock’s built-in asynchronous options</h2>
+  <div class="grid3">
+    <div class="card o"><h3>StartAsyncInvoke</h3>
+      <ul>
+        <li>Send <code>modelId</code> + <code>modelInput</code></li>
+        <li>Output written to <b>S3</b> (<code>outputDataConfig</code>)</li>
+        <li>Returns an <code>invocationArn</code> to check later</li>
+        <li><code>clientRequestToken</code> makes the request <b>idempotent</b></li>
+        <li>Needs <code>bedrock:InvokeModel</code></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Batch inference</h3>
+      <ul>
+        <li>Many prompts from S3 → results to S3</li>
+        <li>No per-request timeout constraints</li>
+        <li>Not for real-time; doesn’t support provisioned models or tool calls</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>Your own SQS queue</h3>
+      <ul>
+        <li>Works with any synchronous API (Converse, InvokeModel)</li>
+        <li>You control pacing, retries, DLQ, ordering</li>
+        <li>Good for event-driven pipelines</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Large offline jobs where results aren’t needed immediately → <b>batch inference</b>. A single long-running generation you want to poll for later → <b>StartAsyncInvoke</b>. Smoothing spiky app traffic → <b>SQS</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_StartAsyncInvoke.html">StartAsyncInvoke API reference</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Bedrock latency &amp; batch</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.1 · Custom API clients</div>
+  <h2>API Gateway request validation</h2>
+  <p>Put Amazon API Gateway in front of your model backend and reject bad requests <b>before</b> they reach Lambda or Bedrock.</p>
+  <div class="grid2">
+    <div class="card o"><h3>What a REST API request validator checks</h3>
+      <ul>
+        <li><b>Required parameters</b> (URI path, query string, headers) are present and not blank – not their type/format</li>
+        <li><b>Request body</b> matches a JSON Schema <b>model</b> for the content type (<code>$default</code> applies to any content type)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>What you get</h3>
+      <ul>
+        <li>Invalid request → immediate <b>400</b> error</li>
+        <li>Validation results written to <b>CloudWatch Logs</b></li>
+        <li>Fewer unnecessary backend calls → lower cost, less wasted model quota</li>
+      </ul>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="step">Define a request validator</div><div class="arrow">→</div>
+    <div class="step">Add it to the API’s validators</div><div class="arrow">→</div>
+    <div class="step">Attach it to methods (+ models)</div>
+  </div>
+  <div class="trap">Request validation is a <b>REST API</b> feature. It checks presence and schema – it is <i>not</i> authentication and not content moderation (use authorizers / Bedrock Guardrails for those).</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html">Request validation for REST APIs in API Gateway</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.2 · Streaming APIs</div>
+  <h2>Bedrock streaming: ConverseStream</h2>
+  <p>The response arrives in the <code>stream</code> field as a sequence of events:</p>
+  <div class="flow">
+    <div class="step">messageStart<br><span class="muted">role</span></div><div class="arrow">→</div>
+    <div class="step">contentBlockStart<br><span class="muted">tool use only</span></div><div class="arrow">→</div>
+    <div class="step">contentBlockDelta ×N<br><span class="muted">text / reasoning / tool-use JSON</span></div><div class="arrow">→</div>
+    <div class="step">contentBlockStop</div><div class="arrow">→</div>
+    <div class="step">messageStop<br><span class="muted">stopReason</span></div><div class="arrow">→</div>
+    <div class="step">metadata<br><span class="muted">token usage + latency</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Key facts</h3>
+      <ul>
+        <li>Use <code>contentBlockIndex</code> to stitch deltas together</li>
+        <li>Token usage arrives at the end, in <code>metadata</code></li>
+        <li>Permission: <code>bedrock:InvokeModelWithResponseStream</code></li>
+        <li>Not every model streams – check <code>responseStreamingSupported</code></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Measure it</h3>
+      <ul>
+        <li>CloudWatch metric <b>TimeToFirstToken</b> – published only for <code>ConverseStream</code> and <code>InvokeModelWithResponseStream</code></li>
+        <li><b>InvocationLatency</b> = time until the <i>last</i> token</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Streaming doesn’t make the model finish sooner – it lets the user start reading sooner. It improves <i>perceived</i> latency (time to first token).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API – ConverseStream response</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime CloudWatch metrics</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.2 · Getting tokens to the browser</div>
+  <h2>Four serverless ways to stream LLM output to clients</h2>
+  <table>
+    <tr><th>Option</th><th>How it works</th><th>Good to know</th></tr>
+    <tr><td><b>Lambda function URL</b> (invoke mode <code>RESPONSE_STREAM</code>)</td><td>Function writes chunks to a response stream over HTTP</td><td>Auth is <code>NONE</code> or <code>AWS_IAM</code> – no native Cognito authorizer</td></tr>
+    <tr><td><b>API Gateway REST API response streaming</b></td><td>Set <code>responseTransferMode</code> to <code>STREAM</code>; chunks (e.g. SSE) flow to the client</td><td>Gets API Gateway features (auth, throttling) in front of a streaming backend</td></tr>
+    <tr><td><b>API Gateway WebSocket API</b></td><td>Persistent two-way connection; backend pushes each token with <code>@connections</code></td><td>Great for multi-turn chat on one connection</td></tr>
+    <tr><td><b>AWS AppSync</b> GraphQL subscriptions</td><td>Clients subscribe; backend publishes chunks</td><td>Fits apps already using GraphQL</td></tr>
+  </table>
+  <div class="tip">Skill 2.4.2 names <b>WebSockets</b> and <b>server-sent events</b>. SSE = server → client over a normal HTTP response (API Gateway <code>STREAM</code> mode or a Lambda function URL). WebSocket = <b>bidirectional</b> – the client can keep sending messages on the same connection.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/serverless-strategies-for-streaming-llm-responses/">Serverless strategies for streaming LLM responses (Compute Blog)</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api.html">API Gateway WebSocket APIs</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.2 · Lambda response streaming</div>
+  <h2>Lambda response streaming</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Three ways in</h3>
+      <ul>
+        <li><b>Function URL</b> with invoke mode <code>RESPONSE_STREAM</code> (default is <code>BUFFERED</code>)</li>
+        <li>The <code>InvokeWithResponseStream</code> API (SDK)</li>
+        <li><b>API Gateway proxy integration</b> (uses <code>InvokeWithResponseStream</code> under the hood)</li>
+      </ul>
+      <h3>Benefits</h3>
+      <ul>
+        <li>Better <b>time to first byte</b></li>
+        <li>Payloads up to <b>200 MB</b> (vs 6 MB buffered)</li>
+        <li>Function doesn’t need the whole response in memory</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Gotchas</h3>
+      <ul>
+        <li>Native support on <b>Node.js managed runtimes</b> (<code>awslambda.streamifyResponse()</code>). Other languages (incl. Python) → custom runtime or <b>Lambda Web Adapter</b></li>
+        <li>Streams are <b>not stopped</b> when the client disconnects – you pay for the full duration; be careful with long timeouts</li>
+        <li>First 6 MB streams uncapped, the rest is bandwidth-capped</li>
+        <li>The Lambda console always shows responses as buffered</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html">Response streaming for Lambda functions</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/config-rs-invoke-furls.html">Invoking streaming functions via function URLs</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/nodejs-handler.html">Node.js handler</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.2 · API Gateway chunked transfer</div>
+  <h2>API Gateway REST API response streaming</h2>
+  <p>Set the integration’s <code>responseTransferMode</code> to <code>STREAM</code> (default <code>BUFFERED</code>). API Gateway forwards the response to the client in chunks as the backend produces it.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Why use it for GenAI</h3>
+      <ul>
+        <li>Lower time to first byte for <b>chatbots</b></li>
+        <li><b>Server-sent events</b> for progress updates</li>
+        <li>Responses larger than the <b>10 MB</b> payload limit</li>
+        <li>Requests longer than the <b>29 s</b> default timeout – streams can last up to <b>15 minutes</b></li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Limits &amp; rules</h3>
+      <ul>
+        <li><b>REST APIs only</b>, all endpoint types; only <code>HTTP_PROXY</code> and <code>AWS_PROXY</code> (Lambda) integrations</li>
+        <li><b>Response</b> streaming only – request streaming isn’t supported</li>
+        <li>Idle timeout: 5 min (Regional/private), 30 s (edge-optimized)</li>
+        <li>No endpoint caching, content encoding or VTL response transformation while streaming</li>
+        <li>First 10 MB unthrottled, then 2 MB/s</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Older blog posts (2023) say API Gateway can’t do chunked transfer encoding. That’s outdated – REST APIs now support response streaming.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">Stream the integration response in API Gateway</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode-lambda.html">Response streaming with Lambda proxy</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-streaming-http.html">Response streaming with HTTP proxy</a> · <a href="https://aws.amazon.com/blogs/compute/building-responsive-apis-with-amazon-api-gateway-response-streaming/">Building responsive APIs (Compute Blog)</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.2 · WebSockets</div>
+  <h2>API Gateway WebSocket API for chat</h2>
+  <div class="flow">
+    <div class="step">Client connects<br><code>$connect</code></div><div class="arrow">→</div>
+    <div class="step">Store <code>connectionId</code><br><span class="muted">(e.g. DynamoDB)</span></div><div class="arrow">→</div>
+    <div class="step">Message on a route<br>→ Lambda</div><div class="arrow">→</div>
+    <div class="step">Lambda calls<br>ConverseStream</div><div class="arrow">→</div>
+    <div class="step">POST each chunk to<br><code>@connections/{id}</code></div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>How it works</h3>
+      <ul>
+        <li><b>Bidirectional</b>: services push data without the client asking</li>
+        <li>Routes chosen by a route selection expression (e.g. <code>${request.body.action}</code>); <code>$connect</code>, <code>$disconnect</code>, <code>$default</code></li>
+        <li>Backend sends via the API Gateway Management API (SigV4-signed POST; GET = status, DELETE = disconnect)</li>
+        <li>Use a Lambda authorizer on <code>$connect</code> to validate JWTs</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Quotas to remember</h3>
+      <table>
+        <tr><td>Integration timeout</td><td>50 ms – 29 s</td></tr>
+        <tr><td>Idle timeout</td><td>10 minutes</td></tr>
+        <tr><td>Max connection duration</td><td>2 hours</td></tr>
+        <tr><td>Message size / frame size</td><td>128 KB / 32 KB</td></tr>
+        <tr><td>New connections</td><td>500/s per account per Region (adjustable)</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="tip">The route integration timeout (max 29 s) can’t be raised. Tokens reach the client through separate <code>@connections</code> POSTs, and messages over 32 KB must be split into frames (otherwise the connection closes with code 1009). Lambda authorizers work <b>only on <code>$connect</code></b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-overview.html">Overview of WebSocket APIs</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-lambda-auth.html">WebSocket Lambda REQUEST authorizers</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-how-to-call-websocket-api-connections.html">Use @connections commands</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-execution-service-websocket-limits-table.html">WebSocket API quotas</a> · <a href="https://aws.amazon.com/blogs/compute/serverless-strategies-for-streaming-llm-responses/">Streaming LLM responses (Compute Blog)</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.2 · Choosing</div>
+  <h2>Which real-time pattern?</h2>
+  <table>
+    <tr><th>Requirement in the question</th><th>Best fit</th></tr>
+    <tr><td>Show tokens as they’re generated, simplest setup, IAM or public access is fine</td><td>Lambda function URL with <code>RESPONSE_STREAM</code></td></tr>
+    <tr><td>Stream over HTTP but keep API Gateway features (authorizers, usage plans, WAF)</td><td>REST API with <code>responseTransferMode: STREAM</code> (SSE)</td></tr>
+    <tr><td>Long multi-turn chat, client and server both send messages any time</td><td>API Gateway WebSocket API</td></tr>
+    <tr><td>Response larger than 10 MB or longer than 29 s through API Gateway REST</td><td>REST response streaming (up to 15 min)</td></tr>
+    <tr><td>App already built on GraphQL</td><td>AppSync subscriptions</td></tr>
+    <tr><td>No user waiting at all</td><td>Not streaming – go asynchronous (SQS / StartAsyncInvoke / batch)</td></tr>
+  </table>
+  <div class="analogy">SSE is a radio broadcast (server talks, client listens). A WebSocket is a phone call (both sides talk whenever they want).</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/serverless-strategies-for-streaming-llm-responses/">Serverless strategies for streaming LLM responses</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api.html">WebSocket APIs</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.3 · Exponential backoff</div>
+  <h2>AWS SDK retry behavior</h2>
+  <table>
+    <tr><th>Mode</th><th>Behavior</th><th>When</th></tr>
+    <tr><td><b>standard</b> (default, recommended)</td><td>Exponential backoff <b>with jitter</b>; longer base delay for throttling errors; a retry quota (token bucket) – when it’s empty, retries fail fast. Never delays the first attempt.</td><td>Almost always</td></tr>
+    <tr><td><b>adaptive</b></td><td>Standard + a <b>client-side rate limiter</b> that can delay even the first request</td><td>Single resource, throttling-heavy, latency-tolerant. Not for multi-tenant / multi-resource clients</td></tr>
+    <tr><td><b>legacy</b></td><td>Older, SDK-specific behavior</td><td>Backward compatibility only</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card o"><h3>Configure it</h3>
+      <ul>
+        <li><code>AWS_RETRY_MODE</code> / <code>retry_mode</code></li>
+        <li><code>AWS_MAX_ATTEMPTS</code> / <code>max_attempts</code> – default <b>3</b>, <i>including</i> the first request (1 = no retries)</li>
+        <li>Precedence: code &gt; environment variable &gt; config file &gt; default</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bedrock example (boto3)</h3>
+      <code>Config(retries={"total_max_attempts": 6, "mode": "standard"})</code>
+      <p class="muted">AWS’s Bedrock guidance: exponential backoff + jitter with a <b>bounded</b> retry budget, and configure timeouts separately from retries.</p>
+    </div>
+  </div>
+  <div class="analogy">Jitter = everyone waits a slightly different random time, so a crowd of clients doesn’t all retry at the same instant and cause a new spike.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html">AWS SDKs and Tools – Retry behavior</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.3 · Bedrock errors</div>
+  <h2>429 vs 503 – different problems, different fixes</h2>
+  <div class="grid2">
+    <div class="card o"><h3>429 ThrottlingException</h3>
+      <p>You exceeded <b>your quota</b> (tokens per minute / requests per minute).</p>
+      <ul>
+        <li>Retry with exponential backoff + jitter; honor <code>Retry-After</code></li>
+        <li>Request a quota increase</li>
+        <li>Smooth traffic (queue), reduce tokens per request</li>
+        <li>Reserved tier / Provisioned Throughput for guaranteed capacity</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>503 ServiceUnavailable</h3>
+      <p>Temporary lack of <b>service capacity</b> – not your quota.</p>
+      <ul>
+        <li>A quota is a <b>permission, not a reservation</b> – raising it won’t stop 503s</li>
+        <li>Retry with backoff; use cross-Region inference profiles</li>
+        <li>Fall back to a tested alternative model</li>
+      </ul>
+    </div>
+  </div>
+  <h3>For sustained errors</h3>
+  <p>Bound concurrency, rate-limit, queue requests, and defer or shed low-priority work. Ramp new traffic gradually (AWS suggests no more than ~50% every 15 minutes).</p>
+  <div class="tip">Throttled requests are counted in <b>InvocationThrottles</b>, not in <b>Invocations</b>. Throttle rate = <code>InvocationThrottles / (Invocations + InvocationThrottles)</code>. Your SDK retry settings affect the throttle count.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">Troubleshoot Bedrock API error codes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a href="https://repost.aws/articles/ARCG49PlILSo27MyrbR2nWRQ/validating-amazon-bedrock-failover-for-generative-ai-workloads">re:Post – Validating Bedrock failover</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.3 · Rate limiting</div>
+  <h2>API Gateway throttling and usage plans</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Throttling</h3>
+      <ul>
+        <li><b>Token bucket</b> algorithm: a steady <b>rate</b> plus a <b>burst</b></li>
+        <li>Exceeded → client gets <b>429 Too Many Requests</b></li>
+        <li>Levels: AWS account (per Region, default 10,000 RPS / 5,000 burst), stage, method</li>
+        <li>Applied on a best-effort basis</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Usage plans + API keys (REST)</h3>
+      <ul>
+        <li><b>Per-client</b> throttle limits and quotas (e.g. requests per month) tied to API keys</li>
+        <li>Tiered access: free vs premium customers</li>
+        <li>Don’t use API keys for <b>authentication/authorization</b> – use IAM, Lambda authorizers or Cognito</li>
+        <li>Don’t rely on usage plans to control costs – quotas can be exceeded; use AWS Budgets / AWS WAF</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Throttling at the front door protects the expensive kitchen (the FM). Reject extra requests cheaply at the edge instead of letting them all hit Bedrock and get throttled there.</div>
+  <div class="tip">REST integration timeout: 50 ms–29 s by default. Regional and private REST APIs can request a longer timeout, which may reduce the account throttle quota.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html">Throttle requests to REST APIs</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html">Usage plans and API keys</a> · <a href="https://repost.aws/knowledge-center/api-gateway-throttling">re:Post – API Gateway throttling</a> · <a href="https://docs.aws.amazon.com/help-panel/apigateway/latest/console/rest-timeout.html">REST integration timeout</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.3 · Graceful degradation</div>
+  <h2>Fallbacks: keep answering when the model can’t</h2>
+  <div class="grid2">
+    <div class="card o"><h3>AWS’s recommended fallback recipe</h3>
+      <ul>
+        <li>Pick a fallback model of <b>similar capability</b> and <b>test it in advance</b></li>
+        <li>Get quota for every fallback model / inference profile</li>
+        <li>Shift traffic in stages (e.g. behind a feature flag)</li>
+        <li>A thin <b>router</b> with a circuit breaker, a shared retry budget, a short ordered fallback list and metrics</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Circuit breaker</h3>
+      <ul>
+        <li>Too many failures → circuit <b>opens</b>: stop calling the failing dependency and fail fast / use the fallback</li>
+        <li>Periodically test again; on success the circuit <b>closes</b></li>
+        <li>Prevents retry storms and cascading timeouts</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:14px">
+    <div class="card g"><h3>Capacity</h3>Prefer <b>cross-Region inference</b> (geographic/global profiles) over self-built Regional failover. It improves the odds but isn’t a guarantee – keep backoff.</div>
+    <div class="card p"><h3>Degrade</h3>Queue or defer low-priority work; serve a smaller / cheaper model; return a cached or simpler answer.</div>
+    <div class="card r"><h3>Workflows</h3>In Step Functions, use <code>Retry</code> then <code>Catch</code> → a fallback state.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Circuit breaker pattern (Prescriptive Guidance)</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Step Functions error handling</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.3 · Observability</div>
+  <h2>AWS X-Ray across service boundaries</h2>
+  <div class="flow">
+    <div class="step">Client</div><div class="arrow">→</div>
+    <div class="step">API Gateway<br><span class="muted">adds X-Amzn-Trace-Id</span></div><div class="arrow">→</div>
+    <div class="step">Lambda</div><div class="arrow">→</div>
+    <div class="step">SQS</div><div class="arrow">→</div>
+    <div class="step">Lambda</div><div class="arrow">→</div>
+    <div class="step">Bedrock (SDK call)</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Turn it on</h3>
+      <ul>
+        <li><b>API Gateway</b>: enable X-Ray active tracing per <b>stage</b> (REST APIs). Gives service maps, latency analysis and sampling rules.</li>
+        <li><b>Lambda</b>: enable active tracing; instrument the AWS SDK client to see downstream calls (e.g. to Bedrock)</li>
+        <li><b>SQS → Lambda</b>: producer and consumer traces are linked for an end-to-end view</li>
+        <li><b>Step Functions</b> also integrates with X-Ray</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Current guidance</h3>
+      <ul>
+        <li>The X-Ray <b>SDKs and Daemon</b> entered <b>maintenance mode</b> on Feb 25, 2026 (security fixes only)</li>
+        <li>AWS recommends <b>OpenTelemetry</b> (e.g. AWS Distro for OpenTelemetry, ADOT) for instrumentation – the X-Ray service itself is still supported</li>
+        <li>Pair traces with Bedrock CloudWatch metrics: <code>InvocationLatency</code>, <code>TimeToFirstToken</code>, <code>InvocationThrottles</code>, token counts</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-xray.html">Trace API Gateway with X-Ray</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-services-lambda.html">Lambda and X-Ray</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html">Migrating to OpenTelemetry</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-instrumenting-your-app.html">Instrumenting your app</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.4 · Model routing</div>
+  <h2>Four ways to pick the model for a request</h2>
+  <table>
+    <tr><th>Approach</th><th>Who decides</th><th>Example</th></tr>
+    <tr><td><b>Static routing in code</b></td><td>Your config: a fixed map of use case → <code>modelId</code></td><td><code>summarize → small model</code>, <code>legal-analysis → large model</code></td></tr>
+    <tr><td><b>Content-based (Step Functions)</b></td><td>A workflow inspects the request (e.g. after classification) and branches with a <b>Choice</b> state</td><td>Code questions → code-specialized model; images → multimodal model</td></tr>
+    <tr><td><b>Metrics-based / intelligent</b></td><td>Predicted quality, cost, latency or health metrics</td><td>Bedrock Intelligent Prompt Routing; shift traffic when throttle alarms fire</td></tr>
+    <tr><td><b>API Gateway transformations</b></td><td>The API layer maps or routes requests before the backend</td><td>Mapping template injects a <code>modelId</code>; routing rule sends header <code>x-tier: premium</code> to another API</td></tr>
+  </table>
+  <div class="card o" style="margin-top:14px"><h3>Static routing done well</h3>
+    <ul>
+      <li>Keep the routing table in <b>configuration</b> (not hard-coded) and call the <b>Converse API</b> – switching models = changing a <code>modelId</code></li>
+      <li>Simple, predictable and cheap – but it can’t react to request content or model health on its own</li>
+    </ul>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html">Choice state</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/models-mappings.html">API Gateway mapping templates</a> · <a href="https://aws.amazon.com/blogs/machine-learning/multi-llm-routing-strategies-for-generative-ai-applications-on-aws/">Multi-LLM routing strategies (ML Blog)</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.4 · Dynamic content-based routing</div>
+  <h2>AWS Step Functions as a model router</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Building blocks</h3>
+      <ul>
+        <li><b>Optimized Bedrock integration</b>: <code>arn:aws:states:::bedrock:invokeModel</code> task – <code>Body</code> up to 256 KiB, or <code>Input</code>/<code>Output</code> via S3 URIs</li>
+        <li><b>Choice</b> state: ordered <code>Choices</code> rules (JSONata <code>Condition</code> or JSONPath comparisons) + a <code>Default</code>. No match and no Default → execution fails</li>
+        <li><b>Retry</b>: <code>IntervalSeconds</code>, <code>MaxAttempts</code>, <code>BackoffRate</code>, <code>MaxDelaySeconds</code>, <code>JitterStrategy: FULL</code></li>
+        <li><b>Catch</b> → <code>Next</code> fallback state. <code>States.ALL</code> must be last</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Typical flow</h3>
+      <div class="flow">
+        <div class="step">Classify request<br><span class="muted">(small FM)</span></div><div class="arrow">→</div>
+        <div class="step">Choice</div>
+      </div>
+      <ul>
+        <li><code>type == "code"</code> → InvokeModel (code model)</li>
+        <li><code>type == "image"</code> → InvokeModel (multimodal)</li>
+        <li><code>Default</code> → InvokeModel (general model)</li>
+        <li>Each task: <code>Retry</code> on throttling, <code>Catch</code> → fallback model</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Step Functions also fits prompt chaining (output of one model feeds the next), choosing the best model per stage, and human-in-the-loop review.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Invoke and customize Bedrock models with Step Functions</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html">Choice workflow state</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Handling errors in Step Functions</a> · <a href="https://aws.amazon.com/step-functions/faqs/">Step Functions FAQs</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.4 · Metrics-based intelligent routing</div>
+  <h2>Amazon Bedrock Intelligent Prompt Routing</h2>
+  <p>A <b>single serverless endpoint</b> that routes each request between models <b>in the same family</b>, predicting response quality per request to balance quality and cost.</p>
+  <div class="grid2">
+    <div class="card o"><h3>How you use it</h3>
+      <ul>
+        <li><b>Default routers</b> (select Amazon Nova and Meta Llama models; availability varies by Region) – recommended to start</li>
+        <li><b>Configured routers</b>: choose exactly <b>two</b> models from the same family – one is the <b>fallback</b> – and a <code>responseQualityDifference</code></li>
+        <li>e.g. 10%: use Nova Pro only if its predicted quality is &gt;10% better than Nova Lite’s</li>
+        <li>The response tells you which model was used</li>
+        <li>APIs: <code>CreatePromptRouter</code>, <code>GetPromptRouter</code>, <code>ListPromptRouters</code>, <code>DeletePromptRouter</code></li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Limits</h3>
+      <ul>
+        <li>Optimized for <b>English</b> prompts</li>
+        <li>Can’t tune routing with <b>your own</b> application performance data</li>
+        <li>May be suboptimal for specialized use cases</li>
+        <li>Only routes <i>within</i> one model family</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Your own metrics-based routing</h3>
+  <p>Use Bedrock CloudWatch metrics (throttle rate, <code>InvocationLatency</code> p90/p99, server errors) as alarms that shift traffic to a tested fallback path.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Understanding intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a href="https://repost.aws/articles/ARCG49PlILSo27MyrbR2nWRQ/validating-amazon-bedrock-failover-for-generative-ai-workloads">re:Post – Validating Bedrock failover</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Skill 2.4.4 · API Gateway request transformations</div>
+  <h2>Routing logic in API Gateway</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Mapping templates (VTL)</h3>
+      <ul>
+        <li>Transform the request in the <b>integration request</b>, per Content-Type</li>
+        <li>Use <code>$input</code>, <code>$context</code>, <code>$stageVariables</code></li>
+        <li>e.g. reshape a simple client body into the backend’s format and add a <code>modelId</code></li>
+        <li>No template → body passes through</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Stage variables</h3>
+      <ul>
+        <li>Same API, different backend per stage</li>
+        <li>Reference in the integration: <code>${stageVariables.functionArn}</code> or an HTTP URL</li>
+        <li>For a Lambda name in a stage variable, add invoke permission manually</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>Routing rules (custom domains)</h3>
+      <ul>
+        <li>REST APIs; conditions on up to <b>2 headers</b> + <b>1 base path</b></li>
+        <li>Priority 1–1,000,000 – lowest evaluated first</li>
+        <li>Action: invoke a REST API stage</li>
+        <li>A rule with no conditions = catch-all</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Mapping templates transform request/response data; they don’t do work during a streaming response – VTL <b>response</b> transformation isn’t supported in <code>STREAM</code> mode.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/models-mappings.html">Mapping templates for REST APIs</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/rest-api-routing-rules.html">Routing rules for custom domain names</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-stages.stage-variables.html">Stage variables</a> · <a href="https://aws.amazon.com/blogs/architecture/things-to-consider-when-you-build-rest-apis-with-amazon-api-gateway/">Things to consider for REST APIs (Architecture Blog)</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">Response streaming</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Think…</th></tr>
+    <tr><td>Swap models with minimal code changes</td><td>Converse API + <code>modelId</code> in config</td></tr>
+    <tr><td>Request doesn’t need an immediate response; smooth spikes</td><td>SQS + Lambda (max concurrency, DLQ, partial batch responses)</td></tr>
+    <tr><td>Long single generation, result written to S3, poll later</td><td><code>StartAsyncInvoke</code></td></tr>
+    <tr><td>Millions of prompts overnight</td><td>Bedrock batch inference</td></tr>
+    <tr><td>Reject malformed requests before invoking the model</td><td>API Gateway REST request validator + JSON Schema model</td></tr>
+    <tr><td>Users wait too long to see the first words</td><td>ConverseStream / InvokeModelWithResponseStream + streaming delivery</td></tr>
+    <tr><td>Two-way, persistent real-time chat</td><td>API Gateway WebSocket API + <code>@connections</code></td></tr>
+    <tr><td>Stream over HTTP behind API Gateway / exceed 29 s</td><td>REST API <code>responseTransferMode: STREAM</code> (SSE)</td></tr>
+    <tr><td>Intermittent ThrottlingException (429)</td><td>SDK standard retries (backoff + jitter), smooth traffic, quota increase</td></tr>
+    <tr><td>503 capacity errors in peaks</td><td>Cross-Region inference profile + tested fallback model</td></tr>
+    <tr><td>Per-customer request limits</td><td>API Gateway usage plans + API keys (not for auth)</td></tr>
+    <tr><td>Find which hop adds latency end to end</td><td>X-Ray tracing (OpenTelemetry/ADOT for new instrumentation)</td></tr>
+    <tr><td>Route by request content to specialized FMs</td><td>Step Functions Choice + Bedrock InvokeModel</td></tr>
+    <tr><td>Auto-pick cheaper vs stronger model in one family</td><td>Bedrock Intelligent Prompt Routing</td></tr>
+    <tr><td>Route by header / transform payload at the edge</td><td>API Gateway routing rules / mapping templates</td></tr>
+  </table>
+  <div class="src">Sources: see the individual topic slides above.</div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 2.4 questions</h2>
+  <div class="trap">Raising a Bedrock quota to fix <b>503</b> errors – a quota is a permission, not a capacity reservation.</div>
+  <div class="trap">Retrying immediately in a tight loop – use <b>exponential backoff with jitter</b> and a bounded retry budget.</div>
+  <div class="trap">Choosing SDK <b>adaptive</b> mode as a general default – AWS recommends <b>standard</b>; adaptive suits single-resource, throttling-heavy workloads.</div>
+  <div class="trap">Using API keys / usage plans as authentication or as a hard cost control.</div>
+  <div class="trap">Trying to stream through the <b>AWS CLI</b> – it doesn’t support Bedrock streaming operations.</div>
+  <div class="trap">Expecting Python Lambda to stream natively – native streaming is Node.js; others need a custom runtime or Lambda Web Adapter.</div>
+  <div class="trap">Assuming the client disconnecting stops a streaming Lambda – it keeps running (and billing).</div>
+  <div class="trap">Using response streaming on an HTTP API or WebSocket API – <code>STREAM</code> mode is for <b>REST</b> APIs with proxy integrations.</div>
+  <div class="trap">Expecting Intelligent Prompt Routing to route <b>across</b> model families or learn from your own metrics.</div>
+  <div class="trap">Building new tracing on the X-Ray SDK – it’s in maintenance mode; use OpenTelemetry.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a> · <a href="https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html">SDK retry behavior</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html">Usage plans</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html">Lambda response streaming</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Prompt routing</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html">X-Ray SDK migration</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A support chatbot built on Lambda and Amazon Bedrock returns full answers after 15–20 seconds. Users think it’s broken. The team wants to keep API Gateway authorizers and usage plans in front of the function.
+    <ul class="opts">
+      <li>A. Switch to a larger model and increase the Lambda memory</li>
+      <li>B. Use ConverseStream in a Node.js Lambda and set the REST API integration’s <code>responseTransferMode</code> to <code>STREAM</code></li>
+      <li>C. Put requests on an SQS queue and email the answer</li>
+      <li>D. Enable API Gateway caching for the chat endpoint</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Streaming improves time to first token, and REST response streaming keeps API Gateway features. A larger model doesn’t help perceived latency; SQS removes interactivity; caching isn’t supported in streaming mode and won’t help unique chats.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> A document-processing service receives bursts of 5,000 summarization requests. Callers don’t need immediate results. Bedrock calls are failing with ThrottlingException during bursts.
+    <ul class="opts">
+      <li>A. Increase the Lambda function timeout to 15 minutes</li>
+      <li>B. Switch the SDK to retry with <code>max_attempts</code> = 50</li>
+      <li>C. Request a quota increase and remove all retries</li>
+      <li>D. Send requests to SQS and process them with Lambda using maximum concurrency on the event source mapping, a DLQ and idempotent handlers</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. A queue absorbs bursts and maximum concurrency caps parallel model calls. Huge retry counts amplify load; a longer timeout doesn’t reduce throttling.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A mobile team sends requests to a GenAI API. Many requests miss the required <code>prompt</code> field and still invoke the backend model.
+    <ul class="opts">
+      <li>A. Add an API Gateway REST request validator with a JSON Schema model for the request body</li>
+      <li>B. Add Bedrock Guardrails</li>
+      <li>C. Enable X-Ray tracing on the stage</li>
+      <li>D. Add a usage plan with an API key</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Request validation returns 400 before the backend is called. Guardrails filter content, X-Ray observes, usage plans limit rates.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html">SQS ESM scaling</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html">Request validation</a></div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> During regional peaks, a Bedrock application receives intermittent 503 ServiceUnavailable errors even though usage is well below the account’s quota.
+    <ul class="opts">
+      <li>A. Request a higher tokens-per-minute quota</li>
+      <li>B. Turn off SDK retries to fail fast</li>
+      <li>C. Use a cross-Region inference profile, keep backoff with jitter, and add a pre-tested fallback model behind a circuit breaker</li>
+      <li>D. Move to the AWS CLI for invocations</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. 503 means temporary lack of capacity; a quota is not a reservation. CRIS improves the odds of capacity and a tested fallback degrades gracefully.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> An app must send coding questions to a code-specialized model, image questions to a multimodal model, and everything else to a general model, with retries and a fallback per step – using a managed, visual workflow.
+    <ul class="opts">
+      <li>A. Bedrock Intelligent Prompt Routing</li>
+      <li>B. AWS Step Functions with a Choice state, Bedrock InvokeModel tasks and Retry/Catch</li>
+      <li>C. API Gateway usage plans</li>
+      <li>D. SQS FIFO queues</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Choice states route on request content to different specialized models; Retry/Catch add resilience. Prompt routing only picks between two models in the same family based on predicted quality.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> A team wants Bedrock to automatically send simple prompts to Nova Lite and harder ones to Nova Pro to reduce cost, without building a classifier.
+    <ul class="opts">
+      <li>A. Static routing map in application code</li>
+      <li>B. API Gateway routing rules on a header</li>
+      <li>C. Adaptive SDK retry mode</li>
+      <li>D. A configured Bedrock prompt router with Nova Lite and Nova Pro and a response quality difference</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Intelligent Prompt Routing predicts quality per request and routes between two models in the same family. Static maps and header rules can’t judge prompt difficulty.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html">Choice state</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a></div>
+</section>
+
+<!-- 28 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid2">
+    <div class="card o"><h3>2.4.1 Flexible interaction</h3>
+      <ul>
+        <li>Converse = one API for many models; InvokeModel = native body</li>
+        <li>SDKs from any compute: auth, retries, timeouts</li>
+        <li>Async: SQS + Lambda, StartAsyncInvoke, batch inference</li>
+        <li>REST request validators reject bad input with 400</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>2.4.2 Real-time</h3>
+      <ul>
+        <li>ConverseStream / InvokeModelWithResponseStream → better TTFT</li>
+        <li>SSE via REST <code>STREAM</code> mode or Lambda function URLs</li>
+        <li>WebSocket API for two-way chat (<code>@connections</code>)</li>
+        <li>Lambda native streaming = Node.js</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>2.4.3 Resilience</h3>
+      <ul>
+        <li>SDK standard mode: backoff + jitter, bounded attempts</li>
+        <li>429 = quota, 503 = capacity</li>
+        <li>API Gateway throttling + usage plans</li>
+        <li>Tested fallbacks, circuit breakers, CRIS; X-Ray / OpenTelemetry</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>2.4.4 Routing</h3>
+      <ul>
+        <li>Static map in config → simplest</li>
+        <li>Step Functions Choice → content-based</li>
+        <li>Prompt routers / metrics alarms → intelligent</li>
+        <li>API Gateway mapping templates, stage variables, routing rules</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Bedrock Converse API</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html">Lambda with SQS</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html">Lambda response streaming</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api.html">WebSocket APIs</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html">Throttling</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html">Request validation</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html">SDK retry behavior</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html">X-Ray → OpenTelemetry</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a></li>
+  </ul>
+  <div class="src">Sources: listed above.</div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

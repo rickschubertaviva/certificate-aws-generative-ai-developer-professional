@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 2 · Task 2.2 — Implement model deployment strategies</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 2</div>
+  <h1>Task 2.2: Implement model deployment strategies</h1>
+  <p class="big muted">Where and how a foundation model actually runs: serverless per-token calls, dedicated capacity, or your own GPU containers — and how to make it fast and affordable.</p>
+  <div class="grid3" style="margin-top:30px">
+    <div class="card o"><h3>Skill 2.2.1</h3>Deploy FMs based on application needs and performance requirements (Lambda for on-demand invocation, Bedrock Provisioned Throughput, SageMaker AI endpoints for hybrid solutions).</div>
+    <div class="card b"><h3>Skill 2.2.2</h3>Address LLM-specific deployment challenges (container-based patterns optimized for memory, GPU utilization and token processing; specialized model loading strategies).</div>
+    <div class="card g"><h3>Skill 2.2.3</h3>Balance performance and resources (select appropriate models, use smaller pre-trained models for specific tasks, API-based model cascading for routine queries).</div>
+  </div>
+  <p class="muted" style="margin-top:30px">Use ← / → keys (or the buttons below) to navigate.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>The deployment spectrum: managed ↔ control</h2>
+  <div class="flow">
+    <div class="step">Bedrock on-demand<br><span class="muted" style="font-weight:400">pay per token</span></div><div class="arrow">→</div>
+    <div class="step">Bedrock Provisioned Throughput<br><span class="muted" style="font-weight:400">dedicated model units</span></div><div class="arrow">→</div>
+    <div class="step">Bedrock Marketplace<br><span class="muted" style="font-weight:400">SageMaker-managed endpoint</span></div><div class="arrow">→</div>
+    <div class="step">SageMaker AI endpoints<br><span class="muted" style="font-weight:400">you pick instances &amp; container</span></div><div class="arrow">→</div>
+    <div class="step">EC2 / EKS / ECS<br><span class="muted" style="font-weight:400">you run everything</span></div>
+  </div>
+  <p class="muted">← less to operate &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; more control over engine, hardware, quantization →</p>
+  <div class="grid2">
+    <div class="card o"><h3>Start managed</h3>AWS’s decision guide: start with <b>Amazon Bedrock</b> and move toward more control only when a requirement forces you (model not in Bedrock, need control of inference engine / quantization / accelerators, or Region constraints).</div>
+    <div class="card b"><h3>Cost model differs</h3>Bedrock managed models charge per <b>input/output token</b>. Self-hosted models on SageMaker AI or EC2 charge for <b>uptime</b> of instances (plus storage and network) — whether they are busy or idle.</div>
+  </div>
+  <div class="analogy">Bedrock on-demand is a taxi (pay per ride). Provisioned Throughput is a leased car (fixed fee, always there). A SageMaker endpoint is buying and maintaining your own car — you choose the engine, but you pay even when it’s parked.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choosing a generative AI service</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GenAI Lens GENCOST01-BP01</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.1 · On-demand invocation</div>
+  <h2>Pattern: AWS Lambda calls Amazon Bedrock</h2>
+  <div class="arch" style="grid-template-columns: repeat(4, 1fr);">
+    <div class="box"><b>Client</b>App / user</div>
+    <div class="box"><b>API Gateway</b>(optional) single entry point</div>
+    <div class="box"><b>AWS Lambda</b>AWS SDK → <code>InvokeModel</code> / <code>Converse</code></div>
+    <div class="box"><b>Amazon Bedrock</b>on-demand FM, pay per token</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>What you must configure</h3>
+      <ul>
+        <li>Execution role needs IAM permission for <code>bedrock:InvokeModel</code>.</li>
+        <li><code>InvokeModel</code> is <b>synchronous</b> — it can take several seconds. Raise the Lambda timeout from the <b>3 s default</b> (configurable up to <b>1,800 s / 30 min</b>).</li>
+        <li>Align timeouts layer by layer: SDK (connect + read + retries) &lt; Lambda timeout &lt; upstream caller (API Gateway REST integration timeout defaults to <b>29 s</b>).</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Why this pattern</h3>
+      <ul>
+        <li>Fully serverless: no idle cost on either side.</li>
+        <li>Good for spiky / unpredictable traffic.</li>
+        <li>On a <code>ThrottlingException</code>, resubmit later or in another Region, or buy <b>Provisioned Throughput</b> to raise capacity.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">A Lambda that “randomly fails” after 3 seconds while calling an LLM is usually just the <b>default timeout</b>, not a Bedrock problem.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/designing-serverless-integration-patterns-for-large-language-models-llms/">Serverless integration patterns for LLMs</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html">Configure Lambda function timeout</a> · <a href="https://repost.aws/knowledge-center/lambda-function-retry-timeout-sdk">re:Post – Lambda SDK retry &amp; timeout</a> · <a href="https://docs.aws.amazon.com/sdk-for-go/api/service/bedrockruntime/index.html">Bedrock Runtime InvokeModel errors</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.1 · Performance requirements</div>
+  <h2>Tuning on-demand Bedrock: service tiers &amp; latency optimization</h2>
+  <table>
+    <tr><th>Option</th><th>What it does</th><th>Pick it when…</th></tr>
+    <tr><td><b>Standard</b> tier</td><td>Pay per token, no commitment (default)</td><td>Normal interactive traffic</td></tr>
+    <tr><td><b>Priority</b> tier</td><td>Fastest response times, price premium (<code>"service_tier": "priority"</code>)</td><td>Latency-critical requests</td></tr>
+    <tr><td><b>Flex</b> tier</td><td>Lower cost for non-time-sensitive work (<code>"service_tier": "flex"</code>)</td><td>Background jobs that can wait a bit</td></tr>
+    <tr><td><b>Reserved</b> tier</td><td>Dedicated throughput with term commitment; set at <b>account level</b> (via AWS account team)</td><td>Predictable workloads</td></tr>
+    <tr><td><b>Latency-optimized inference</b> (preview)</td><td><code>performanceConfig: {"latency": "optimized"}</code> on select models via cross-Region inference profiles; falls back to standard when the quota is reached</td><td>Need lower latency on supported models without fine-tuning</td></tr>
+  </table>
+  <div class="tip">Tiers are per model — check the model card. E.g. some image models support only Standard.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html">Bedrock model card – Service tiers</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-stability-ai-stable-image-ultra-1-0.html">Stable Image Ultra model card</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html">Optimize model inference for latency</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.1 · Provisioned Throughput</div>
+  <h2>Amazon Bedrock Provisioned Throughput (PT)</h2>
+  <div class="grid2">
+    <div class="card o"><h3>How it works</h3>
+      <ul>
+        <li>You buy <b>Model Units (MUs)</b>. One MU = a set number of <b>input tokens processed</b> and <b>output tokens generated per minute</b>, across all requests.</li>
+        <li>Billed <b>hourly</b>; price depends on model, number of MUs and commitment.</li>
+        <li>Works for <b>base or custom</b> models (custom model price = its base model’s price).</li>
+        <li>Invoke with the <b>provisioned model ARN</b> as <code>modelId</code>.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Commitment options</h3>
+      <ul>
+        <li><b>No commitment</b> — delete any time.</li>
+        <li><b>1 month</b> or <b>6 months</b> — can’t delete until the term ends; longer = bigger hourly discount.</li>
+        <li>Billing continues until you <b>delete</b> the PT.</li>
+        <li>By default your account has <b>no MUs for committed PT</b> — request them through AWS Support.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card g"><h3>Use PT for…</h3>Production workloads needing <b>consistent, predictable throughput</b>; avoids contention on the shared on-demand pool. Also gives dedicated capacity <b>in one specific Region</b>.</div>
+    <div class="card r"><h3>Not for…</h3>Spiky / low-volume traffic (you pay for every hour). PT is <b>not</b> supported through cross-Region inference profiles.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html">Provisioned Throughput (User Guide)</a> · <a href="https://docs.aws.amazon.com/boto3/latest/reference/services/bedrock/client/create_provisioned_model_throughput.html">create_provisioned_model_throughput</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Bedrock performance</a> · <a href="https://repost.aws/knowledge-center/bedrock-cross-region-inference-routing">re:Post – restrict CRIS routing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">Cross-Region inference</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.1 · Custom models</div>
+  <h2>Serving <i>custom</i> models in Bedrock</h2>
+  <table>
+    <tr><th>Option</th><th>How you pay</th><th>Key facts</th></tr>
+    <tr><td><b>Provisioned Throughput</b> for a custom model</td><td>Hourly per MU</td><td>Dedicated capacity, guaranteed throughput, consistent performance</td></tr>
+    <tr><td><b>Custom model deployment</b> (on-demand)</td><td>Per use, no provisioned compute</td><td><code>CreateCustomModelDeployment</code> → use the <b>deployment ARN</b> as <code>modelId</code>. Only supported base models (e.g. Amazon Nova Micro/Lite/Pro, Nova 2 Lite in us-east-1; Llama 3.3 70B in us-west-2), customized on/after 16 Jul 2025</td></tr>
+    <tr><td><b>Custom Model Import</b> (weights trained elsewhere, e.g. SageMaker AI)</td><td>Per active <b>model copy</b> × Custom Model Units, billed in <b>5-minute windows</b></td><td>Hugging Face format (<code>.safetensors</code> + config + tokenizer). Supported architectures incl. Llama, Mistral, Mixtral, Flan, GPTBigCode, Qwen, GPT-OSS. Text weights &lt; 200 GB. No batch inference, no CloudFormation, no embedding models</td></tr>
+  </table>
+  <div class="analogy">Custom Model Import gives you “serverless hosting for your own weights”: Bedrock adds and removes model copies as demand changes. Blog posts note it can scale to zero after idle periods, so the first call afterwards may see a cold start.</div>
+  <div class="trap">“If you customize a model you <i>must</i> buy PT” is no longer the whole story — supported models can use on-demand custom model deployment.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-use.html">Set up inference for a custom model</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/deploy-custom-model-on-demand.html">Deploy a custom model for on-demand inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-import-model.html">Custom Model Import</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/import-model-calculate-cost.html">Calculate the cost of a custom model</a> · <a href="https://aws.amazon.com/blogs/machine-learning/deploy-qwen-models-with-amazon-bedrock-custom-model-import/">Qwen with Custom Model Import</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.1 · SageMaker AI endpoints</div>
+  <h2>SageMaker AI inference options</h2>
+  <table>
+    <tr><th>Option</th><th>Best for</th><th>Payload</th><th>Timeout</th><th>GPU</th><th>Scale to zero</th></tr>
+    <tr><td><b>Real-time</b></td><td>Interactive, low latency</td><td>&lt; 6 MB</td><td>&lt; 60 s</td><td>✓</td><td>— (inference components can scale copies to 0)</td></tr>
+    <tr><td><b>Serverless</b></td><td>Idle periods between traffic spurts</td><td>≤ 4 MB</td><td>&lt; 60 s</td><td><b>✗</b></td><td>✓</td></tr>
+    <tr><td><b>Asynchronous</b></td><td>Large inputs, long processing, near-real-time</td><td>≤ 1 GB</td><td>&lt; 1 hour</td><td>✓</td><td>✓</td></tr>
+    <tr><td><b>Batch transform</b></td><td>Offline inference on large datasets</td><td>≤ 100 MB</td><td>Days</td><td>✓</td><td>N/A</td></tr>
+  </table>
+  <ul>
+    <li>Real-time endpoints support <b>model parallel serving</b>, large models (up to <b>500 GB</b>), blue/green &amp; rolling deployment guardrails, shadow testing.</li>
+    <li><b>SageMaker JumpStart</b> deploys open-weight FMs with a default instance type and pre-built container.</li>
+  </ul>
+  <div class="tip">“LLM needs a GPU + traffic has long idle gaps” → Serverless is out (no GPU). Consider async inference (scales to zero) or inference components with scale-to-zero — or Bedrock.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html">SageMaker inference – Supported features</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-deploy-models.html">Deploy models for real-time inference (inference components)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/jumpstart-foundation-models-use-python-sdk-model-class.html">JumpStart default instance types</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.1 · Hybrid solutions</div>
+  <h2>Hybrid: SageMaker AI hosting + Bedrock tooling</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Amazon Bedrock Marketplace</h3>
+      <ul>
+        <li>100+ extra popular, emerging and specialized FMs in one catalog.</li>
+        <li>Subscribe → deploy to an endpoint <b>managed by SageMaker AI</b> (you choose instance type and count).</li>
+        <li>Call it through Bedrock’s <code>InvokeModel</code> / <code>Converse</code> and use it with <b>Agents, Knowledge Bases and Guardrails</b> (if Converse-compatible).</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bring your own endpoint</h3>
+      <ul>
+        <li><code>RegisterMarketplaceModelEndpoint</code> registers an existing SageMaker AI endpoint that hosts a <b>Bedrock Marketplace model</b> (e.g. deployed via JumpStart), so it can be used with Bedrock APIs.</li>
+        <li>Requirements: <b>network isolation</b> enabled; model artifacts unchanged from the provider’s base model.</li>
+        <li>Pass the SageMaker <b>endpoint ARN</b> as <code>modelId</code> in <code>Converse</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card p" style="margin-top:16px"><h3>Common gateway pattern</h3>Bedrock for frontier/proprietary models + SageMaker AI / HyperPod for fine-tuned or open-weight models, behind one <b>gateway layer</b> with consistent safeguards such as Amazon Bedrock Guardrails. Apps see one interface; each model runs where it fits best.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/amazon-bedrock-marketplace.html">Amazon Bedrock Marketplace</a> · <a href="https://aws.amazon.com/bedrock/faqs/">Bedrock FAQs – Marketplace</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-marketplace-bring-your-own-endpoint.html">Bring your own endpoint</a> · <a href="https://docs.aws.amazon.com/cli/v1/reference/bedrock/register-marketplace-model-endpoint.html">register-marketplace-model-endpoint</a> · <a href="https://aws.amazon.com/blogs/machine-learning/use-amazon-bedrock-tooling-with-amazon-sagemaker-jumpstart-models/">Bedrock tooling with JumpStart models</a> · <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision Guide – Using more than one service</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.1 · Cheat sheet</div>
+  <h2>Application need → deployment choice</h2>
+  <table>
+    <tr><th>Requirement in the question</th><th>Likely answer</th></tr>
+    <tr><td>Spiky / unpredictable traffic, no idle cost, minimal ops</td><td>Lambda + Bedrock on-demand</td></tr>
+    <tr><td>Steady high volume, guaranteed throughput, frequent throttling</td><td>Bedrock Provisioned Throughput (MUs)</td></tr>
+    <tr><td>Dedicated capacity that must stay in one Region</td><td>Provisioned Throughput in that Region</td></tr>
+    <tr><td>Bedrock-fine-tuned Nova model, low/variable traffic, pay per use</td><td>Custom model deployment (on-demand)</td></tr>
+    <tr><td>Open-weight model fine-tuned on SageMaker, want serverless</td><td>Bedrock Custom Model Import</td></tr>
+    <tr><td>Specialized model not in serverless Bedrock, still want Guardrails/KB</td><td>Bedrock Marketplace (SageMaker-managed endpoint)</td></tr>
+    <tr><td>Control of inference engine, quantization, instance type</td><td>SageMaker AI real-time endpoint (LMI container)</td></tr>
+    <tr><td>Large payloads, minutes of processing, scale to zero</td><td>SageMaker asynchronous inference</td></tr>
+    <tr><td>Latency-critical calls on Bedrock, OK to pay more</td><td>Priority tier / latency-optimized inference</td></tr>
+  </table>
+  <div class="src">Sources: slides 3–8 (<a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html">PT</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-use.html">custom model inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/amazon-bedrock-marketplace.html">Marketplace</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html">SageMaker options</a>)</div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 · Why LLMs are different</div>
+  <h2>LLM inference ≠ traditional ML inference</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Two phases per request</h3>
+      <ul>
+        <li><b>Prefill</b>: whole prompt processed in parallel → <b>compute-bound</b> → drives <b>Time to First Token (TTFT)</b>.</li>
+        <li><b>Decode</b>: one token at a time, reading weights + KV cache every step → <b>memory-bandwidth-bound</b> → drives tokens/second.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>The KV cache</h3>Stores attention Keys/Values for earlier tokens in GPU memory so they aren’t recomputed. It grows <b>linearly</b> with context length, output length and number of concurrent requests — and can use <b>more memory than the weights</b>.</div>
+  </div>
+  <table>
+    <tr><th></th><th>Traditional ML model</th><th>LLM</th></tr>
+    <tr><td>Size</td><td>MBs – few GBs</td><td>Tens to hundreds of GB; may not fit one GPU</td></tr>
+    <tr><td>Work per request</td><td>One forward pass</td><td>Prefill + many sequential decode steps</td></tr>
+    <tr><td>Memory driver</td><td>Model weights</td><td>Weights <b>+ KV cache</b> (varies with tokens &amp; concurrency)</td></tr>
+    <tr><td>Scale-out time</td><td>Seconds</td><td>Minutes: instance, container, weight loading, graph capture, KV cache init</td></tr>
+    <tr><td>Good scaling signal</td><td>CPU utilization</td><td>Queue length, TTFT, KV cache utilization, tokens/s</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/how-ai-inference-works.html">Prescriptive Guidance – How AI inference works</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/right-sizing-and-auto-scaling.html">Right-sizing and auto-scaling an inference system</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/model-optimization.html">Model optimization techniques</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 · Memory requirements</div>
+  <h2>Will the model fit? GPU memory sizing</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Weights ≈ parameters × bytes per parameter</h3>
+      <table>
+        <tr><th>Model</th><th>FP16</th><th>FP8/INT8</th><th>INT4</th></tr>
+        <tr><td>7B</td><td>14 GB</td><td>7 GB</td><td>3.5 GB</td></tr>
+        <tr><td>13B</td><td>26 GB</td><td>13 GB</td><td>6.5 GB</td></tr>
+        <tr><td>70B</td><td>140 GB</td><td>70 GB</td><td>35 GB</td></tr>
+      </table>
+      <p class="muted">Total = weights + KV cache + runtime overhead.</p>
+    </div>
+    <div class="card b"><h3>Example GPU memory per accelerator</h3>
+      <table>
+        <tr><td>g6 (L4)</td><td>24 GB</td></tr>
+        <tr><td>g6e (L40S)</td><td>48 GB</td></tr>
+        <tr><td>p5 (H100)</td><td>80 GB</td></tr>
+        <tr><td>p5en (H200)</td><td>141 GB</td></tr>
+        <tr><td>p6-b200 (B200)</td><td>180 GB</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="analogy">A 70B model in FP8 needs ~70 GB just for weights — more than one L40S (48 GB). So you either <b>shard</b> it across GPUs (tensor parallelism), pick a GPU with more memory, or <b>quantize</b> further.</div>
+  <div class="tip">Same model, different workload → different memory: a 16K-token document workload needs far more KV cache than a 1K-token chatbot. Size for <b>your</b> token lengths and concurrency.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/right-sizing-and-auto-scaling.html">Right-sizing – Memory sizing</a> · <a href="https://repost.aws/knowledge-center/sagemaker-endpoint-memory-issues">re:Post – SageMaker endpoint out-of-memory</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 · Container-based deployment</div>
+  <h2>Large Model Inference (LMI) containers on SageMaker AI</h2>
+  <p>LMI containers are AWS-provided Docker containers specialized for LLM inference. They use <b>DJL Serving</b> as the model server and plug in optimized backends.</p>
+  <div class="grid3">
+    <div class="card o"><h3>Backends</h3>e.g. TensorRT-LLM (NVIDIA GPUs), LMI-Dist (combines optimizations from vLLM, DeepSpeed and others), and the Neuron SDK for Inferentia / Trainium. You pick the backend and set options in a configuration file (e.g. <code>serving.properties</code>).</div>
+    <div class="card b"><h3>Tensor parallelism</h3>Splits individual weight tensors across GPUs in a node — also spreads the <b>KV cache</b>. Lets big models run without cutting context or precision. Trade-off: GPU-to-GPU communication overhead.</div>
+    <div class="card g"><h3>Built-in optimizations</h3>Quantization, continuous batching, optimized attention kernels (FlashAttention, PagedAttention), streaming.</div>
+  </div>
+  <h3>Choosing your container &amp; hardware</h3>
+  <ul>
+    <li>LMI docs guide you to pick an <b>instance type and backend</b>, configure and deploy, then <b>benchmark and tune</b> throughput/latency.</li>
+    <li>If the model needs more memory than the GPU has → quantization, tensor parallelism and continuous batching.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/large-model-inference-container-docs.html">LMI container documentation</a> · <a href="https://aws.amazon.com/blogs/machine-learning/deploy-large-models-at-high-performance-using-fastertransformer-on-amazon-sagemaker/">LMI containers deep dive (DJLServing, Neuron)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/large-model-inference.html">Model parallelism and large model inference</a> · <a href="https://aws.amazon.com/blogs/machine-learning/boost-inference-performance-for-llms-with-new-amazon-sagemaker-containers/">Boost LLM inference with new SageMaker containers</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/right-sizing-and-auto-scaling.html">Model sharding</a> · <a href="https://repost.aws/knowledge-center/sagemaker-endpoint-memory-issues">re:Post – GPU memory</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 · Token processing capacity</div>
+  <h2>Batching for GPU utilization</h2>
+  <table>
+    <tr><th>Technique</th><th>How it works</th><th>Best for</th></tr>
+    <tr><td><b>Continuous (rolling) batching</b></td><td>New requests join the running batch at the <b>token level</b> after each decode iteration — no waiting for the whole batch to finish</td><td>Throughput-optimized text generation with requests arriving at different times</td></tr>
+    <tr><td><b>PagedAttention batching</b></td><td>Continuous batching + KV cache stored in paged blocks</td><td>Recommended for supported decoder-only models</td></tr>
+    <tr><td><b>Dynamic batching</b></td><td>Merges at the <b>request level</b>, may wait a few ms to form a batch</td><td>Latency-sensitive; works for CV, NLP and other model types</td></tr>
+    <tr><td><b>No batching</b></td><td>Run each request immediately</td><td>Infrequent requests, strict latency</td></tr>
+  </table>
+  <div class="analogy">Static batching is a bus that leaves only when every passenger reached their stop. Continuous batching lets new passengers hop on at each stop — the seats (GPU) stay full.</div>
+  <div class="tip">LMI setting example: <code>option.rolling_batch=auto</code> and <code>option.max_rolling_batch_size</code> (caps concurrent requests).</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/improve-throughput-performance-of-llama-2-models-using-amazon-sagemaker/">Improve throughput of Llama 2 on SageMaker (batching techniques)</a> · <a href="https://aws.amazon.com/blogs/machine-learning/improve-performance-of-falcon-models-with-amazon-sagemaker/">Improve performance of Falcon models (continuous batching)</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 · Model loading strategies</div>
+  <h2>Getting huge weights onto GPUs (fast)</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Endpoint parameters for large models</h3>
+      <ul>
+        <li><code>VolumeSizeInGB</code> — model &gt; 30 GB on an instance <b>without local disk</b> → set slightly larger than the model.</li>
+        <li><code>ModelDataDownloadTimeoutInSeconds</code> — model &gt; 40 GB → increase so S3 download can finish.</li>
+        <li><code>ContainerStartupHealthCheckTimeoutInSeconds</code> — logs show health-check timeout → increase.</li>
+        <li>Large models up to <b>500 GB</b>; these timeouts configurable up to <b>60 minutes</b>.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Fast model loading</h3>
+      SageMaker AI <b>pre-shards</b> the model (one portion per GPU) and stores weights in equal chunks, then <b>streams weights directly from S3 to the GPUs</b> — skipping download-to-disk, load-to-host-memory and host-side sharding. Faster deploys and faster <b>auto-scaling</b>.
+    </div>
+    <div class="card g"><h3>Ahead-of-time compilation</h3>Compile for the target hardware (TensorRT-LLM for GPU, Neuron SDK for Inferentia/Trainium) so new instances don’t need just-in-time compilation → lower deploy and scale-out latency.</div>
+    <div class="card p"><h3>Caching</h3>Inference component <b>data caching</b> (<code>EnableCaching</code>) caches model artifacts and container image on instances; <b>container caching</b> cuts image download time even on new instances.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/large-model-inference-hosting.html">Endpoint parameters for LMI</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html">Supported features (footnote 3)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-optimize.html">Inference optimization</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_InferenceComponentDataCacheConfig.html">InferenceComponentDataCacheConfig</a> · <a href="https://aws.amazon.com/blogs/machine-learning/introducing-container-caching-in-amazon-sagemaker-ai-for-faster-model-scaling/">Container caching</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 · GPU utilization</div>
+  <h2>Share GPUs: inference components &amp; multi-LoRA</h2>
+  <div class="grid2">
+    <div class="card o"><h3>SageMaker inference components</h3>
+      <ul>
+        <li>Deploy <b>multiple models to one endpoint</b>, each with its own CPU cores, accelerators and memory allocation.</li>
+        <li>Set <b>number of copies</b> per model and a minimum; scale any copy down to <b>zero</b> to free room for others.</li>
+        <li>Add, remove and update each model independently.</li>
+        <li>Can also run several components on one GPU in separate <b>GPU partitions</b>.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Multi-LoRA serving</h3>
+      <ul>
+        <li>One base model in GPU memory + many small <b>LoRA adapters</b> (typically 10–100 MB each).</li>
+        <li>Each request picks its adapter; different adapters can share a batch.</li>
+        <li>Example: 14 GB base + 50 MB adapters → 100+ adapters where only 7–8 full models would fit.</li>
+        <li>Use for multi-tenant fine-tunes, task specialization, A/B tests.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Many fine-tuned variants of the same base model, low traffic each, minimize GPU cost” → multi-LoRA (adapters) or inference components, not one endpoint per model.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-deploy-models.html">Deploy models for real-time inference – Inference components</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/model-optimization.html">Model optimization – Multi-LoRA serving</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 · Scaling LLM endpoints</div>
+  <h2>Auto scaling self-hosted LLMs</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Scale on the right metrics</h3>
+      CPU utilization gives limited visibility. Prefer:
+      <ul>
+        <li><b>Request queue length</b> / pending requests</li>
+        <li><b>TTFT</b>, P95/P99 latency</li>
+        <li><b>KV cache utilization</b></li>
+        <li>Concurrent requests, tokens per node</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Plan for slow scale-out</h3>
+      New replicas need instance provisioning, container start, <b>weight loading</b>, CUDA graph capture, KV cache init — often <b>minutes</b>. So:
+      <ul>
+        <li>Keep a <b>baseline capacity</b> (steady load + failure tolerance)</li>
+        <li>Trigger scaling <b>before</b> capacity runs out</li>
+        <li>Use <b>scheduled scaling</b> for known peaks</li>
+        <li>Reduce cold start: container caching, faster storage (NVMe, FSx for Lustre), S3 VPC endpoints</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">GPU capacity isn’t infinite: availability varies by Region, AZ, accelerator type and quotas. Strict availability → keep extra baseline rather than relying only on reactive scaling.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/right-sizing-and-auto-scaling.html">Prescriptive Guidance – Right-sizing and auto-scaling an inference system</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.3 · Select appropriate models</div>
+  <h2>Right-size the model (GenAI Lens GENCOST01-BP01)</h2>
+  <div class="flow">
+    <div class="step">Start with the <b>smallest</b> model</div><div class="arrow">→</div>
+    <div class="step">Evaluate on your criteria</div><div class="arrow">→</div>
+    <div class="step">Increase size only if needed</div><div class="arrow">→</div>
+    <div class="step">Re-evaluate as new models appear</div><div class="arrow">↺</div>
+  </div>
+  <ul>
+    <li>Newer/larger models often cost more per token than older/smaller ones.</li>
+    <li><b>Decompose</b> the workload: route less complicated requests to smaller, cheaper models while checking quality.</li>
+    <li>For Bedrock models: consider <b>intelligent prompt routing</b>, or weigh building a <b>custom routing layer</b>.</li>
+    <li>No real-time need? Use a cheaper paradigm such as <b>batch inference</b>.</li>
+    <li>Self-hosted: follow the model card for instance size; deploy multiple models to a <b>single multi-model endpoint</b> where appropriate.</li>
+  </ul>
+  <div class="analogy">Don’t send a senior surgeon to put on a plaster. Use the cheapest “specialist” that does the job well, and escalate only when needed.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GENCOST01-BP01 Right-size model selection</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Use smaller models</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.3 · Smaller models for specific tasks</div>
+  <h2>Make small models good enough</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Amazon Bedrock Model Distillation</h3>
+      A large <b>teacher</b> generates responses (with data synthesis) to fine-tune a smaller <b>student</b> for your use case. AWS: distilled models are up to <b>500% faster</b> and up to <b>75% less expensive</b>, with <b>&lt; 2% accuracy loss</b> for use cases like RAG. The distilled model keeps the student’s latency profile.
+    </div>
+    <div class="card b"><h3>Quantization</h3>
+      Lower-precision weights (e.g. INT4-AWQ, FP8, INT8-SmoothQuant) → less GPU memory, cheaper and more available GPUs. Trade-off: may be <b>less accurate</b> than the source model.
+    </div>
+    <div class="card g"><h3>Speculative decoding</h3>
+      A small fast <b>draft</b> model proposes tokens; the large <b>target</b> model verifies them in parallel → lower latency <b>without changing output quality</b>. SageMaker AI offers a pre-built draft model or your own.
+    </div>
+    <div class="card p"><h3>Fine-tune a smaller model</h3>
+      Instead of a large general-purpose model, fine-tuning a smaller task-specific model can often give comparable results with fewer resources (also a sustainability best practice).
+    </div>
+  </div>
+  <div class="tip">SageMaker AI can also return <b>inference recommendations</b>: it analyzes your model and workload and returns validated, deployment-ready configurations with real performance metrics.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-distillation.html">Bedrock Model Distillation</a> · <a href="https://aws.amazon.com/bedrock/customize/">Customize with Amazon Bedrock</a> · <a href="https://aws.amazon.com/blogs/machine-learning/a-guide-to-amazon-bedrock-model-distillation-preview/">Guide to Model Distillation</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-optimize.html">SageMaker inference optimization</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gensus03-bp01.html">GENSUS03-BP01</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.3 · Model cascading &amp; routing</div>
+  <h2>Send routine queries to cheap models</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock intelligent prompt routing (managed)</h3>
+      <ul>
+        <li>Single serverless endpoint routes between models <b>in the same family</b> (e.g. Nova Lite ↔ Nova Pro, Llama 3.1 8B ↔ 70B).</li>
+        <li>Predicts response quality per request; picks best quality/cost.</li>
+        <li>Configured routers: exactly <b>two models</b>, a <b>fallback model</b>, and a <b>response quality difference</b> threshold.</li>
+        <li>Response tells you which model was used. AWS: can cut costs by up to <b>30%</b>.</li>
+        <li>Limits: optimized for <b>English</b>; can’t use your app-specific performance data.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>API-based cascade (custom)</h3>
+      <div class="flow">
+        <div class="step">Small model</div><div class="arrow">→</div>
+        <div class="step">Good enough?</div><div class="arrow">→</div>
+        <div class="step">Return / escalate to larger model</div>
+      </div>
+      Your code (e.g. Lambda calling Converse) sends routine requests to a small model and escalates hard ones. Use when you need <b>cross-family</b> models, custom criteria or domain-specific logic — AWS’s “custom prompt routing layer”.
+    </div>
+  </div>
+  <div class="analogy">Fallback model = your anchor. With a 10% threshold and Nova Lite as fallback, the router switches to Nova Pro only if Pro’s predicted quality is &gt; 10% better.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://aws.amazon.com/bedrock/intelligent-prompt-routing/">Intelligent Prompt Routing (product page)</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GENCOST01-BP01</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 2.2.2 + 2.2.3 · Toolbox</div>
+  <h2>Optimization techniques at a glance</h2>
+  <table>
+    <tr><th>Technique</th><th>Main benefit</th><th>Trade-off</th></tr>
+    <tr><td>Smaller model / right-sizing</td><td>Lower cost &amp; latency</td><td>Must verify quality</td></tr>
+    <tr><td>Distillation</td><td>Small model with near-teacher accuracy</td><td>Customization job + hosting a custom model</td></tr>
+    <tr><td>Prompt routing / cascading</td><td>Cheap model for easy queries</td><td>Routing logic; quality checks</td></tr>
+    <tr><td>Quantization</td><td>Less GPU memory, cheaper GPUs</td><td>Possible accuracy loss</td></tr>
+    <tr><td>KV cache quantization (FP16→FP8)</td><td>Halves KV block memory → more concurrency</td><td>Precision of cached values</td></tr>
+    <tr><td>Tensor parallelism</td><td>Fit models larger than one GPU</td><td>Inter-GPU communication overhead</td></tr>
+    <tr><td>Continuous batching</td><td>Higher throughput / GPU utilization</td><td>Tuning batch size vs latency</td></tr>
+    <tr><td>Speculative decoding</td><td>Lower latency, same output quality</td><td>Needs a draft model</td></tr>
+    <tr><td>Compilation (AOT)</td><td>Faster deploy &amp; scale-out, no accuracy loss</td><td>Hardware-specific artifacts</td></tr>
+    <tr><td>Fast model loading</td><td>Faster deploy &amp; auto-scaling</td><td>Pre-sharding step</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-optimize.html">SageMaker inference optimization</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/model-optimization.html">Model optimization techniques</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GENCOST01-BP01</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-distillation.html">Model Distillation</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Exam cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Constraint in the question</th><th>Likely answer</th></tr>
+    <tr><td>Endpoint creation fails: health-check timeout for a 100 GB model</td><td>Raise <code>ContainerStartupHealthCheckTimeoutInSeconds</code> / <code>ModelDataDownloadTimeoutInSeconds</code> (+ <code>VolumeSizeInGB</code>)</td></tr>
+    <tr><td>Model too big for one GPU</td><td>Tensor parallelism (multi-GPU instance) and/or quantization</td></tr>
+    <tr><td>GPU under-utilized, low tokens/s under concurrent load</td><td>Continuous (rolling) batching in an LMI container</td></tr>
+    <tr><td>Auto scaling too slow for LLM endpoint</td><td>Fast model loading, AOT compilation, container caching, scale on queue/TTFT</td></tr>
+    <tr><td>Out of memory with long contexts</td><td>KV cache is the culprit → KV cache quantization, more GPU memory, sharding</td></tr>
+    <tr><td>Dozens of fine-tunes of one base model</td><td>Multi-LoRA serving / inference components</td></tr>
+    <tr><td>Big model accurate but too slow/expensive for one narrow task</td><td>Bedrock Model Distillation</td></tr>
+    <tr><td>Mix of easy and hard queries, same model family, minimal code</td><td>Bedrock intelligent prompt routing</td></tr>
+    <tr><td>Cascade across different providers with custom rules</td><td>Custom API-based routing layer</td></tr>
+    <tr><td>Lower latency, same output quality, self-hosted</td><td>Speculative decoding</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/large-model-inference-hosting.html">LMI endpoint parameters</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-optimize.html">Inference optimization</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/right-sizing-and-auto-scaling.html">Right-sizing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Prompt routing</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 2.2 questions</h2>
+  <div class="trap">Buying <b>Provisioned Throughput</b> for low or spiky traffic — PT bills every hour until deleted; on-demand is cheaper there.</div>
+  <div class="trap">Using PT through a <b>cross-Region inference profile</b> — not supported.</div>
+  <div class="trap">Choosing <b>SageMaker Serverless Inference</b> for a GPU LLM — no GPU support.</div>
+  <div class="trap">Assuming every custom model needs PT — supported models can use <b>on-demand custom model deployment</b>.</div>
+  <div class="trap">Expecting <b>intelligent prompt routing</b> to mix providers (e.g. Claude ↔ Llama) — it routes between two models in the <b>same family</b>.</div>
+  <div class="trap">Scaling an LLM endpoint on <b>CPU utilization</b> — prefer queue depth, TTFT, KV cache utilization.</div>
+  <div class="trap">Forgetting that <b>quantization</b> may reduce accuracy, while <b>speculative decoding</b> and <b>compilation</b> do not.</div>
+  <div class="trap">Leaving the Lambda timeout at its <b>3-second default</b> when calling an LLM synchronously.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html">PT</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">CRIS</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html">SageMaker features</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-use.html">Custom model inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Prompt routing</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-optimize.html">Inference optimization</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html">Lambda timeout</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A contact-center app sends a steady, high volume of requests to a Bedrock model all day and keeps hitting <code>ThrottlingException</code>. The business needs predictable throughput for the next 6 months at the lowest hourly rate.
+    <ul class="opts">
+      <li>A. Raise the Lambda timeout to 30 minutes</li>
+      <li>B. Purchase Provisioned Throughput with a 6-month commitment</li>
+      <li>C. Use the Flex service tier</li>
+      <li>D. Use Provisioned Throughput through a global cross-Region inference profile</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. PT gives dedicated MUs; longer commitments get bigger hourly discounts. Flex is for non-time-sensitive work, the timeout doesn’t add capacity, and PT isn’t supported through inference profiles.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> Deploying a 90 GB LLM to a SageMaker AI real-time endpoint fails; CloudWatch logs show the container health check timed out while the model was still loading.
+    <ul class="opts">
+      <li>A. Switch to SageMaker Serverless Inference</li>
+      <li>B. Reduce the payload size below 6 MB</li>
+      <li>C. Move the endpoint to a CPU instance</li>
+      <li>D. Increase <code>ContainerStartupHealthCheckTimeoutInSeconds</code> and <code>ModelDataDownloadTimeoutInSeconds</code> (and <code>VolumeSizeInGB</code> if no local disk)</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. These endpoint parameters exist for large model inference (model &gt; 40 GB → raise download timeout; &gt; 30 GB without local disk → raise volume). Serverless has no GPU and a 4 MB payload limit.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A self-hosted LLM endpoint has idle GPU time and low tokens/second when many users send requests at different moments.
+    <ul class="opts">
+      <li>A. Enable continuous (rolling) batching in the LMI container</li>
+      <li>B. Disable batching entirely</li>
+      <li>C. Scale on CPU utilization</li>
+      <li>D. Switch to batch transform</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Continuous batching adds new requests at the token level after each decode iteration, keeping the GPU busy and raising throughput for staggered requests.</div>
+  </div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> A chatbot on Amazon Nova Pro is accurate, but most questions are simple FAQs. The team wants lower cost with minimal code changes and no custom routing logic.
+    <ul class="opts">
+      <li>A. Fine-tune Nova Pro on the FAQs</li>
+      <li>B. Route between Nova Pro and a Llama model using a prompt router</li>
+      <li>C. Use Bedrock intelligent prompt routing with Nova Lite and Nova Pro, Nova Lite as fallback</li>
+      <li>D. Purchase Provisioned Throughput for Nova Pro</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Intelligent prompt routing picks between two models of the <b>same family</b> per request based on predicted quality, sending simple prompts to the cheaper model. B mixes families, which the router doesn’t support.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A large Bedrock model gives excellent answers for a narrow RAG use case, but latency and cost are too high. The team wants a smaller model with nearly the same accuracy for that task.
+    <ul class="opts">
+      <li>A. Switch to the Priority service tier</li>
+      <li>B. Use Amazon Bedrock Model Distillation (large teacher → smaller student)</li>
+      <li>C. Use Custom Model Import of the large model</li>
+      <li>D. Use batch inference</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Distillation transfers knowledge from a teacher to a smaller, faster, cheaper student for your use case (AWS: &lt; 2% accuracy loss for use cases like RAG). Priority costs more; batch isn’t real-time.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> A SaaS company has 60 customer-specific fine-tunes of the same 7B base model. Each gets little traffic. They want to minimize GPU cost on SageMaker AI.
+    <ul class="opts">
+      <li>A. One real-time endpoint per fine-tuned model</li>
+      <li>B. SageMaker Serverless Inference for each model</li>
+      <li>C. Provisioned Throughput for every model</li>
+      <li>D. Multi-LoRA serving: one base model in GPU memory plus per-customer LoRA adapters</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Multi-LoRA shares one copy of base weights; adapters are small, so 100+ can fit where only a handful of full models would. Separate endpoints waste GPUs; Serverless has no GPU.</div>
+  </div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>2.2.1 Deploy to fit needs</h3>
+      <ul>
+        <li>Lambda + Bedrock on-demand: serverless, pay per token; fix timeouts</li>
+        <li>PT: MUs, hourly, none/1/6-month terms, steady load</li>
+        <li>Custom models: PT, on-demand deployment, or Custom Model Import</li>
+        <li>SageMaker endpoints for control; Marketplace for hybrid with Bedrock tools</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>2.2.2 LLM-specific challenges</h3>
+      <ul>
+        <li>Prefill (compute) vs decode (memory bandwidth)</li>
+        <li>Memory = weights + KV cache + overhead</li>
+        <li>LMI containers: tensor parallelism, quantization, continuous batching</li>
+        <li>Loading: timeouts/volume, fast model loading, compilation, caching</li>
+        <li>Scale on queue/TTFT/KV cache, keep baseline</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>2.2.3 Balance performance &amp; cost</h3>
+      <ul>
+        <li>Start with the smallest model that passes</li>
+        <li>Distillation, quantization, speculative decoding</li>
+        <li>Intelligent prompt routing (same family) or custom cascade</li>
+        <li>Batch when real time isn’t needed</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html">Bedrock Provisioned Throughput</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-use.html">Inference for custom models</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-deploy-feature-matrix.html">SageMaker inference options</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/large-model-inference.html">Large model inference</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-optimize.html">Inference optimization</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/right-sizing-and-auto-scaling.html">Prescriptive Guidance – GenAI inference</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GenAI Lens GENCOST01-BP01</a></li>
+  </ul>
+  <div class="src">All facts in this deck were checked against the AWS documentation linked on each slide.</div>
+</section>
+
+</div>
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

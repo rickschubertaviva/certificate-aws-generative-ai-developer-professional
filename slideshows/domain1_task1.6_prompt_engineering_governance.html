@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 1 · Task 1.6 — Prompt engineering strategies and governance for FM interactions</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 1</div>
+  <h1>Task 1.6: Prompt engineering strategies and governance for FM interactions</h1>
+  <p class="big muted">How to write prompts that behave, keep conversations on track, govern prompts like code, test them for regressions, improve them step by step and chain them into flows.</p>
+  <div class="grid3" style="margin-top:30px">
+    <div class="card o"><h3>Skill 1.6.1</h3>Instruction frameworks: Bedrock Prompt Management role definitions, Bedrock Guardrails, and templates that control response format.</div>
+    <div class="card b"><h3>Skill 1.6.2</h3>Interactive AI systems: Step Functions clarification workflows, Comprehend intent recognition, DynamoDB conversation history.</div>
+    <div class="card g"><h3>Skill 1.6.3</h3>Prompt governance: parameterized templates and approval workflows, S3 template repositories, CloudTrail usage tracking, CloudWatch Logs access logging.</div>
+    <div class="card p"><h3>Skill 1.6.4</h3>Quality assurance: Lambda output checks, Step Functions edge-case tests, CloudWatch to catch prompt regression.</div>
+    <div class="card r"><h3>Skill 1.6.5</h3>Iterative refinement: structured inputs, output format specs, chain-of-thought, feedback loops.</div>
+    <div class="card o"><h3>Skill 1.6.6</h3>Complex prompt systems: Bedrock Flows for sequential chains, conditional branching, reusable components, pre- and post-processing.</div>
+  </div>
+  <p class="muted" style="margin-top:30px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Bedrock – Prompt Management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock – Flows</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>A prompt is production code</h2>
+  <p>In Task 1.6 a prompt is not a string pasted into your app. You write it, version it, guard it, test it, monitor it and improve it, just like code.</p>
+  <div class="flow">
+    <div class="step">1. Write template<br><span class="muted">Prompt Management</span></div><div class="arrow">→</div>
+    <div class="step">2. Guard<br><span class="muted">Guardrails</span></div><div class="arrow">→</div>
+    <div class="step">3. Test &amp; approve<br><span class="muted">Lambda · Step Functions</span></div><div class="arrow">→</div>
+    <div class="step">4. Version &amp; release<br><span class="muted">Prompt versions · Flow aliases</span></div><div class="arrow">→</div>
+    <div class="step">5. Audit &amp; monitor<br><span class="muted">CloudTrail · CloudWatch</span></div><div class="arrow">→</div>
+    <div class="step">6. Refine<br><span class="muted">Optimization · feedback</span></div><div class="arrow">↺</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>The Well-Architected view</h3>The GenAI Lens recommends a <b>prompt catalog</b>. Prompts go live only after they pass test thresholds, you can roll back to an earlier version, and changes go through approval workflows, audit trails and reviews.</div>
+    <div class="card b"><h3>The main AWS tools</h3>Amazon Bedrock Prompt Management, Bedrock Guardrails, Bedrock Flows, AWS Step Functions, AWS Lambda, Amazon Comprehend, Amazon DynamoDB, Amazon S3, AWS CloudTrail, Amazon CloudWatch.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genrel04-bp01.html">GenAI Lens GENREL04-BP01 – Prompt catalog</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gensec04-bp01.html">GENSEC04-BP01 – Secure prompts</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.1 · Instruction frameworks</div>
+  <h2>Amazon Bedrock Prompt Management: the building blocks</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Key terms</h3>
+      <ul>
+        <li><b>Prompt</b>: the input you give a model, saved as a reusable resource.</li>
+        <li><b>Variable</b>: a placeholder written as <code>{{variable}}</code> that you fill in at run time.</li>
+        <li><b>Prompt variant</b>: another version of the message, model or settings. The prompt builder can <b>compare up to 3 variants</b> side by side.</li>
+        <li><b>Prompt builder</b>: the visual console editor.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>What a prompt can hold</h3>
+      <ul>
+        <li>Model and inference parameters: <code>maxTokens</code>, <code>stopSequences</code>, <code>temperature</code>, <code>topP</code>. Other model fields such as <code>top_k</code> go in <code>additionalModelRequestFields</code>.</li>
+        <li>For Converse-capable models: a <b>system prompt</b> (role definition), previous user/assistant messages, tools and prompt caching.</li>
+        <li><code>templateType</code> is <b>TEXT</b> or <b>CHAT</b>. CHAT uses the Converse API and is needed for prompt caching.</li>
+        <li>Metadata key-value pairs, plus optional encryption with a customer managed KMS key.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">A managed prompt works like a form letter: the wording, tone and role are fixed and reviewed, and only the <code>{{blanks}}</code> change for each request.</div>
+  <div class="tip">"Role definition" in the exam guide means the <b>system prompt</b>. It sets the model's persona, what it may talk about and the answer format. For Amazon Nova it takes precedence over user prompts and applies on every turn.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt Management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-create.html">Create a prompt</a> · <a href="https://docs.aws.amazon.com/nova/latest/userguide/prompting-system-role.html">Nova – System role</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.1 · Instruction frameworks</div>
+  <h2>Using a managed prompt at run time</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Two ways to use a managed prompt</h3>
+      <ol>
+        <li><b>Model inference</b>: pass the prompt ARN as the <code>modelId</code> in Converse / ConverseStream / InvokeModel, and fill the variables with <code>promptVariables</code>.</li>
+        <li><b>Bedrock Flows</b>: add a <b>prompt node</b> that references the prompt.</li>
+      </ol>
+      <p class="muted">Include the version in the ARN, e.g. <code>…:prompt/PROMPT12345:1</code></p>
+    </div>
+    <div class="card r"><h3>Restrictions when <code>modelId</code> is a prompt</h3>
+      <ul>
+        <li>You <b>cannot</b> send <code>additionalModelRequestFields</code>, <code>inferenceConfig</code>, <code>system</code> or <code>toolConfig</code>. These come from the prompt itself.</li>
+        <li>Any <code>messages</code> you send are <b>appended after</b> the prompt's messages.</li>
+        <li><code>guardrailConfig</code> applies to the whole prompt, or only to the <code>guardContent</code> blocks if you use them.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Scenario: "Developers keep hard-coding prompts and changing them without review." Answer: store them in <b>Prompt Management</b>, create <b>versions</b>, and call the versioned prompt ARN from the application.</div>
+  <div class="trap">Trying to override the system prompt or temperature in the Converse call while using a prompt ARN. AWS doesn't allow it: change the prompt and publish a new version.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt Management</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.1 · Responsible AI</div>
+  <h2>Amazon Bedrock Guardrails: the safety policies</h2>
+  <table>
+    <tr><th>Policy</th><th>What it does</th><th>Typical exam cue</th></tr>
+    <tr><td><b>Content filters</b></td><td>Hate, Insults, Sexual, Violence, Misconduct and <b>Prompt Attack</b>, each with an adjustable strength</td><td>"Block jailbreaks / prompt injection"</td></tr>
+    <tr><td><b>Denied topics</b></td><td>Topics you describe in plain language that the app must refuse</td><td>"Bank bot must not give investment advice"</td></tr>
+    <tr><td><b>Word filters</b></td><td>Exact words or phrases, plus a managed profanity list</td><td>"Never mention competitor names"</td></tr>
+    <tr><td><b>Sensitive information filters</b></td><td>Built-in PII types plus custom regex. Action is <b>Block</b> or <b>Mask</b> (e.g. replaced with <code>{NAME}</code>)</td><td>"Redact emails in call summaries"</td></tr>
+    <tr><td><b>Contextual grounding checks</b></td><td>Score <b>grounding</b> (does the answer match the source?) and <b>relevance</b> (does it answer the question?) against thresholds</td><td>"Reduce hallucinations in RAG answers"</td></tr>
+    <tr><td><b>Automated Reasoning checks</b></td><td>Validate answers against logical rules built from your policies</td><td>"Prove the answer follows HR policy rules"</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card b">You can write <b>custom blocked messages</b>, test the working draft in the console, then <b>create a version</b> for production.</div>
+    <div class="card g">Use a guardrail during inference by passing its ID and version, or call the <b>ApplyGuardrail</b> API to check text <b>without calling a model</b>.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Bedrock Guardrails</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Sensitive information filters</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_GuardrailContextualGroundingFilter.html">GuardrailContextualGroundingFilter</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.1 · Responsible AI</div>
+  <h2>Enforcing guardrails and guarding only part of a prompt</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Force a guardrail with IAM</h3>Use the IAM condition key <code>bedrock:GuardrailIdentifier</code> on InvokeModel, InvokeModelWithResponseStream, Converse and ConverseStream. Allow the call only with your guardrail, and add an <b>explicit Deny</b> with <code>StringNotEquals</code> for any other value.</div>
+    <div class="card b"><h3>Organization and account enforcement</h3>Apply guardrails across accounts with <b>AWS Organizations Bedrock policies</b> or account-level enforcement. When several apply, the protection is the <b>union</b> of them and the <b>most restrictive</b> setting wins.</div>
+    <div class="card g"><h3>Guard only user input</h3>Wrap only the user's text so your trusted system instructions aren't flagged:
+      <ul>
+        <li><b>InvokeModel</b>: input tags <code>&lt;amazon-bedrock-guardrails-guardContent_xyz&gt;</code> with your own <code>tagSuffix</code>.</li>
+        <li><b>Converse</b>: <code>guardContent</code> content blocks.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">A guardrail is a bouncer at the door. IAM enforcement makes sure nobody can use the back door (a model call without the bouncer).</div>
+  <div class="trap">Relying on "please be safe" in the system prompt alone. Prompt instructions can be jailbroken. Guardrails check inputs and outputs against their own policies, whatever the prompt says, and the Prompt Attack filter targets jailbreaks and injection.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce guardrails with IAM</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrail enforcements</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tagging.html">Tag user input</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.1 + 1.6.5 · Response format</div>
+  <h2>Templates that control the output format</h2>
+  <div class="grid3">
+    <div class="card o"><h3>1. Say it in the prompt</h3>Give the exact format ("Return JSON with keys <code>name</code>, <code>score</code>"), an example, and clear sections using delimiters such as XML tags or <code>##Task##</code>.</div>
+    <div class="card b"><h3>2. Prefill + stop sequence</h3>Start the assistant turn with <code>```json</code> or <code>{</code> and add a stop sequence on <code>```</code>. The model continues in that format and stops cleanly. (Nova guidance; non-reasoning mode.)</div>
+    <div class="card g"><h3>3. Structured outputs</h3>Bedrock <b>structured outputs</b> make responses <b>conform to a JSON schema</b> or a tool definition, using <code>outputConfig.textFormat</code> with type <code>json_schema</code> in Converse, or strict tool use. Supported by <b>selected models only</b>.</div>
+  </div>
+  <div class="flow">
+    <div class="step">Weakest: "please answer in JSON"</div><div class="arrow">→</div>
+    <div class="step">Example + prefill</div><div class="arrow">→</div>
+    <div class="step">Strongest: schema enforced by Bedrock</div>
+  </div>
+  <div class="tip">"Downstream parser keeps breaking on malformed JSON" → <b>structured outputs</b> (schema) if the model supports it. Otherwise use prefill, stop sequences and a <b>Lambda validator</b> that retries.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Bedrock – Structured outputs</a> · <a href="https://docs.aws.amazon.com/nova/latest/userguide/prompting-structured-output.html">Nova – Structured output</a> · <a href="https://docs.aws.amazon.com/nova/latest/nova2-userguide/advanced-prompting-techniques.html">Nova 2 – Advanced prompting</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.2 · Interactive systems</div>
+  <h2>Conversation memory: the model forgets, so you remember</h2>
+  <div class="grid2">
+    <div class="card r"><h3>The model has no memory</h3>The <b>Converse API is stateless</b>. To keep context you send the earlier messages with each call. Bedrock doesn't store your prompts or responses, and models don't remember earlier requests unless you include them.</div>
+    <div class="card o"><h3>DynamoDB conversation history</h3>
+      <ul>
+        <li>Store each turn under a session key. LangChain's <code>DynamoDBChatMessageHistory</code> uses partition key <b><code>SessionId</code></b>.</li>
+        <li>Limit how much history you send (<code>history_size</code>) to control tokens.</li>
+        <li>Use <b>TTL</b> (a Number attribute in epoch seconds) to delete old sessions automatically. Deletion usually happens <b>within a few days</b> and uses no write throughput.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card b" style="margin-top:14px"><h3>Managed option: Bedrock session management APIs <span class="pill o">preview</span></h3><code>CreateSession</code> → <code>CreateInvocation</code> → <code>PutInvocationStep</code> … <code>GetSession</code> / <code>ListInvocations</code> / <code>GetInvocationStep</code> → <code>EndSession</code> / <code>DeleteSession</code>. They checkpoint state and conversation history for apps built with open-source frameworks such as LangGraph and LlamaIndex. (Bedrock Agents manage their own session context through <code>sessionId</code>.)</div>
+  <div class="trap">Relying on TTL for exact-to-the-second expiry. TTL deletion is a background process, so expired items can still appear in reads. Filter on the TTL value in your queries if that matters.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ddb-langchain.html">DynamoDB + LangChain</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html">DynamoDB TTL</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/sessions.html">Bedrock sessions</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.2 · Interactive systems</div>
+  <h2>Intent recognition with Amazon Comprehend</h2>
+  <p>Before you call a large model, work out <b>what the user wants</b> so you can choose the right prompt template, flow branch or team.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Custom classification = your intents</h3>
+      <ul>
+        <li>Train a <b>custom classifier</b> on labeled examples (e.g. <i>billing</i>, <i>cancel</i>, <i>tech_support</i>).</li>
+        <li><b>Multi-class</b> mode: exactly <b>one</b> label per document. <b>Multi-label</b> mode: <b>one or more</b> labels.</li>
+        <li><b>Real-time</b>: needs an <b>endpoint</b> and returns classes with <b>confidence scores</b>. <b>Async jobs</b> handle large batches.</li>
+        <li>AWS example: route support requests to the right team.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Built-in (pre-trained) insights</h3>No training needed: entities, key phrases, <b>PII</b>, dominant language, <b>sentiment</b> (positive, neutral, negative, mixed), targeted sentiment and syntax.
+      <p class="muted">e.g. detect the language and pick a localized prompt variant, or send angry customers straight to a human.</p></div>
+  </div>
+  <div class="flow">
+    <div class="step">User message</div><div class="arrow">→</div>
+    <div class="step">Comprehend classifier<br><span class="muted">intent + confidence</span></div><div class="arrow">→</div>
+    <div class="step">Low confidence?<br><span class="muted">ask a clarifying question</span></div><div class="arrow">→</div>
+    <div class="step">Intent-specific prompt template</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html">What is Amazon Comprehend?</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-document-classification.html">Custom classification</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/prep-classifier-data.html">Classifier training data</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/class-sync-api.html">Real-time classification</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.2 · Interactive systems</div>
+  <h2>Clarification workflows: pause and ask the user</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Step Functions callback pattern</h3>
+      <ul>
+        <li>Add <code>.waitForTaskToken</code> to a task's resource. The workflow <b>pauses</b> and sends a task token (<code>$$.Task.Token</code>) to your code, e.g. through SQS, SNS or Lambda.</li>
+        <li>When the user answers, your app calls <b><code>SendTaskSuccess</code></b> (or <code>SendTaskFailure</code>) with the token, and the workflow continues.</li>
+        <li>Without a timeout, the task can wait up to the <b>one-year</b> execution quota, so set <code>HeartbeatSeconds</code>. If it expires, the task fails with <code>States.Timeout</code>.</li>
+        <li>Use a <b>Choice</b> state to decide whether clarification is needed (missing fields, low intent confidence).</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bedrock-native alternatives</h3>
+      <ul>
+        <li><b>Bedrock Agents – user input</b>: when information is missing, the agent asks the user again for the missing parameters.</li>
+        <li><b>Flows agent node, multi-turn</b>: the flow returns a <code>FlowMultiTurnInputRequestEvent</code> with completion reason <code>INPUT_REQUIRED</code>. Call InvokeFlow again with the same <code>executionId</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">A waiter who isn't sure whether you wanted fries or salad asks you before sending the order to the kitchen. <code>waitForTaskToken</code> is that pause.</div>
+  <div class="tip">"Wait an unknown amount of time for a human or user answer, without paying for idle compute" → Step Functions <b><code>.waitForTaskToken</code></b> (callback), not a Lambda function polling in a loop.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions – Service integration patterns</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-enable-user-input.html">Agents – Enable user input</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows node types</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.3 · Governance</div>
+  <h2>Prompt lifecycle: templates, versions and approval</h2>
+  <div class="flow">
+    <div class="step">DRAFT<br><span class="muted">saved in Prompt Mgmt</span></div><div class="arrow">→</div>
+    <div class="step">Automated tests<br><span class="muted">must pass thresholds</span></div><div class="arrow">→</div>
+    <div class="step">Human approval<br><span class="muted">e.g. waitForTaskToken</span></div><div class="arrow">→</div>
+    <div class="step">CreatePromptVersion<br><span class="muted">snapshot</span></div><div class="arrow">→</div>
+    <div class="step">App uses <code>…:N</code><br><span class="muted">roll back = earlier version</span></div>
+  </div>
+  <div class="grid3">
+    <div class="card o"><h3>Parameterized templates</h3>One reviewed template with <code>{{variables}}</code> instead of many copies. A <b>version</b> is a snapshot for production, and you can switch back to an earlier version.</div>
+    <div class="card b"><h3>Approval = a pattern you build</h3>Prompt Management has no built-in approve button. Combine tests, a human approval step, and IAM <b>separation of duties</b>: authors can edit the draft, and only a release role can call <code>CreatePromptVersion</code>.</div>
+    <div class="card g"><h3>S3 template repository</h3>Store templates in S3 with <b>Versioning</b>, which keeps, retrieves and restores every version, and a delete only adds a <b>delete marker</b>. Versioning is off by default, and each version is billed as a full object.</div>
+  </div>
+  <div class="tip">The GenAI Lens says to extend <b>CI/CD to prompt engineering</b>, secure Prompt Management actions with <b>least-privilege IAM</b>, and keep test results for each model version.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html">Deploy prompts (versions)</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genrel04-bp01.html">GENREL04-BP01</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gensec04-bp01.html">GENSEC04-BP01</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html">S3 Versioning</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.3 · Governance</div>
+  <h2>Who called what (CloudTrail) and what was said (invocation logs)</h2>
+  <div class="grid2">
+    <div class="card o"><h3>AWS CloudTrail: usage and audit</h3>
+      <ul>
+        <li>Records <b>who</b> made the call, from which <b>IP</b>, and <b>when</b>.</li>
+        <li><b>Management events</b> (logged by default): <code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code>, <code>Converse</code>, <code>ConverseStream</code>.</li>
+        <li><b>Data events</b> (turn on with advanced event selectors): <code>InvokeAgent</code>, <code>Retrieve</code>/<code>RetrieveAndGenerate</code>, <code>InvokeFlow</code>, <code>RenderPrompt</code> (<code>AWS::Bedrock::Prompt</code>), <code>ApplyGuardrail</code>.</li>
+        <li>Event history shows recent events. A <b>trail</b> sends them to S3 for long-term storage.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Model invocation logging: content</h3>
+      <ul>
+        <li><b>Off by default</b>. Captures the full <b>request, response and metadata</b> for Converse, ConverseStream, InvokeModel and InvokeModelWithResponseStream.</li>
+        <li>Sends logs to <b>CloudWatch Logs</b> and/or <b>S3</b> in the same account and Region. CloudWatch Logs needs an IAM role that Bedrock assumes.</li>
+        <li>Add <code>requestMetadata</code> (e.g. tenant, prompt version) to Converse calls to filter the logs later.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">CloudTrail isn't a content log: the documented <code>InvokeModel</code> entry records the identity, time, IP and <code>modelId</code>, with no prompt body and <code>responseElements: null</code>. "Auditors need the actual prompts and completions" → <b>model invocation logging</b>. "Who used which model and when" → <b>CloudTrail</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock + CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.4 · Quality assurance</div>
+  <h2>Test prompts before they reach users</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Lambda: check the output</h3>A function that validates each response: does the JSON parse, does it match the schema, are required fields present, are values in range, are forbidden strings absent? If not, retry or fall back. Lambda can also be a <b>flow node</b> or a <b>custom evaluator</b> in prompt optimization.</div>
+    <div class="card b"><h3>Step Functions: edge-case suites</h3>Use a <b>Map</b> state to run every test case (empty input, very long input, other languages, injection attempts…) through the prompt in parallel. Inline Map runs up to <b>40</b> iterations at once, and <b>Distributed Map</b> handles very large suites. Use Choice, Retry and Catch for pass/fail and error handling.</div>
+    <div class="card g"><h3>Bedrock Evaluations</h3>Run evaluation jobs on a prompt dataset with built-in or <b>custom metrics</b> and an LLM as the judge. You can also bring your own inference responses. Compare a new prompt version to the current one before release.</div>
+  </div>
+  <div class="arch">
+    <div class="box"><b>Test cases</b>JSONL in S3 (golden set)</div>
+    <div class="box"><b>Step Functions</b>Map state over cases</div>
+    <div class="box"><b>Bedrock</b>New prompt version</div>
+    <div class="box"><b>Lambda</b>Validate / score output</div>
+    <div class="box"><b>Gate</b>Pass rate ≥ threshold → approve version</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html">Step Functions – Inline Map</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Step Functions – Error handling</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-custom-metrics-create-job.html">Evaluations – custom metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.4 · Quality assurance</div>
+  <h2>CloudWatch: catching prompt regressions in production</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Built-in Bedrock runtime metrics</h3>
+      <code>Invocations</code>, <code>InvocationLatency</code>, <code>InvocationClientErrors</code>, <code>InvocationServerErrors</code>, <code>InvocationThrottles</code>, <code>InputTokenCount</code>, <code>OutputTokenCount</code>, <code>TimeToFirstToken</code> (streaming only), <code>EstimatedTPMQuotaUsage</code>…
+      <p class="muted">A new prompt version that suddenly doubles <code>OutputTokenCount</code> or latency is a regression signal.</p>
+    </div>
+    <div class="card b"><h3>Your own quality signals</h3>
+      <ul>
+        <li><b>Metric filters</b> turn log events (e.g. "validation_failed" from your Lambda) into <b>custom metrics</b> you can alarm on.</li>
+        <li><b>Alarms</b> and <b>anomaly detection</b> on token counts, latency and error rates.</li>
+        <li><b>CloudWatch Synthetics canaries</b>: scripts that run on a schedule (or in CI/CD) and send known prompts to check the answers.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Canaries are a mystery shopper: every few minutes they ask the bot a known question and raise the alarm if the answer changes shape.</div>
+  <div class="tip">Tag calls with the prompt version through <code>requestMetadata</code> or your own logs, so a dashboard can compare <b>version N vs N+1</b> and you can roll back quickly.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CreateMetricFilterProcedure.html">CloudWatch metric filters</a> · <a href="https://aws.amazon.com/blogs/mt/monitoring-generative-ai-applications-using-amazon-bedrock-and-amazon-cloudwatch-integration/">Monitoring GenAI apps with CloudWatch (blog)</a> · <a href="https://aws.amazon.com/blogs/mt/create-fine-grained-cloudwatch-canary-schedules-with-cron-expressions/">Canary schedules (blog)</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.5 · Iterative refinement</div>
+  <h2>Structured input: the anatomy of a good prompt</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Prompt components (Bedrock guide)</h3>
+      <ol>
+        <li><b>Instruction / task</b>: what to do.</li>
+        <li><b>Context</b>: background, role, documents.</li>
+        <li><b>Demonstration examples</b>: input → output pairs.</li>
+        <li><b>Input text</b>: the actual data to work on.</li>
+      </ol>
+      <p class="muted">Keep each part separate with delimiters (XML tags such as <code>&lt;example&gt;</code> for Claude, or <code>##Section##</code>).</p>
+    </div>
+    <div class="card b"><h3>Zero-shot vs few-shot</h3>
+      <table>
+        <tr><th></th><th>Zero-shot</th><th>Few-shot</th></tr>
+        <tr><td>Examples</td><td>None</td><td>A few in the prompt (in-context learning)</td></tr>
+        <tr><td>Use when</td><td>Simple, common tasks</td><td>Special format, style or labels</td></tr>
+        <tr><td>Cost</td><td>Fewer tokens</td><td>More input tokens</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="analogy">A prompt template is a recipe: the steps stay the same, and the ingredients (<code>{{ }}</code> placeholders) change each time.</div>
+  <div class="tip">To reduce hallucinations, AWS lists <b>prompt optimization</b>, <b>RAG</b> (give the model the facts) and <b>trying a different model</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-engineering-guidelines.html">Bedrock – Prompt engineering concepts</a> · <a href="https://docs.aws.amazon.com/nova/latest/nova2-userguide/advanced-prompting-techniques.html">Nova 2 – Advanced prompting</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.5 · Iterative refinement</div>
+  <h2>Chain-of-thought (CoT): let the model think in steps</h2>
+  <div class="grid2">
+    <div class="card o"><h3>How</h3>
+      <ul>
+        <li>Open-ended: "Think step by step."</li>
+        <li>Guided: "First … Then … Finally …"</li>
+        <li>Structured: a system prompt asks for the reasoning inside <code>&lt;thinking&gt;</code> tags and the answer inside <code>&lt;output&gt;</code> tags, so your code can extract only the answer.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Trade-offs</h3>
+      <table>
+        <tr><th>✅ Benefits</th><th>❌ Costs</th></tr>
+        <tr><td>Better accuracy on multi-step problems</td><td>More output tokens, so higher cost</td></tr>
+        <tr><td>Easier debugging: you can read the reasoning</td><td>More latency</td></tr>
+        <tr><td></td><td>No benefit on simple tasks</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="trap">Adding CoT to a simple classification or extraction prompt with a tight latency limit. AWS notes that simple tasks don't need it. Use CoT for complex reasoning, maths or multi-step decisions.</div>
+  <div class="tip">"Answers to multi-step questions are often wrong and the team can't see why" → <b>chain-of-thought</b>. It improves accuracy and shows the reasoning.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/nova/latest/userguide/prompting-chain-of-thought.html">Nova – Chain-of-thought</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-engineering-guidelines.html">Bedrock – Prompt engineering concepts</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.5 · Iterative refinement</div>
+  <h2>Feedback loops: improve prompts with data, not guesses</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Prompt optimization (Prompt Management)</h3>Rewrites one prompt to suit the chosen model, using the <code>OptimizePrompt</code> API. Quick, with no evaluation data needed. A good first step.</div>
+    <div class="card b"><h3>Advanced Prompt Optimization</h3>
+      <ul>
+        <li>Optimizes and compares prompts on <b>up to 5 models</b> (current baseline + 4 candidates): good for <b>model migration</b>.</li>
+        <li>Up to 10 templates per job and up to 100 example inputs per template, with <b>ground truth</b> answers.</li>
+        <li>You choose the metric: a <b>Lambda function</b>, an <b>LLM-as-a-judge</b> rubric, or natural-language <b>steering criteria</b>.</li>
+        <li>Runs an <b>evaluation-driven feedback loop</b> and reports scores and latency for the original and the optimized prompts.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card g" style="margin-top:14px"><h3>User feedback loop (GenAI Lens GENOPS01-BP02)</h3>Collect 👍/👎 and comments → store them in S3 or DynamoDB → an EventBridge rule triggers Lambda processing → a Step Functions review pipeline (optionally an LLM summarizes the feedback) → make improvements and validate with <b>A/B testing</b> → publish a new prompt version.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-optimize.html">Optimize a prompt</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/advanced-prompt-optimization-how.html">How Advanced Prompt Optimization works</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp02.html">GENOPS01-BP02 – User feedback</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.6 · Complex prompt systems</div>
+  <h2>Amazon Bedrock Flows (formerly Prompt Flows)</h2>
+  <p>A <b>flow</b> links prompts, models, knowledge bases, agents, Lambda functions and AWS services into a workflow that you build visually in the <b>flow builder</b> or through the API.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Key definitions</h3>
+      <ul>
+        <li><b>Node</b>: one step (input, prompt, condition…).</li>
+        <li><b>Data connection</b> (solid gray line): passes output to input.</li>
+        <li><b>Conditional connection</b> (dotted purple line): links a condition to the next node.</li>
+        <li><b>Expressions</b>: pick part of an input, e.g. <code>$.data.topic</code>.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Node types</h3>
+      <table>
+        <tr><td><b>Logic</b></td><td>Input (exactly <b>one</b>), Output (one or more), Condition, Iterator, Collector, DoWhile</td></tr>
+        <tr><td><b>Data</b></td><td>Prompt (managed or inline, optional guardrail), Agent, Knowledge base, S3 storage / retrieval, Lambda, <b>Inline code</b> (Python), Lex</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="step">Input</div><div class="arrow">→</div>
+    <div class="step">Prompt 1: summarize</div><div class="arrow">→</div>
+    <div class="step">Prompt 2: translate</div><div class="arrow">→</div>
+    <div class="step">Prompt 3: format</div><div class="arrow">→</div>
+    <div class="step">Output</div>
+  </div>
+  <div class="tip">A <b>sequential prompt chain</b> means each prompt node's <code>modelCompletion</code> output feeds the next node. Splitting a large task into smaller prompts is easier to test and reuse.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/key-definitions-flow.html">Flows key definitions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows node types</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.6 · Complex prompt systems</div>
+  <h2>Branching, loops and pre/post-processing in Flows</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Conditional branching</h3><b>Condition node</b>: conditions are checked <b>in order</b>, the <b>first match wins</b>, and there's a <b>default</b> branch. Operators: <code>== != &gt; &gt;= &lt; &lt;=</code> plus <code>and / or / not</code>.
+      <p class="muted">e.g. classify intent with a prompt, then route to a refund, tech or sales branch.</p></div>
+    <div class="card b"><h3>Loops</h3><b>Iterator</b> sends array items one at a time (<b>sequentially</b>, not in parallel). <b>Collector</b> gathers the results into <code>collectedArray</code>. <b>DoWhile</b> repeats until a condition fails, <code>maxIterations</code> default <b>10</b>.</div>
+    <div class="card g"><h3>Pre- and post-processing</h3><b>Lambda node</b> (returns <code>functionResponse</code>) or <b>Inline code node</b> (Python) to clean the input, redact data, call APIs, validate JSON or reshape output. <b>Lex node</b> returns <code>predictedIntent</code>.</div>
+  </div>
+  <div class="arch">
+    <div class="box"><b>Pre</b>Inline code: normalize text</div>
+    <div class="box"><b>Prompt</b>Classify intent (managed prompt v3)</div>
+    <div class="box"><b>Condition</b>refund? tech? default</div>
+    <div class="box"><b>KB / Agent / Prompt</b>branch-specific work</div>
+    <div class="box"><b>Post</b>Lambda: validate JSON → Output</div>
+  </div>
+  <div class="tip"><b>Reusable components</b> = managed prompts referenced by many prompt nodes, plus shared Lambda functions and knowledge bases. Update the prompt once, and every flow that uses it can move to the new version.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows node types</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/key-definitions-flow.html">Flows key definitions</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 1.6.6 · Complex prompt systems</div>
+  <h2>Shipping flows: versions and aliases (and Flows vs Step Functions)</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Deploying a flow</h3>
+      <ul>
+        <li>You edit the <b>DRAFT</b>. The test alias <code>TSTALIASID</code> points to the draft.</li>
+        <li>A <b>version</b> is an <b>immutable</b> snapshot, numbered from 1.</li>
+        <li>An <b>alias</b> points to a version. Apps call <code>InvokeFlow</code> on the <b>alias</b>.</li>
+        <li><b>Roll back</b> = point the alias back to the previous version (no app change).</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Flows or Step Functions?</h3>
+      <table>
+        <tr><th>Bedrock Flows</th><th>Step Functions</th></tr>
+        <tr><td>Prompt-centric chains with built-in prompt, KB, agent and guardrail nodes</td><td>General workflows across many AWS services (optimized Bedrock <code>InvokeModel</code> integration)</td></tr>
+        <tr><td>Visual builder aimed at GenAI</td><td>Retry/Catch, <b>human approval</b> (<code>waitForTaskToken</code>), Map/Parallel at scale</td></tr>
+      </table>
+      <p class="muted">AWS has a Step Functions sample project: "Perform AI prompt-chaining with Amazon Bedrock".</p>
+    </div>
+  </div>
+  <div class="analogy">Versions are printed editions of a book. The alias is the "current edition" sign on the shelf: move the sign and readers get a different edition without changing anything.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-deploy.html">Deploy a flow (versions &amp; aliases)</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/sample-bedrock-prompt-chaining.html">Sample: AI prompt-chaining</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Pick…</th></tr>
+    <tr><td>Central, versioned, reusable prompt templates with variables</td><td><b>Bedrock Prompt Management</b> (<code>{{vars}}</code>, versions)</td></tr>
+    <tr><td>Enforce a persona or allowed scope on every turn</td><td><b>System prompt</b> (role) in the managed prompt</td></tr>
+    <tr><td>Block jailbreaks, toxic content or off-limits topics; mask PII</td><td><b>Bedrock Guardrails</b> (Prompt Attack, denied topics, sensitive info)</td></tr>
+    <tr><td>Every model call in the account <b>must</b> use guardrail X</td><td>IAM <code>bedrock:GuardrailIdentifier</code> condition / org enforcement</td></tr>
+    <tr><td>Output must always match a JSON schema</td><td><b>Structured outputs</b> (+ Lambda validator)</td></tr>
+    <tr><td>Keep multi-turn context across stateless calls</td><td><b>DynamoDB</b> history keyed by session + TTL (or Bedrock session APIs)</td></tr>
+    <tr><td>Detect user intent and route before the LLM</td><td><b>Comprehend custom classification</b></td></tr>
+    <tr><td>Pause for user clarification or human approval</td><td>Step Functions <b><code>.waitForTaskToken</code></b></td></tr>
+    <tr><td>Who invoked which model and when</td><td><b>CloudTrail</b></td></tr>
+    <tr><td>Full prompt/response text for audit</td><td><b>Model invocation logging</b> → CloudWatch Logs / S3</td></tr>
+    <tr><td>Recover any earlier template file</td><td><b>S3 Versioning</b></td></tr>
+    <tr><td>Alert when a new prompt raises tokens, latency or failures</td><td><b>CloudWatch</b> metrics, metric filters, alarms, anomaly detection</td></tr>
+    <tr><td>Optimize/migrate a prompt to another model, judged by a metric</td><td><b>Advanced Prompt Optimization</b></td></tr>
+    <tr><td>Chain prompts with branches and no glue code</td><td><b>Bedrock Flows</b> (prompt + condition nodes)</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt Management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Guardrails</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Flows</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Exam traps</div>
+  <h2>Common wrong answers</h2>
+  <div class="trap">"CloudTrail captures the prompt text." No: CloudTrail records API activity (who, when, from where, which model). Prompt and response content needs <b>model invocation logging</b>, which is <b>off by default</b>.</div>
+  <div class="trap">"Bedrock remembers the conversation." No: Converse is <b>stateless</b>. You store the history (e.g. DynamoDB) and send it again.</div>
+  <div class="trap">"Prompt Management has a built-in approval workflow." No: you build approval from tests, a human step (e.g. Step Functions callback) and IAM separation of duties, then call <code>CreatePromptVersion</code>.</div>
+  <div class="trap">"Flows Iterator processes items in parallel." No: it sends items <b>one at a time</b>. For large parallel fan-out use a Step Functions <b>Map</b> state.</div>
+  <div class="trap">"Override the system prompt or temperature in Converse while using a prompt ARN." No: <code>system</code>, <code>inferenceConfig</code>, <code>toolConfig</code> and <code>additionalModelRequestFields</code> aren't allowed.</div>
+  <div class="trap">"Always add chain-of-thought." No: CoT adds tokens and latency, and simple tasks don't need it.</div>
+  <div class="trap">"InvokeFlow, InvokeAgent and ApplyGuardrail appear in CloudTrail by default." No: they're <b>data events</b>, so you need to configure advanced event selectors on a trail.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock + CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows nodes</a> · <a href="https://docs.aws.amazon.com/nova/latest/userguide/prompting-chain-of-thought.html">Nova CoT</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Practice · Part 1</div>
+  <h2>Check yourself (click an answer)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A company has 40 teams calling Amazon Bedrock. Security requires that <b>every</b> Converse and InvokeModel call uses the approved guardrail, even if a developer forgets to add it.
+    <ul class="opts">
+      <li>A. Add "follow the safety policy" to every system prompt</li>
+      <li>B. IAM policies with the <code>bedrock:GuardrailIdentifier</code> condition key and an explicit deny for other values</li>
+      <li>C. Turn on CloudTrail data events for ApplyGuardrail</li>
+      <li>D. A CloudWatch alarm on InvocationClientErrors</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. The condition key makes the guardrail a requirement for the call. Prompt text can be ignored or jailbroken, CloudTrail only audits, and alarms only detect after the fact.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>2.</b> Compliance auditors need to review the <b>exact prompts and model responses</b> sent through Bedrock over the last 90 days.
+    <ul class="opts">
+      <li>A. CloudTrail event history</li>
+      <li>B. CloudWatch runtime metrics InputTokenCount/OutputTokenCount</li>
+      <li>C. Enable Bedrock model invocation logging to S3 and/or CloudWatch Logs</li>
+      <li>D. S3 Versioning on the prompt template bucket</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Invocation logging captures full request and response data. CloudTrail records who called what, not the content, and metrics are only numbers.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A support chatbot must ask the user for a missing order number, and continue the same workflow only when the user replies, which could be hours later. Idle compute cost must be minimal.
+    <ul class="opts">
+      <li>A. Step Functions task with <code>.waitForTaskToken</code>; the app calls SendTaskSuccess with the user's answer</li>
+      <li>B. A Lambda function that polls DynamoDB every second until the answer appears</li>
+      <li>C. A Bedrock Flows Iterator node</li>
+      <li>D. Increase the model's maxTokens</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. The callback pattern pauses the workflow until the token is returned (use a heartbeat timeout). Polling Lambda wastes compute, and Iterator is for arrays.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Guardrails IAM enforcement</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions callback</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · Part 2</div>
+  <h2>Check yourself (click an answer)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> A team wants reusable prompt templates with variables, side-by-side comparison of variants, and the ability to roll production back to a known-good prompt quickly.
+    <ul class="opts">
+      <li>A. Hard-code prompts in Lambda environment variables</li>
+      <li>B. Store prompts in DynamoDB with TTL</li>
+      <li>C. Bedrock Guardrails denied topics</li>
+      <li>D. Bedrock Prompt Management with versions; the app calls the versioned prompt ARN</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Prompt Management provides <code>{{variables}}</code>, variant comparison and immutable version snapshots. Roll back by pointing to the earlier version.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A Bedrock Flow must classify a request, then send refunds to a knowledge base, technical questions to an agent, and everything else to a general prompt.
+    <ul class="opts">
+      <li>A. Iterator + Collector nodes</li>
+      <li>B. Prompt node for classification + Condition node with ordered conditions and a default branch</li>
+      <li>C. Three separate flows chosen randomly</li>
+      <li>D. DoWhile node with maxIterations = 3</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. A Condition node checks conditions in order (first match wins) and sends everything else to the default connection. Iterator and DoWhile are for looping.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> After a new prompt version is released, users say answers are "longer and slower", but no errors occur. The team wants automatic alerts for similar regressions in future.
+    <ul class="opts">
+      <li>A. Turn on S3 Versioning</li>
+      <li>B. Add chain-of-thought to the prompt</li>
+      <li>C. CloudWatch alarms / anomaly detection on Bedrock OutputTokenCount and InvocationLatency, plus metric filters on validation logs</li>
+      <li>D. CloudTrail management events</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Token and latency metrics show the change, and alarms or anomaly detection alert automatically. CoT would make it <i>worse</i>, and CloudTrail and S3 don't measure quality.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html">Prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows nodes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>1.6.1 Instruct</h3>
+      <ul>
+        <li>Prompt Management: <code>{{vars}}</code>, variants, system role</li>
+        <li>Prompt ARN as <code>modelId</code> + <code>promptVariables</code></li>
+        <li>Guardrails + IAM enforcement</li>
+        <li>Structured outputs / prefill for format</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>1.6.2 Interact</h3>
+      <ul>
+        <li>Converse is stateless → DynamoDB history + TTL</li>
+        <li>Comprehend custom classification for intent</li>
+        <li><code>.waitForTaskToken</code> to clarify</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>1.6.3 Govern</h3>
+      <ul>
+        <li>Draft → test → approve → version</li>
+        <li>S3 Versioning repo, IAM separation of duties</li>
+        <li>CloudTrail = who; invocation logs = what</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>1.6.4 Assure</h3>
+      <ul>
+        <li>Lambda validators, Step Functions Map test suites</li>
+        <li>Bedrock Evaluations before release</li>
+        <li>CloudWatch metrics, alarms, canaries</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>1.6.5 Refine</h3>
+      <ul>
+        <li>Instruction · context · examples · input</li>
+        <li>Few-shot, CoT (when worth it)</li>
+        <li>(Advanced) Prompt Optimization + user feedback</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>1.6.6 Orchestrate</h3>
+      <ul>
+        <li>Flows: prompt, condition, iterator, Lambda/inline code nodes</li>
+        <li>Versions are immutable; aliases make rollback easy</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Bedrock Prompt Management</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Bedrock Guardrails</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock Flows</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock + CloudTrail</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions integration patterns</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/comprehend/latest/dg/how-document-classification.html">Comprehend custom classification</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html">DynamoDB TTL</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genrel04-bp01.html">GenAI Lens – Prompt catalog</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-engineering-guidelines.html">Bedrock prompt engineering concepts</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

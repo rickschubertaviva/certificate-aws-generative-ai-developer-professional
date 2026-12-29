@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 1 · Task 1.2 — Select and configure foundation models</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 1</div>
+  <h1>Task 1.2: Select and configure foundation models</h1>
+  <p class="big muted">How to choose the right FM using evidence, swap models without redeploying code, keep the app running when a model or Region has trouble, and safely ship, roll back and retire customized models.</p>
+  <div class="grid2" style="margin-top:30px">
+    <div class="card o"><h3>Skill 1.2.1</h3>Assess and choose FMs: performance benchmarks, capability analysis and limitation evaluation.</div>
+    <div class="card b"><h3>Skill 1.2.2</h3>Flexible architecture for dynamic model selection and provider switching without code changes (AWS Lambda, Amazon API Gateway, AWS AppConfig).</div>
+    <div class="card g"><h3>Skill 1.2.3</h3>Resilient AI systems: Step Functions circuit breakers, Bedrock Cross-Region Inference, cross-Region deployment, graceful degradation.</div>
+    <div class="card p"><h3>Skill 1.2.4</h3>FM customization deployment and lifecycle: SageMaker AI deployment, LoRA/adapters, SageMaker Model Registry, automated pipelines, rollback, retirement.</div>
+  </div>
+  <p class="muted" style="margin-top:30px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choosing a generative AI service</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/generative-ai-lens.html">Well-Architected Generative AI Lens</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Four questions behind Task 1.2</h2>
+  <div class="flow">
+    <div class="step">1.2.1 Which model?<br><span class="muted">measure, don’t guess</span></div><div class="arrow">→</div>
+    <div class="step">1.2.2 How do I swap it?<br><span class="muted">config, not code</span></div><div class="arrow">→</div>
+    <div class="step">1.2.3 What if it fails?<br><span class="muted">retry, reroute, degrade</span></div><div class="arrow">→</div>
+    <div class="step">1.2.4 How do I evolve it?<br><span class="muted">version, deploy, roll back, retire</span></div><div class="arrow">↺</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Why it loops</h3>New model versions keep arriving and old ones reach end-of-life. AWS recommends running new versions through the <b>same evaluation suite</b>, like CI/CD for models, and updating the routing <b>configuration</b> when one passes.</div>
+    <div class="card b"><h3>Reliability lens</h3>The GenAI Lens reliability pillar asks for distributed resilience, robust error handling, and <b>standardized catalogs of prompts and models</b> with versioning and rollback.</div>
+  </div>
+  <div class="analogy">Think of a restaurant: you taste-test suppliers (1.2.1), keep supplier names on a whiteboard instead of printed menus (1.2.2), keep a backup supplier (1.2.3), and track every recipe version so you can go back to yesterday’s (1.2.4).</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/publicsector/building-self-recovering-systems-against-technology-and-business-risk-with-amazon-bedrock-production-resilience/">Self-recovering systems with Amazon Bedrock (AWS Public Sector blog)</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/reliability.html">GenAI Lens – Reliability</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html">Bedrock model lifecycle</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.1 · Capability analysis</div>
+  <h2>What to compare when choosing an FM</h2>
+  <table>
+    <tr><th>Factor</th><th>What it means (AWS decision guide)</th></tr>
+    <tr><td><b>Modality</b></td><td>Input/output types: text, images, video, audio, embeddings</td></tr>
+    <tr><td><b>Quality of response</b></td><td>Accuracy, relevance, robustness, toxicity, fairness. <b>Usually the most important criterion</b></td></tr>
+    <tr><td><b>Inference latency</b></td><td>Smaller models are usually faster and cheaper; larger ones may give more detailed answers</td></tr>
+    <tr><td><b>Context window</b></td><td>How much the model can consider in one request (long documents, long chats)</td></tr>
+    <tr><td><b>Reasoning &amp; tool use</b></td><td>Multistep reasoning and tool calling, which matter for agents</td></tr>
+    <tr><td><b>Price</b></td><td>Cost per token/request vs value delivered</td></tr>
+    <tr><td><b>Customization support</b></td><td>Does the model support the customization method you need?</td></tr>
+    <tr><td><b>Lifecycle</b></td><td>How long the version stays available (Active → Legacy → End-of-Life)</td></tr>
+  </table>
+  <div class="tip">AWS says to compare models <b>on your own data</b> with Amazon Bedrock model evaluation or Amazon SageMaker AI model evaluation, and to validate on your own workload, “not on published behavior or list prices”.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choosing a foundation model; Validate before you commit</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.1 · Benchmarks</div>
+  <h2>Public benchmarks vs your own benchmark</h2>
+  <div class="grid2">
+    <div class="card b"><h3>Public benchmarks &amp; model cards</h3>
+      <ul>
+        <li>Leaderboards track task performance, but strong results on one task (e.g. summarization) <b>don’t imply</b> strong results on another (e.g. Q&amp;A)</li>
+        <li>Consult model cards for each model’s strengths and weaknesses</li>
+        <li>Good for <b>shortlisting</b></li>
+      </ul>
+    </div>
+    <div class="card o"><h3>Your own golden dataset</h3>
+      <ul>
+        <li>GENPERF01-BP01: define a <b>ground-truth</b> set of prompts and expected responses</li>
+        <li>GENPERF01-BP02: collect performance metrics and centralize them (e.g. Amazon CloudWatch)</li>
+        <li>“Your application isn’t a benchmark”: models that pass on your prompts become production-eligible</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Performance-efficiency metrics to collect</h3>
+  <p><span class="pill o">Inference latency</span><span class="pill b">Throughput</span><span class="pill g">Response quality</span><span class="pill o">Resource utilization</span><span class="pill b">Availability</span></p>
+  <p class="muted">Self-hosting on SageMaker AI? Its <b>benchmarking</b> capability (built on NVIDIA AIPerf) measures request latency, throughput, <b>time to first token</b> and <b>inter-token latency</b> on your endpoints.</p>
+  <div class="trap">Choosing the model with the best public leaderboard score without testing on your own task data.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01.html">GENPERF01</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01-bp02.html">GENPERF01-BP02</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/performance-efficiency.html">GenAI Lens – Performance efficiency</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/generative-ai-inference-recommendations-benchmark.html">SageMaker AI benchmarking</a> · <a href="https://aws.amazon.com/blogs/publicsector/building-self-recovering-systems-against-technology-and-business-risk-with-amazon-bedrock-production-resilience/">Public Sector blog</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.1 · Evaluate</div>
+  <h2>Amazon Bedrock Evaluations: four ways to score models</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Programmatic (automatic)</h3>Algorithmic metrics on a built-in or your own dataset. Built-in metrics include <b>accuracy, robustness, toxicity</b>.</div>
+    <div class="card b"><h3>Human workers</h3>Your employees or subject-matter experts rate responses. Best for <b>subjective</b> metrics like friendliness, style, brand voice.</div>
+    <div class="card g"><h3>Model as a judge</h3>A second LLM scores each response and explains its score. Scales human-like judgement.</div>
+    <div class="card p"><h3>RAG evaluation</h3>Evaluates retrieval and/or retrieve-and-generate. Needs ground-truth data.</div>
+  </div>
+  <table>
+    <tr><th>Built-in task type</th><th>Example built-in datasets</th></tr>
+    <tr><td>General text generation</td><td>TREX (accuracy), BOLD / WikiText2 (robustness), RealToxicityPrompts (toxicity)</td></tr>
+    <tr><td>Text summarization</td><td>Gigaword</td></tr>
+    <tr><td>Question &amp; answer</td><td>BoolQ, NaturalQuestions, TriviaQA</td></tr>
+    <tr><td>Text classification</td><td>Women’s E-Commerce Clothing Reviews</td></tr>
+  </table>
+  <div class="tip">Evaluations work on Bedrock FMs, Marketplace, customized and imported models. You can even evaluate models <b>outside Bedrock</b> by bringing your own inference responses.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Amazon Bedrock Evaluations</a> · <a href="https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/model-evaluation-tasks.html">Model evaluation task types &amp; datasets</a> · <a href="https://aws.amazon.com/blogs/aws/evaluate-compare-and-select-the-best-foundation-models-for-your-use-case-in-amazon-bedrock-preview/">AWS News Blog – Bedrock model evaluation</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.1 · Limitation evaluation</div>
+  <h2>Limitations to check before you commit</h2>
+  <div class="grid3">
+    <div class="card r"><h3>Availability</h3>Not every model is in every Region. Residency rules may block cross-Region inference. Then host in-Region on SageMaker AI.</div>
+    <div class="card r"><h3>Capacity</h3>“Capacity can override all of these.” A <b>quota is a permission, not a reservation</b>. Reserve capacity with Provisioned Throughput.</div>
+    <div class="card r"><h3>Lifecycle</h3>Bedrock models go <b>Active → Legacy → EOL</b>. After EOL, requests fail. Need a fixed version for years? Host open-weight models yourself on SageMaker AI.</div>
+  </div>
+  <h3>Bedrock model lifecycle in one table</h3>
+  <table>
+    <tr><th>State</th><th>What happens</th></tr>
+    <tr><td><span class="pill g">Active</span></td><td>Fully supported</td></tr>
+    <tr><td><span class="pill o">Legacy</span></td><td>New customers can’t adopt it. Existing customers may lose access after 15 days of inactivity. No new Provisioned Throughput or fine-tuning jobs. Existing deployments keep working. Most models have a 6-month Legacy period</td></tr>
+    <tr><td><span class="pill b">EOL</span></td><td>Requests fail and the model is removed from all Regions. <b>Migration is not automatic</b></td></tr>
+  </table>
+  <div class="tip">The state is exposed in the <code>modelLifecycle</code> field of <code>GetFoundationModel</code> / <code>ListFoundationModels</code>. Model cards show an “EOL no sooner than” date. (This policy covers models launched on Bedrock on or after Sept 7, 2026; older models follow the legacy lifecycle page.) Bedrock dates can differ from the provider’s.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html">Bedrock model lifecycle</a> · <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision guide – Choose; Common scenarios</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock capacity best practices</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.2 · Decouple</div>
+  <h2>Step one: one API for many models (Converse)</h2>
+  <p>The <b>Converse API</b> gives a <b>consistent interface</b> for all Bedrock models that support messages. You write the code once, and switching models means changing the <code>modelId</code> value.</p>
+  <div class="grid2">
+    <div class="card b"><h3>What <code>modelId</code> can be</h3>
+      <ul>
+        <li>A foundation model ID</li>
+        <li>An <b>inference profile</b> (cross-Region or application)</li>
+        <li>A Provisioned Throughput ARN (e.g. for a custom model)</li>
+        <li>A Prompt management prompt ARN (plus <code>promptVariables</code>)</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>Things to remember</h3>
+      <ul>
+        <li>Model-specific parameters can still be passed through</li>
+        <li>IAM permission is <code>bedrock:InvokeModel</code></li>
+        <li>Imported models: Converse only for some architectures (Mistral, Llama, Qwen, Flan, GPTBigCode, Mixtral); e.g. GPT-OSS imports need InvokeModel</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Converse is a universal power adapter. Once your app plugs into it, which “appliance” (model) sits on the other end is just a setting.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API reference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Carry out a conversation with Converse</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/custom-model-import-code-samples.html">Custom Model Import code samples</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.2 · No code changes</div>
+  <h2>AWS AppConfig: the model ID lives in configuration</h2>
+  <div class="arch">
+    <div class="box"><b>AWS AppConfig</b>Feature flag / free-form config: <code>{"modelId": "...", "fallback": "..."}</code></div>
+    <div class="box"><b>AppConfig Agent Lambda extension</b>Layer with a local cache, polls in the background</div>
+    <div class="box"><b>AWS Lambda</b>Reads <code>localhost:2772</code> and calls Bedrock Converse</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Why AppConfig</h3>
+      <ul>
+        <li>Change behavior in production <b>without redeploying code</b></li>
+        <li>Feature flags (incl. <b>multi-variant</b> flags based on context) or free-form configs</li>
+        <li>Sources: hosted store, Parameter Store, Secrets Manager, S3</li>
+        <li><b>Validators</b> catch syntactic/semantic errors before deployment</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>Safe rollout built in</h3>
+      <ul>
+        <li><b>Deployment strategies</b> roll out gradually, with bake time</li>
+        <li>A CloudWatch alarm during deployment → <b>automatic rollback</b></li>
+        <li>Extension keeps serving the <b>last known good</b> config if AppConfig is unreachable</li>
+        <li>Default poll interval: 45 s; each Lambda instance has its own cache</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Switch models or prompts without code changes / redeployment, with gradual rollout and automatic rollback” → <b>AWS AppConfig</b> (+ Lambda extension). AppConfig Experimentation can A/B test model variants by traffic percentage.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/cli/latest/reference/appconfig/index.html">AppConfig overview</a> · <a href="https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-how-it-works.html">How the AppConfig Lambda extension works</a> · <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/cloud-extensions-ext-appconfig-configuration.html">Extension configuration</a> · <a href="https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-configuration-and-profile-feature-flags.html">Feature flag profiles</a> · <a href="https://aws.amazon.com/blogs/compute/implementing-dynamic-feature-flags-with-aws-appconfig-on-aws-lambda/">Compute blog – AppConfig on Lambda</a> · <a href="https://aws.amazon.com/systems-manager/features/appconfig/">AppConfig features</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.2 · Gateway pattern</div>
+  <h2>API Gateway + Lambda as a model gateway</h2>
+  <div class="arch">
+    <div class="box"><b>Client</b>Calls one stable API</div>
+    <div class="box"><b>Amazon API Gateway</b>Auth, throttling, stage variables, canary</div>
+    <div class="box"><b>AWS Lambda (alias)</b>Reads routing config, calls the provider</div>
+    <div class="box"><b>Providers</b>Bedrock · SageMaker AI endpoint · external</div>
+  </div>
+  <div class="grid3">
+    <div class="card b"><h3>Stage variables + Lambda aliases</h3>The integration points at a variable/alias, not a hard-coded function version, so you can repoint it without changing clients.</div>
+    <div class="card o"><h3>Canary on a stage</h3>Send a <code>percentTraffic</code> share to a canary with <code>stageVariableOverrides</code>. Roll back by setting it to 0.</div>
+    <div class="card g"><h3>Multi-provider gateway</h3>AWS guidance runs LiteLLM on ECS/EKS behind ALB + WAF: one API across Bedrock, SageMaker AI and external providers. Keys are kept in Secrets Manager.</div>
+  </div>
+  <div class="analogy">Clients call a <b>receptionist</b> (API Gateway). The receptionist checks today’s rota (config) to see which specialist (model) handles the call. Clients never need the specialist’s direct number.</div>
+  <div class="trap">Hard-coding the model ID in the client or the Lambda code. Every model swap then needs a redeploy.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/whitepapers/latest/serverless-multi-tier-architectures-api-gateway-lambda/iterate-rapidly-stay-agile.html">Serverless multi-tier whitepaper – stage variables &amp; aliases</a> · <a href="https://aws.amazon.com/blogs/networking-and-content-delivery/cross-account-canary-routing-with-amazon-vpc-lattice-and-amazon-api-gateway/">API Gateway canary routing (blog)</a> · <a href="https://docs.aws.amazon.com/solutions/multi-provider-generative-ai-gateway-on-aws/">Guidance – Multi-Provider GenAI Gateway on AWS</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.2 · Managed routing</div>
+  <h2>Amazon Bedrock Intelligent Prompt Routing</h2>
+  <p>One <b>serverless endpoint</b> that, for each request, <b>predicts response quality</b> and routes between models <b>in the same family</b>, optimizing for quality and cost.</p>
+  <div class="grid2">
+    <div class="card g"><h3>How you configure it</h3>
+      <ul>
+        <li><b>Default</b> routers (e.g. Nova, Llama families) or your own <b>configured</b> router</li>
+        <li>Configured router: models from the same family, one chosen as the <b>fallback model</b> (baseline), plus a <b>response quality difference</b> criterion</li>
+        <li>Example: 10% with Nova Lite as fallback → use Nova Pro only when it’s predicted to be &gt;10% better</li>
+        <li>Response tells you which model was used</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Limitations</h3>
+      <ul>
+        <li>Optimized for <b>English</b> prompts only</li>
+        <li>Can’t use application-specific performance data</li>
+        <li>May not be optimal for specialized use cases</li>
+        <li>Routes <b>within</b> a family, not across providers</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Cut cost by sending simple prompts to a smaller model automatically, no custom logic” → <b>Intelligent Prompt Routing</b>. “Switch providers / custom business rules” → AppConfig + Lambda gateway.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Bedrock Intelligent Prompt Routing</a> · <a href="https://aws.amazon.com/blogs/machine-learning/implementing-resilience-patterns-with-amazon-bedrock-and-llm-gateway/">Resilience patterns with Bedrock and LLM gateway (blog)</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.2 · Indirection</div>
+  <h2>Application inference profiles &amp; evaluation-driven routing</h2>
+  <div class="grid2">
+    <div class="card b"><h3>Application inference profiles</h3>
+      <ul>
+        <li>You create one (<code>CreateInferenceProfile</code>: name + <code>modelSource</code>) from an FM or a system-defined cross-Region profile</li>
+        <li><b>Tag</b> it to track usage and cost per app/team</li>
+        <li>Use its ARN as <code>modelId</code> with InvokeModel / Converse</li>
+        <li>Profiles are <b>immutable</b>, so changing the model means pointing your config at a different profile</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>Evaluation → routing config</h3>
+      <ul>
+        <li>A thin <b>client facade</b> (e.g. the Bedrock Model Multiplexer pattern) reads a JSON config: <code>modelId</code>, <code>weight</code>, <code>isFallback</code></li>
+        <li>Handles timeouts, retries, failover, fault isolation, observability</li>
+        <li>Promoting a model = <b>update config</b>, no code deploy</li>
+        <li>Third-party proxies (LiteLLM/Portkey) add a network hop and a dependency</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Evaluation is the <b>exam</b>, the config is the <b>roster</b>. Only models that pass your exam get onto the roster, and the roster can change without retraining the staff.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-create.html">Create an application inference profile</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-application-inference-profiles.html">Application inference profiles for cost tracking</a> · <a href="https://aws.amazon.com/blogs/publicsector/building-self-recovering-systems-against-technology-and-business-risk-with-amazon-bedrock-production-resilience/">Public Sector blog – Model Multiplexer</a> · <a href="https://aws.amazon.com/blogs/publicsector/planning-for-failure-how-to-make-generative-ai-workloads-more-resilient/">Planning for failure (blog)</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.3 · Failure modes</div>
+  <h2>What goes wrong, and the first line of defense</h2>
+  <table>
+    <tr><th>Signal</th><th>Meaning</th><th>Response</th></tr>
+    <tr><td><b>429</b> ThrottlingException</td><td>Quota / rate exceeded</td><td>Back off and retry; request quota increase; smooth traffic</td></tr>
+    <tr><td><b>503</b> ServiceUnavailable</td><td>Temporary lack of capacity</td><td>Back off and retry; spread with cross-Region inference; fallback</td></tr>
+    <tr><td><b>529</b> (Anthropic)</td><td>Model overloaded</td><td>Same as above</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card g"><h3>Retries done right</h3>
+      <ul>
+        <li><b>Exponential backoff + jitter</b>; honor <code>Retry-After</code></li>
+        <li>A <b>bounded</b> retry budget (e.g. 6 attempts)</li>
+        <li>AWS SDK <b>adaptive</b> retry mode can help</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Sustained errors?</h3>
+      <ul>
+        <li>Return to the last stable traffic level</li>
+        <li><b>Shed lower-priority</b> requests</li>
+        <li>Ramp up by at most ~50% every 15 minutes</li>
+        <li>Need guaranteed capacity in one Region → <b>Provisioned Throughput</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock – Best practices for scaling throughput</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Optimize for scale and reliability on Bedrock (blog)</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.3 · Circuit breaker</div>
+  <h2>Circuit breaker with AWS Step Functions + DynamoDB</h2>
+  <div class="flow">
+    <div class="step">Check DynamoDB <b>CircuitStatus</b></div><div class="arrow">→</div>
+    <div class="step">Unexpired record? → <b>OPEN</b>: fail fast / fallback</div><div class="arrow">→</div>
+    <div class="step">Else invoke Lambda (calls the model)</div><div class="arrow">→</div>
+    <div class="step">Fails after retries + backoff → write record with <b>ExpiryTimeStamp</b></div><div class="arrow">→</div>
+    <div class="step">DynamoDB <b>TTL</b> deletes it → circuit closes</div>
+  </div>
+  <div class="grid2">
+    <div class="card b"><h3>Building blocks</h3>
+      <ul>
+        <li>Step Functions <b>express workflows</b> orchestrate the check-call-record logic</li>
+        <li>States have built-in <code>Retry</code> (<code>IntervalSeconds</code>, <code>MaxAttempts</code>, <code>BackoffRate</code>, <code>JitterStrategy</code>) and <code>Catch</code> → fallback state</li>
+        <li>Optimized <b>Bedrock integration</b>: <code>InvokeModel</code> directly from a state</li>
+        <li>ElastiCache can replace DynamoDB for the status store</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>Why bother?</h3>Retries alone keep hammering a failing dependency. An open circuit <b>stops calls immediately</b>, saving latency and quota, and gives the model or Region time to recover.</div>
+  </div>
+  <div class="analogy">Like a fuse box: after repeated faults the breaker trips, so you stop drawing power until it’s safe to try again.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Prescriptive Guidance – Circuit breaker pattern</a> · <a href="https://aws.amazon.com/blogs/compute/using-the-circuit-breaker-pattern-with-aws-step-functions-and-amazon-dynamodb/">Compute blog – Circuit breaker with Step Functions &amp; DynamoDB</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Step Functions error handling</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.3 · Limited regional availability</div>
+  <h2>Amazon Bedrock Cross-Region Inference (CRIS)</h2>
+  <p>You call an <b>inference profile</b> (e.g. <code>us.</code>/<code>eu.</code>/<code>global.</code> prefixed IDs) in your source Region. Bedrock routes each request to a Region in that profile with capacity.</p>
+  <table>
+    <tr><th></th><th>Geographic profile</th><th>Global profile</th></tr>
+    <tr><td>Destination Regions</td><td>Within a geography (e.g. US, EU, APAC)</td><td>Any supported commercial Region worldwide</td></tr>
+    <tr><td>Use when</td><td>Data residency within a geography</td><td>Max throughput, no residency limits; ~10% cost savings</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card g"><h3>Facts to remember</h3>
+      <ul>
+        <li>No extra routing cost; traffic stays on the AWS network, encrypted</li>
+        <li>Can route to Regions not enabled in your account</li>
+        <li>CloudTrail logs in the <b>source</b> Region (<code>inferenceRegion</code> field)</li>
+        <li>SCPs must allow the destination Regions</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>What CRIS is not</h3>
+      <ul>
+        <li>It’s a <b>capacity distribution</b> mechanism, not DR/failover, and doesn’t guarantee success</li>
+        <li>Doesn’t support <b>Provisioned Throughput</b></li>
+        <li>Still add bounded retries + multi-model fallback</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Model is only offered in a few Regions / need more throughput at peaks” → <b>cross-Region inference profile</b>. AWS prefers CRIS over DIY Regional failover.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">Bedrock cross-Region inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Scaling throughput best practices</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Optimize for scale and reliability (blog)</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.3 · Cross-Region deployment</div>
+  <h2>Beyond one Region and one model</h2>
+  <div class="grid3">
+    <div class="card b"><h3>Bedrock</h3>GENREL05-BP01: load-balance inference across Regions where the model is available, e.g. with CRIS. Multiple geographic profiles (US/EU/APAC) limit the impact of regional problems if residency allows.</div>
+    <div class="card o"><h3>SageMaker AI</h3>Self-hosted models: <b>multi-AZ</b> SageMaker AI inference endpoints with <b>auto scaling</b>, plus health checks, automated failover and multi-Region deployment strategies.</div>
+    <div class="card g"><h3>Supporting data</h3>BP02: replicate embedding/vector data across Regions. BP03: make agent capabilities available in all Regions you serve.</div>
+  </div>
+  <h3>A tested fallback checklist (AWS)</h3>
+  <ul>
+    <li>Fallback model of <b>similar capability</b>, already tested with your prompts</li>
+    <li><b>Request quota increases ahead of time</b> for every fallback model/profile (each has separate quotas)</li>
+    <li>Shift traffic in stages with a <b>feature flag</b>; keep the router thin (circuit breaker, shared retry budget, short ordered fallback list, metrics)</li>
+    <li>Remember: moving traffic to another model/Region <b>loses the prompt cache</b></li>
+  </ul>
+  <div class="trap">Planning to benchmark the fallback model during an outage. “You can’t benchmark during an outage.” Pre-qualify it.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genrel05-bp01.html">GENREL05-BP01</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genrel05.html">GENREL05</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Scaling throughput best practices</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Optimize for scale and reliability (blog)</a> · <a href="https://aws.amazon.com/blogs/publicsector/building-self-recovering-systems-against-technology-and-business-risk-with-amazon-bedrock-production-resilience/">Public Sector blog</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.3 · Graceful degradation</div>
+  <h2>When everything else fails, fail softly</h2>
+  <p>Well-Architected REL05-BP01: turn <b>hard dependencies into soft</b> ones. If the model can’t answer, the app still returns something useful.</p>
+  <div class="flow">
+    <div class="step">Primary model</div><div class="arrow">→</div>
+    <div class="step">Same model, other Region (CRIS)</div><div class="arrow">→</div>
+    <div class="step">Fallback model</div><div class="arrow">→</div>
+    <div class="step">Cached / static / reduced response</div><div class="arrow">→</div>
+    <div class="step">Friendly “try later” + queue</div>
+  </div>
+  <div class="grid2">
+    <div class="card g"><h3>Degraded responses</h3>Return <b>stale, alternate or reduced</b> results, e.g. a static answer, search results without the AI summary, or an agent that skips an unavailable tool.</div>
+    <div class="card o"><h3>Make it real</h3><b>Test the degraded paths</b> regularly. Combine with the circuit breaker so you enter degraded mode quickly instead of waiting for timeouts.</div>
+  </div>
+  <div class="analogy">If the espresso machine breaks, a café still sells filter coffee. It’s worse, but the customer isn’t turned away.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp01.html">REL05-BP01 Graceful degradation</a> · <a href="https://aws.amazon.com/blogs/publicsector/planning-for-failure-how-to-make-generative-ai-workloads-more-resilient/">Planning for failure – GenAI resilience (blog)</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/reliability.html">GenAI Lens – Reliability</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.4 · Customization basics</div>
+  <h2>LoRA and adapters in plain words</h2>
+  <p><b>LoRA</b> (Low-Rank Adaptation) trains a small set of low-rank matrices. The <b>base model weights stay frozen</b> and only the <b>adapter</b> weights are learned. It’s a type of <b>PEFT</b> (parameter-efficient fine-tuning).</p>
+  <div class="grid2">
+    <div class="card g"><h3>When to use LoRA</h3>
+      <ul>
+        <li>Most use cases: near full-fine-tuning quality at significantly lower cost</li>
+        <li>Faster training, lower compute spend, small artifacts</li>
+        <li>Serve <b>many task-specific adapters</b> from one base model</li>
+        <li>Helps prevent overfitting / forgetting on small datasets</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>Key knobs</h3>
+      <ul>
+        <li><code>lora_rank</code>: higher = more capacity, more compute (start with 16)</li>
+        <li><code>lora_alpha</code>: scaling, typically 2× rank</li>
+        <li><code>merge_weights</code>: merge the adapter into the base for deployment without adapter overhead</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">An unmerged adapter <b>still needs the base model</b> at inference. Other PEFT types: QLoRA (4-bit base + LoRA), prompt tuning, P-tuning, prefix tuning. For complex tasks, LoRA’s low rank can limit expressiveness, so full fine-tuning may be needed.</div>
+  <div class="analogy">The base model is a <b>camera body</b>; adapters are interchangeable <b>lenses</b>. You don’t buy a new camera for each kind of photo.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/customizing-models-lora.html">SageMaker AI – LoRA</a> · <a href="https://docs.aws.amazon.com/nova/latest/userguide/nova-sft-1.html">Amazon Nova – SFT (PEFT/LoRA)</a> · <a href="https://aws.amazon.com/blogs/machine-learning/advanced-fine-tuning-methods-on-amazon-sagemaker-ai/">Advanced fine-tuning methods on SageMaker AI (blog)</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.4 · Deploy</div>
+  <h2>Deploying fine-tuned models</h2>
+  <div class="grid2">
+    <div class="card b"><h3>SageMaker AI: adapter inference components</h3>
+      <ul>
+        <li>Host the FM as a <b>base inference component</b> on an endpoint</li>
+        <li>Each adapter is an <b>adapter inference component</b>: <code>BaseInferenceComponentName</code> + S3 location of the adapter (tar.gz)</li>
+        <li>Adapters use the base’s compute; you invoke an adapter directly by name</li>
+        <li>Add, update or remove an adapter <b>without disrupting</b> the base or other adapters</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>Amazon Bedrock options</h3>
+      <ul>
+        <li>Bedrock-customized model → <b>Provisioned Throughput</b> or <b>custom model deployment for on-demand</b> inference (pay per use)</li>
+        <li><b>Custom Model Import</b>: bring weights trained elsewhere (Hugging Face format: <code>.safetensors</code>, config, tokenizer) for supported architectures (Llama, Mistral, Mixtral, Qwen, Flan, GPTBigCode, GPT-OSS), served on-demand in a few Regions</li>
+        <li>LoRA adapters must be <b>merged</b> into the base weights before import</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Hundreds of tenant-specific LoRA adapters on one base model, cost-efficiently” → <b>SageMaker AI inference components with adapters</b>. “Run my fine-tuned Llama serverless with Bedrock APIs” → <b>Custom Model Import</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-adapt.html">SageMaker AI – Fine-tune models with adapter inference components</a> · <a href="https://aws.amazon.com/blogs/machine-learning/easily-deploy-and-manage-hundreds-of-lora-adapters-with-sagemaker-efficient-multi-adapter-inference/">Multi-adapter inference (blog)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-use.html">Bedrock – Set up inference for a custom model</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-import-model.html">Bedrock Custom Model Import</a> · <a href="https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-custom-model-import-now-generally-available/">Custom Model Import GA (blog)</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.4 · Versioning</div>
+  <h2>Amazon SageMaker Model Registry</h2>
+  <div class="arch">
+    <div class="box"><b>Model Group</b>One per use case/problem</div>
+    <div class="box"><b>Model versions</b>1, 2, 3… (model packages)</div>
+    <div class="box"><b>Approval status</b>PendingApproval · Approved · Rejected</div>
+    <div class="box"><b>Stages</b>Dev → QA → PreProd → Prod</div>
+  </div>
+  <div class="grid2">
+    <div class="card g"><h3>What it gives you</h3>
+      <ul>
+        <li>Catalog of models, versions and metadata (metrics, lineage)</li>
+        <li>Approval workflow that can <b>trigger CI/CD</b></li>
+        <li><b>Collections</b> to group Model Groups</li>
+        <li>Cross-account sharing</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Staging construct</h3>
+      <ul>
+        <li>Define your own lifecycle stages</li>
+        <li><b>IAM condition keys</b> control who can move a model to a stage</li>
+        <li><b>EventBridge</b> events on approval/stage changes</li>
+        <li>Audit trail of every transition</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Confusing <b>model cards</b> (immutable documentation of a model’s intended use, risks, evaluation) with the <b>Model Registry</b> (the versioned catalog used to approve and deploy).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html">Model Registry</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-models.html">Model Groups &amp; versions</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-staging-construct.html">Staging construct</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards-faqs.html">Model cards FAQ</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.4 · Automated pipelines</div>
+  <h2>From “approved” to production, automatically</h2>
+  <div class="flow">
+    <div class="step">Fine-tune / train (pipeline)</div><div class="arrow">→</div>
+    <div class="step">Evaluate &amp; register version</div><div class="arrow">→</div>
+    <div class="step">Set status <b>Approved</b></div><div class="arrow">→</div>
+    <div class="step"><b>EventBridge</b> rule</div><div class="arrow">→</div>
+    <div class="step"><b>CodePipeline</b>: deploy staging → test → manual approval → prod</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Why it matters</h3>Every model change goes through the <b>same gates</b>: evaluation, approval, staged deployment. <b>Rejected</b> models trigger nothing.</div>
+    <div class="card b"><h3>Orchestration options</h3>Step Functions has an optimized Bedrock integration including <code>CreateModelCustomizationJob</code> with <code>.sync</code> (wait for the job to finish), useful for Bedrock-side customization pipelines.</div>
+  </div>
+  <div class="tip">“Deploy automatically whenever a data scientist approves a new model version” → Model Registry approval → <b>EventBridge</b> → CodePipeline (SageMaker MLOps project template pattern).</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/build-custom-sagemaker-project-templates-best-practices/">Custom SageMaker project templates (MLOps blog)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-staging-construct.html">Model Registry staging construct</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.4 · Rollback</div>
+  <h2>Safe rollout and rollback on SageMaker AI endpoints</h2>
+  <div class="grid3">
+    <div class="card b"><h3>Shadow test first</h3>A shadow variant gets <b>copies</b> of live requests; only production responses go back to users. One shadow per endpoint; default 7 days, max 30. Then promote it.</div>
+    <div class="card o"><h3>Deployment guardrails</h3><b>Blue/green</b> with traffic shifting: all-at-once, <b>canary</b> (2 steps) or <b>linear</b> (n steps). Also <b>rolling</b> deployments. A <b>baking period</b> is watched by CloudWatch alarms.</div>
+    <div class="card r"><h3>Auto-rollback</h3>If an alarm trips during the deployment, traffic <b>fully rolls back</b> to the old (blue) fleet. <b>No alarms = no auto-rollback.</b></div>
+  </div>
+  <table>
+    <tr><th>Layer</th><th>How to roll back</th></tr>
+    <tr><td>SageMaker AI endpoint</td><td>Deployment guardrails auto-rollback, or redeploy the previous registry version</td></tr>
+    <tr><td>Adapter</td><td>Update/replace the adapter inference component; the base and other adapters are unaffected</td></tr>
+    <tr><td>Config-driven model choice</td><td>AppConfig rollback (automatic on alarm) to the previous model ID</td></tr>
+    <tr><td>API Gateway canary</td><td>Set canary <code>percentTraffic</code> to 0</td></tr>
+  </table>
+  <div class="trap">Shadow tests aren’t supported with serverless, asynchronous, multi-model or multi-container endpoints, Marketplace containers, or Inf1 instances.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html">Shadow tests</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests-create.html">Create a shadow test</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html">Deployment guardrails</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-configuration.html">Auto-rollback configuration</a> · <a href="https://aws.amazon.com/blogs/mt/best-practices-for-validating-aws-appconfig-feature-flags-and-configuration-data/">AppConfig validation &amp; rollback (blog)</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 1.2.4 · Retire &amp; replace</div>
+  <h2>Retiring and replacing models</h2>
+  <div class="flow">
+    <div class="step">Watch lifecycle (Legacy / EOL dates)</div><div class="arrow">→</div>
+    <div class="step">Shortlist replacement</div><div class="arrow">→</div>
+    <div class="step">Run the same eval suite</div><div class="arrow">→</div>
+    <div class="step">Shadow / canary</div><div class="arrow">→</div>
+    <div class="step">Flip config &amp; retire old</div>
+  </div>
+  <div class="grid2">
+    <div class="card r"><h3>Bedrock FM retirement</h3>
+      <ul>
+        <li>Legacy → EOL; after EOL requests <b>fail</b></li>
+        <li>Migration is <b>not automatic</b>, so plan before EOL</li>
+        <li>Bedrock dates can differ from the provider’s own dates</li>
+        <li>In Legacy you can’t start new fine-tuning jobs or buy new Provisioned Throughput</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>Your own customized models</h3>
+      <ul>
+        <li>Register the new version; mark the old one <b>Rejected</b> / move to an archived stage</li>
+        <li>Shift traffic with guardrails (canary/linear) and keep alarms</li>
+        <li>Need one version for years (regulation)? Host open-weight/custom models on <b>SageMaker AI</b> to control the lifecycle</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Replacing a model is like changing an aircraft engine: certify the new one on the ground (eval), test it on a few flights (canary), and keep the old one ready until the new one is proven.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html">Bedrock model lifecycle</a> · <a href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">Decision guide – Common scenarios</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-staging-construct.html">Model Registry staging</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html">Deployment guardrails</a> · <a href="https://aws.amazon.com/blogs/publicsector/building-self-recovering-systems-against-technology-and-business-risk-with-amazon-bedrock-production-resilience/">Public Sector blog</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Think…</th></tr>
+    <tr><td>Compare models on our own data / brand voice</td><td>Bedrock Evaluations (programmatic, LLM-as-judge, <b>human</b> for subjective)</td></tr>
+    <tr><td>Swap model without code change or redeploy</td><td><b>AppConfig</b> (+ Lambda extension), Converse API</td></tr>
+    <tr><td>Route simple prompts to a cheaper model in same family</td><td><b>Intelligent Prompt Routing</b></td></tr>
+    <tr><td>Track GenAI cost per team/app</td><td><b>Application inference profile</b> + tags</td></tr>
+    <tr><td>Model only in a few Regions / throughput peaks</td><td><b>Cross-Region inference</b> (geo for residency, global otherwise)</td></tr>
+    <tr><td>Stop calling a failing model; recover automatically</td><td><b>Circuit breaker</b>: Step Functions + DynamoDB (TTL)</td></tr>
+    <tr><td>App must still answer when the model is down</td><td><b>Graceful degradation</b>: fallback model, cached/static response</td></tr>
+    <tr><td>Many LoRA adapters on one base model</td><td>SageMaker AI <b>adapter inference components</b></td></tr>
+    <tr><td>Version, approve and audit models</td><td>SageMaker <b>Model Registry</b> (+ staging, EventBridge)</td></tr>
+    <tr><td>Auto-roll back a bad endpoint deployment</td><td><b>Deployment guardrails</b> + CloudWatch alarms</td></tr>
+    <tr><td>Test a new model on live traffic without user impact</td><td>SageMaker AI <b>shadow test</b></td></tr>
+    <tr><td>Guaranteed capacity in one Region</td><td><b>Provisioned Throughput</b> (not via inference profiles)</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Prompt routing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">CRIS</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Circuit breaker</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-adapt.html">Adapter inference components</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html">Deployment guardrails</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html">Shadow tests</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 1.2 questions</h2>
+  <div class="trap">Trusting <b>public leaderboards</b> alone. Performance on one task doesn’t transfer to another; evaluate on your own data.</div>
+  <div class="trap">Treating cross-Region inference as <b>disaster recovery</b>. It distributes capacity and doesn’t guarantee success; you still need retries and fallback.</div>
+  <div class="trap">Using <b>global</b> CRIS when the scenario has <b>data residency</b> rules. Use geographic CRIS, or host in-Region.</div>
+  <div class="trap">Expecting Intelligent Prompt Routing to switch <b>between providers</b> or handle non-English prompts well. It routes within one family and is optimized for English.</div>
+  <div class="trap">Retrying forever without backoff. Use exponential backoff + jitter, a bounded budget, and a circuit breaker.</div>
+  <div class="trap">Expecting SageMaker auto-rollback without <b>CloudWatch alarms</b>. It won’t trigger.</div>
+  <div class="trap">Importing an <b>unmerged LoRA adapter</b> into Bedrock Custom Model Import. Merge it into the base weights first.</div>
+  <div class="trap">Assuming Bedrock migrates you automatically at <b>EOL</b>. It doesn’t; requests just fail.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01.html">GENPERF01</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Bedrock scale &amp; reliability (blog)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Prompt routing</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-configuration.html">Auto-rollback</a> · <a href="https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-custom-model-import-now-generally-available/">Custom Model Import GA</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html">Model lifecycle</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A company runs a Lambda-based chatbot on Amazon Bedrock. Product managers want to switch the model used for some customers, test a new model on 10% of traffic, and roll back automatically if errors rise, without redeploying the function.
+    <ul class="opts">
+      <li>A. Store the model ID in a Lambda environment variable and update it per release</li>
+      <li>B. Store the model ID in an AWS AppConfig feature flag read via the AppConfig Lambda extension, using a gradual deployment strategy with a CloudWatch alarm</li>
+      <li>C. Create a new Lambda version for each model and redeploy</li>
+      <li>D. Use Bedrock Intelligent Prompt Routing across two providers</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. AppConfig changes behavior without code deployment, supports gradual rollout and alarm-based automatic rollback; the extension caches config locally. Env vars and new versions require redeploys. Prompt routing works within one model family, not across providers.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>2.</b> An application uses a Bedrock model that is only offered in a few Regions. It sees ThrottlingException errors during peak hours. There are no data-residency rules. The team wants the most throughput with minimal operational effort.
+    <ul class="opts">
+      <li>A. Build a custom Route 53 failover between Regional application stacks</li>
+      <li>B. Buy Provisioned Throughput and call it through a cross-Region inference profile</li>
+      <li>C. Use a global cross-Region inference profile, with exponential backoff and jitter on retries</li>
+      <li>D. Increase the Lambda timeout</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Global CRIS distributes requests across Regions for higher throughput, and AWS recommends bounded retries with backoff + jitter. Provisioned Throughput isn’t supported with inference profiles; DIY Regional failover is more effort than CRIS.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A Step Functions workflow calls a model through Lambda. When the model is unhealthy, every execution waits through all retries before failing, wasting time and quota. What should the team add?
+    <ul class="opts">
+      <li>A. A circuit breaker: check a DynamoDB status item with an expiry, fail fast (or use a fallback) while it’s open, and let DynamoDB TTL close it</li>
+      <li>B. Increase <code>MaxAttempts</code> to 20</li>
+      <li>C. Switch to a Standard workflow</li>
+      <li>D. Remove the <code>Catch</code> block</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. This is the AWS prescriptive circuit breaker pattern with Step Functions and DynamoDB. More retries make things worse; workflow type and removing error handling don’t stop calls to a failing dependency.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-how-it-works.html">AppConfig Lambda extension</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">CRIS</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Scaling throughput</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Circuit breaker</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> A SaaS provider fine-tuned 200 tenant-specific LoRA adapters on the same open-weight base model. They want to serve all of them cost-efficiently and update one tenant’s adapter without affecting others.
+    <ul class="opts">
+      <li>A. One SageMaker AI real-time endpoint per adapter, each with the merged model</li>
+      <li>B. Import each adapter into Bedrock Custom Model Import without merging</li>
+      <li>C. A SageMaker AI serverless endpoint per tenant</li>
+      <li>D. One SageMaker AI endpoint with a base inference component and an adapter inference component per tenant</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Adapter inference components share the base model’s compute and can be added, updated or removed without disrupting the base or other adapters. 200 endpoints is costly; Custom Model Import needs merged weights.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A team wants every newly approved model version in the registry to be deployed to staging, tested, and then promoted to production after a manual sign-off, with full audit history.
+    <ul class="opts">
+      <li>A. Email the ops team when training finishes</li>
+      <li>B. SageMaker Model Registry approval status change → Amazon EventBridge rule → CodePipeline (staging → tests → manual approval → prod)</li>
+      <li>C. SageMaker model cards with status Approved trigger deployment</li>
+      <li>D. A cron job that deploys the latest model artifact in S3 nightly</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. This is the SageMaker MLOps template pattern: registry approval emits an event that starts the deployment pipeline. Model cards document models; they aren’t the deployment trigger. Cron/S3 skips approval and auditing.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> A new fine-tuned model version must replace the current one on a SageMaker AI endpoint. The team wants to shift traffic in small increments and automatically return all traffic to the old version if latency or errors spike.
+    <ul class="opts">
+      <li>A. Delete the endpoint and create a new one</li>
+      <li>B. Shadow test with automatic promotion on errors</li>
+      <li>C. Deployment guardrails: blue/green with canary or linear traffic shifting, plus CloudWatch alarms for auto-rollback</li>
+      <li>D. Blue/green all-at-once without alarms</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Canary/linear shifting with a baking period watched by CloudWatch alarms gives incremental rollout and full auto-rollback. Without alarms, auto-rollback doesn’t work. Shadow tests don’t serve user responses from the new version.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-adapt.html">Adapter inference components</a> · <a href="https://aws.amazon.com/blogs/machine-learning/build-custom-sagemaker-project-templates-best-practices/">SageMaker project templates (blog)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html">Deployment guardrails</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html">Shadow tests</a></div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid2">
+    <div class="card o"><h3>1.2.1 Choose</h3>
+      <ul>
+        <li>Modality, quality, latency, context, reasoning/tools, price, customization, lifecycle</li>
+        <li>Leaderboards to shortlist, <b>your golden dataset</b> to decide</li>
+        <li>Bedrock Evaluations: programmatic, human, LLM-as-judge, RAG</li>
+        <li>Check Region availability, capacity, Legacy/EOL</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>1.2.2 Switch without code</h3>
+      <ul>
+        <li>Converse API + model ID in <b>AppConfig</b></li>
+        <li>API Gateway + Lambda gateway (stage variables, canary)</li>
+        <li>Intelligent Prompt Routing within a family</li>
+        <li>Application inference profiles for cost tracking</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>1.2.3 Stay up</h3>
+      <ul>
+        <li>Backoff + jitter, bounded retries</li>
+        <li>Circuit breaker: Step Functions + DynamoDB TTL</li>
+        <li>CRIS for capacity (not DR); pre-tested fallback models</li>
+        <li>Graceful degradation: soft dependencies</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>1.2.4 Evolve safely</h3>
+      <ul>
+        <li>LoRA adapters → SageMaker adapter inference components</li>
+        <li>Model Registry: versions, approval, stages</li>
+        <li>Approval → EventBridge → CodePipeline</li>
+        <li>Shadow tests, guardrails + alarms for rollback; plan for EOL</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html">AWS Decision Guide – Choosing a generative AI service</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html">Model lifecycle</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-how-it-works.html">AppConfig Lambda extension</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent Prompt Routing</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">Cross-Region inference</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Circuit breaker pattern</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp01.html">REL05-BP01</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-adapt.html">SageMaker adapter inference components</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html">Model Registry</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html">Deployment guardrails</a></li>
+  </ul>
+  <div class="src">Sources: see “Main sources” above and the per-slide citations.</div>
+</section>
+
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

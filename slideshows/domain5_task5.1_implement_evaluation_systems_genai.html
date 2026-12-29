@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 5 · Task 5.1 — Implement evaluation systems for GenAI</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 5</div>
+  <h1>Task 5.1: Implement evaluation systems for GenAI</h1>
+  <p class="big muted">How to prove — with numbers, people and automation — that your models, RAG pipelines and agents are good, stay good, and get better.</p>
+  <div class="grid3" style="margin-top:22px">
+    <div class="card o"><h3>5.1.1 Assessment frameworks</h3>Relevance, factual accuracy, consistency, fluency — beyond classic ML metrics.</div>
+    <div class="card b"><h3>5.1.2 Find the best config</h3>Bedrock Model Evaluations, A/B &amp; canary, multi-model, cost / latency vs quality.</div>
+    <div class="card g"><h3>5.1.3 User-centered evaluation</h3>Feedback interfaces, rating systems, annotation workflows.</div>
+    <div class="card p"><h3>5.1.4 Quality assurance</h3>Continuous evaluation, regression tests, automated quality gates.</div>
+    <div class="card o"><h3>5.1.5 Multiple perspectives</h3>RAG evaluation, LLM-as-a-judge, human feedback.</div>
+    <div class="card b"><h3>5.1.6 Retrieval quality testing</h3>Relevance scoring, context matching, retrieval latency.</div>
+    <div class="card g"><h3>5.1.7 Agent performance</h3>Task completion, tool usage, agent evaluations, reasoning quality.</div>
+    <div class="card p"><h3>5.1.8 Reporting</h3>Visualizations, automated reports, model comparisons.</div>
+    <div class="card r"><h3>5.1.9 Deployment validation</h3>Synthetic workflows, hallucination &amp; drift checks, consistency.</div>
+  </div>
+  <p class="muted" style="margin-top:18px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Amazon Bedrock Evaluations</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html">AgentCore Evaluations</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp01.html">GenAI Lens – GENOPS01</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Why GenAI evaluation is different</h2>
+  <div class="grid2">
+    <div class="card r"><h3>Classic ML</h3>One right label per input → accuracy, precision, recall, latency, throughput. Done.</div>
+    <div class="card o"><h3>Generative AI</h3>AWS: GenAI workloads <b>add response quality</b> as a performance dimension. Inaccurate answers, or answers that are overly casual, dismissive or toxic, count as <b>under-performing</b> — even if latency is perfect.</div>
+  </div>
+  <ul>
+    <li>Foundation models are <b>non-deterministic</b> — AWS notes a realistic chance of failure, so you evaluate <b>periodically</b>, not once.</li>
+    <li>A model may not excel at all tasks — pick performance metrics that match your use case and your organization’s AI policy.</li>
+    <li>Use <b>golden datasets</b> (ground truth prompts + expected answers), user feedback and sampling.</li>
+  </ul>
+  <h3>The toolbox you’ll see in this deck</h3>
+  <div class="flow">
+    <div class="step">Bedrock Evaluations<br><span class="muted" style="font-weight:400">programmatic · judge · human · RAG</span></div>
+    <div class="step">AgentCore Evaluations<br><span class="muted" style="font-weight:400">agents</span></div>
+    <div class="step">User feedback loop</div>
+    <div class="step">CloudWatch<br><span class="muted" style="font-weight:400">metrics · alarms · Synthetics · dashboards</span></div>
+    <div class="step">Safe rollout<br><span class="muted" style="font-weight:400">A/B · canary · shadow</span></div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01-bp02.html">GenAI Lens – GENPERF01-BP02</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp02.html">GENOPS01-BP02</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp01.html">GENOPS01-BP01</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.1 · Assessment frameworks</div>
+  <h2>Quality dimensions → metrics you can actually run</h2>
+  <p>The exam lists <b>relevance, factual accuracy, consistency, fluency</b>. Here is how they map to documented Amazon Bedrock metrics:</p>
+  <table>
+    <tr><th>Dimension</th><th>Bedrock metric(s)</th><th>What it measures (AWS wording)</th></tr>
+    <tr><td><b>Relevance</b></td><td>Relevance (<code>Builtin.Relevance</code>); RAG: Context relevance</td><td>How relevant the answer is to the prompt / retrieved chunks are relevant to the question</td></tr>
+    <tr><td><b>Factual accuracy</b></td><td>Correctness, Faithfulness; programmatic Accuracy</td><td>Is the response correct (uses ground truth if supplied); does it contain info not found in the prompt/context</td></tr>
+    <tr><td><b>Consistency</b></td><td>Logical coherence; programmatic Robustness</td><td>Logical gaps, inconsistencies, contradictions; how much output changes under small, meaning-preserving prompt changes</td></tr>
+    <tr><td><b>Fluency / style</b></td><td>Professional style and tone, Helpfulness, or a <b>custom metric</b></td><td>Style, formatting and tone for a professional setting; sensible, coherent, follows instructions</td></tr>
+    <tr><td><b>Completeness</b></td><td>Completeness</td><td>Answers every question in the prompt</td></tr>
+    <tr><td><b>Responsible AI</b></td><td>Harmfulness, Stereotyping, Refusal; programmatic Toxicity</td><td>Harmful content, stereotypes, declining to answer</td></tr>
+  </table>
+  <div class="analogy">Grading an essay: you don’t just check spelling (classic metric). You ask “is it on topic, true, logically consistent, well written, complete and polite?” — each is a separate score.</div>
+  <div class="tip">Bedrock has no built-in metric literally named “fluency”. If a question needs a brand- or domain-specific quality rule, the answer is a <b>custom metric</b> in an LLM-as-a-judge job (or human evaluation).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">Bedrock – Use metrics to understand model performance</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">RAG evaluation metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-report-programmatic.html">Programmatic evaluation metrics</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.1 · Assessment frameworks</div>
+  <h2>Programmatic (automatic) model evaluation</h2>
+  <p>Fast, algorithmic scores — no judge model, no humans. Pick <b>one task type</b> per job, then built-in datasets or your own prompt dataset (JSON Lines in S3).</p>
+  <table>
+    <tr><th>Task type</th><th>Accuracy computed as</th><th>Built-in datasets (examples)</th></tr>
+    <tr><td>General text generation</td><td>Real world knowledge (RWK) score</td><td>TREX (accuracy); BOLD, WikiText2 (robustness); RealToxicityPrompts (toxicity)</td></tr>
+    <tr><td>Text summarization</td><td>BERTScore</td><td>Gigaword</td></tr>
+    <tr><td>Question and answer</td><td>NLP-F1</td><td>BoolQ, NaturalQuestions, TriviaQA</td></tr>
+    <tr><td>Text classification</td><td>Classification accuracy</td><td>Women’s Ecommerce Clothing Reviews</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card b"><h3>Robustness = consistency test</h3>Bedrock perturbs each prompt ~5 times: lower-casing, keyboard typos, numbers → words, random upper-casing, extra/missing whitespace. A <b>lower</b> robustness score means the model is <b>more robust</b>.</div>
+    <div class="card r"><h3>Toxicity</h3>Calculated with the <b>detoxify</b> algorithm. Lower = less toxic content.</div>
+  </div>
+  <div class="trap">“Lower is better” for robustness and toxicity — don’t pick the model with the higher robustness number.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-tasks.html">Model evaluation task types</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-report-programmatic.html">Review metrics for an automated model evaluation job</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.2 · Model evaluation systems</div>
+  <h2>Amazon Bedrock Evaluations — the four job types</h2>
+  <table>
+    <tr><th>Job type</th><th>How it scores</th><th>Best for</th></tr>
+    <tr><td><b>Programmatic</b></td><td>Algorithms (RWK, BERTScore, F1, detoxify)</td><td>Quick, cheap baseline on standard tasks</td></tr>
+    <tr><td><b>Model as a judge</b></td><td>An <b>evaluator</b> LLM scores the <b>generator</b>’s answers and explains each score</td><td>Human-like quality at scale (correctness, helpfulness…)</td></tr>
+    <tr><td><b>Human workers</b></td><td>Your work team (employees or SMEs) rates responses</td><td>Subjective or expert judgments</td></tr>
+    <tr><td><b>RAG evaluation</b></td><td>LLM-based metrics on retrieval and generated answers</td><td>Comparing knowledge bases / RAG systems</td></tr>
+  </table>
+  <h3>What you can evaluate</h3>
+  <ul>
+    <li>Foundation models, Bedrock Marketplace models, customized and imported models, <b>prompt routers</b>, and Provisioned Throughput models.</li>
+    <li><b>Bring your own inference responses</b> (BYOI): evaluate models or RAG systems <b>outside</b> Bedrock — Bedrock skips the invoke step and scores your data.</li>
+    <li>Full report goes to the <b>S3 bucket</b> you specify; the console shows a metrics summary with histograms.</li>
+  </ul>
+  <div class="tip">“Compare several FMs on our own prompts and choose the best” → run the same evaluation dataset against each candidate and use the <b>compare</b> feature across evaluation jobs.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Evaluate the performance of Amazon Bedrock resources</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html">LLM as a judge</a> · <a href="https://aws.amazon.com/bedrock/evaluations/">Bedrock Evaluations – compare jobs</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.2 · Cost-performance analysis</div>
+  <h2>Token efficiency, latency and quality — measure all three</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock runtime metrics (<code>AWS/Bedrock</code>)</h3>
+      <ul>
+        <li><code>InvocationLatency</code> — request sent → <b>last</b> token received</li>
+        <li><code>TimeToFirstToken</code> — request → <b>first</b> token (streaming APIs)</li>
+        <li><code>InputTokenCount</code> / <code>OutputTokenCount</code></li>
+        <li><code>Invocations</code>, <code>InvocationThrottles</code>, client/server errors</li>
+      </ul>
+      Filter by the <code>ModelId</code> dimension to compare models.</div>
+    <div class="card b"><h3>Derived numbers you build</h3>
+      <ul>
+        <li><b>OTPS</b> (output tokens/sec) via CloudWatch metric math: <code>OutputTokenCount / (InvocationLatency − TimeToFirstToken) × 1000</code> — separates “model got slower” from “answers got longer”.</li>
+        <li><b>Token efficiency</b>: tokens (→ cost) per successful answer.</li>
+        <li><b>Latency-to-quality</b>: evaluation score vs p50/p90 latency per model.</li>
+        <li><b>Business outcomes</b>: e.g. resolution rate, thumbs-up rate (from user feedback).</li>
+      </ul></div>
+  </div>
+  <div class="card g" style="margin-top:14px"><h3>Intelligent prompt routing</h3>One serverless endpoint routes each request between models <b>in the same family</b>, predicting response quality per request to optimize <b>quality and cost</b>. Prompt routers can themselves be evaluated with Bedrock Evaluations.</div>
+  <div class="analogy">Choosing a model is like choosing a delivery service: fastest, cheapest and most reliable are rarely the same company. Put quality score, cost per request and latency in one table — then decide.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-otps.html">Diagnose latency with OTPS</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations – supported model types</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.2 · A/B and canary testing</div>
+  <h2>Testing on live traffic — safely</h2>
+  <table>
+    <tr><th>Technique</th><th>How it works on AWS</th><th>Use when</th></tr>
+    <tr><td><b>A/B test (SageMaker AI)</b></td><td>Multiple <b>production variants</b> behind one endpoint; split traffic by weights, or force a variant per request with <code>TargetVariant</code></td><td>Compare a new vs old self-hosted model on real users</td></tr>
+    <tr><td><b>Shadow test (SageMaker AI)</b></td><td>Production variant answers 100% of requests; a copy of a sample goes to the <b>shadow variant</b>, whose responses are <b>not returned</b>. Default 7 days, max 30</td><td>Validate with real traffic and <b>zero user impact</b></td></tr>
+    <tr><td><b>Canary (SageMaker deployment guardrails)</b></td><td>Blue/green update: small canary (≤ 50% of new fleet) gets traffic during a <b>baking period</b>; CloudWatch alarms trip → <b>automatic rollback</b></td><td>Roll out a model update with limited blast radius</td></tr>
+    <tr><td><b>A/B test (AgentCore)</b></td><td>AgentCore Gateway splits sessions (sticky by session ID) between control and treatment; online evaluation scores each session; reports p-value (&lt; 0.05 = significant)</td><td>Compare two agent configs, prompts or FMs with statistical rigor</td></tr>
+  </table>
+  <div class="trap">SageMaker canary <b>auto-rollback only works if you configured CloudWatch alarms</b> on the endpoint. No alarms → no rollback.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-ab-testing.html">Testing models with production variants</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests-create.html">Create a shadow test</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html">Use canary traffic shifting</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-configuration.html">Auto-rollback configuration</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ab-testing.html">AgentCore A/B testing</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.3 · User-centered evaluation</div>
+  <h2>Close the loop with user feedback</h2>
+  <p>GenAI Lens <b>GENOPS01-BP02</b>: user feedback surfaces degradation <b>as it happens, without requiring ground truth data</b>. It can be as simple as 👍 / 👎 stored in a database.</p>
+  <div class="flow">
+    <div class="step">👍/👎 + comment<br><span class="muted" style="font-weight:400">web form / API</span></div><div class="arrow">→</div>
+    <div class="step">Amazon S3<br><span class="muted" style="font-weight:400">feedback bucket</span></div><div class="arrow">→</div>
+    <div class="step">EventBridge rule</div><div class="arrow">→</div>
+    <div class="step">AWS Lambda<br><span class="muted" style="font-weight:400">process feedback</span></div><div class="arrow">→</div>
+    <div class="step">Step Functions review<br><span class="muted" style="font-weight:400">+ Bedrock LLM to analyze</span></div><div class="arrow">→</div>
+    <div class="step">Quick dashboards</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Amazon Q Business</h3><code>PutFeedback</code> API for end-user feedback on chat responses; analytics dashboard with usage trends, user conversations, query trends and user feedback; optional feedback storage in DynamoDB; conversation logging to S3, CloudWatch Logs or Data Firehose.</div>
+    <div class="card b"><h3>Act on it</h3>Schedule periodic reviews, track KPIs before and after a change, and <b>validate improvements with A/B testing</b>.</div>
+  </div>
+  <div class="analogy">The restaurant comment card: the chef’s own taste test (golden dataset) is essential, but only diners tell you the soup got cold last Tuesday.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp02.html">GenAI Lens – GENOPS01-BP02 Collect and monitor user feedback</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.3 · Rating systems &amp; annotation</div>
+  <h2>Human evaluation in Amazon Bedrock</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Job setup</h3>
+      <ul>
+        <li><b>Bring your own work team</b> — employees or industry SMEs</li>
+        <li>Up to <b>two inference sources</b> per job (Bedrock model and/or your own responses)</li>
+        <li>Max <b>50 workers</b> per work team; managed as a private workforce in SageMaker Ground Truth / Amazon Cognito</li>
+        <li>Custom prompt dataset in S3 (max <b>1,000 prompts</b>); choose workers per prompt; write clear instructions per metric</li>
+      </ul></div>
+    <div class="card b"><h3>Rating methods (<code>ratingMethod</code>)</h3>
+      <ul>
+        <li><b>ThumbsUpDown</b> — acceptable / unacceptable (individual)</li>
+        <li><b>IndividualLikertScale</b> — 5-point scale per response</li>
+        <li><b>ComparisonLikertScale</b> — preference strength between two responses</li>
+        <li><b>ComparisonChoice</b> — pick the preferred response</li>
+        <li><b>ComparisonRank</b> — ordinal rank starting at 1</li>
+      </ul></div>
+  </div>
+  <div class="card g" style="margin-top:14px"><h3>Annotation workflows beyond Bedrock</h3><b>Amazon SageMaker Ground Truth</b> offers human-in-the-loop capabilities across the ML lifecycle, including an RLHF data annotator where people <b>rank, classify, or both</b> on model responses — producing comparison and ranking data. Available self-service or AWS-managed.</div>
+  <div class="tip">Subjective criteria (brand voice, empathy, style) or expert domain judgment → <b>human evaluation</b>. Comparing exactly two models’ answers side by side → comparative rating methods.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-jobs-management-create-human.html">Create a human-based evaluation job</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/human-worker-evaluations.html">Manage a work team</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-foundation-model-evaluate-overview.html">Human rating mechanisms</a> · <a href="https://aws.amazon.com/what-is/reinforcement-learning-from-human-feedback/">What is RLHF? (Ground Truth)</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.4 · Quality assurance</div>
+  <h2>Continuous evaluation &amp; regression testing</h2>
+  <p>GenAI Lens <b>GENOPS01-BP01 – Periodically evaluate functional performance</b>:</p>
+  <div class="flow">
+    <div class="step">1. Ground truth dataset<br><span class="muted" style="font-weight:400">diverse personas &amp; use cases</span></div><div class="arrow">→</div>
+    <div class="step">2. Stratified sampling</div><div class="arrow">→</div>
+    <div class="step">3. Periodic evaluation<br><span class="muted" style="font-weight:400">Bedrock eval + invocation logging</span></div><div class="arrow">→</div>
+    <div class="step">4. Custom metrics<br><span class="muted" style="font-weight:400">e.g. fmeval</span></div><div class="arrow">→</div>
+    <div class="step">5. Monitor drift</div><div class="arrow">→</div>
+    <div class="step">6. Refresh dataset</div><div class="arrow">↺</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Regression testing</h3>AWS example: a <b>system-prompt</b> update (e.g. to fix a hallucination) must be tested against internal golden datasets so it doesn’t harm related prompt workflows. Also re-run evaluations when <b>new candidate models</b> arrive or models are <b>fine-tuned/customized</b>. Compare prompt versions in Bedrock Prompt Management.</div>
+    <div class="card b"><h3>Automate it</h3>Integrate evaluations into <b>CI/CD pipelines</b> and set <b>alerts</b> for significant performance changes. Use CloudWatch alarms on latency/throughput thresholds.</div>
+  </div>
+  <div class="trap">Evaluating once at launch is not QA. AWS calls for <b>periodic</b> evaluation and for updating the ground truth set as real usage changes.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp01.html">GENOPS01-BP01</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01-bp02.html">GENPERF01-BP02</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.4 · Automated quality gates</div>
+  <h2>A quality gate in the deployment pipeline</h2>
+  <div class="arch">
+    <div class="box"><b>Change</b>New prompt version, model ID, tool, guardrail</div>
+    <div class="box"><b>Offline eval</b>Bedrock evaluation job / AgentCore on-demand or batch eval on golden set</div>
+    <div class="box"><b>Gate</b>Scores ≥ thresholds &amp; ≥ current production baseline?</div>
+    <div class="box"><b>Gradual rollout</b>Canary / A/B on live traffic + online evaluation</div>
+    <div class="box"><b>Guard</b>CloudWatch alarms → auto-rollback; anomaly detection</div>
+  </div>
+  <ul style="margin-top:16px">
+    <li><b>AgentCore on-demand evaluation</b> suits build-time testing; AWS shows it as a <b>CI/CD deployment gate</b> — run evaluators on smoke-test sessions and block promotion if one fails (up to 10 evaluators per call).</li>
+    <li><b>AgentCore batch evaluation</b> is designed for baselines, pre/post comparisons after prompt or model updates, and <b>regression testing</b> across curated session sets.</li>
+    <li>Agentic AI Lens: compare agent behavior against <b>golden-path examples</b>, validate prompt/config changes <b>offline</b>, then deploy through <b>gradual rollout</b> — not runtime self-modification.</li>
+  </ul>
+  <div class="analogy">A quality gate is the automated “you shall not pass”: the pipeline refuses to promote a build whose scores drop below the bar — no human needs to remember to check.</div>
+  <p class="muted">The exact gate thresholds and pipeline tool (CodePipeline, GitHub Actions…) are your design choice; the pattern above combines documented building blocks.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html">AgentCore evaluation types</a> · <a href="https://aws.amazon.com/blogs/machine-learning/build-custom-code-based-evaluators-in-amazon-bedrock-agentcore/">AgentCore code-based evaluators – CI/CD gate (blog)</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentrel05-bp02.html">Agentic AI Lens – AGENTREL05-BP02</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp01.html">GENOPS01-BP01 – CI/CD integration</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html">SageMaker canary + rollback</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html">CloudWatch anomaly detection</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.5 · LLM-as-a-judge</div>
+  <h2>Model-as-a-judge evaluation</h2>
+  <div class="grid2">
+    <div class="card o"><h3>How it works</h3>
+      <ul>
+        <li>Two models: <b>generator</b> (being tested) and <b>evaluator</b> (the judge).</li>
+        <li>The judge returns a <b>score and an explanation</b> per prompt/response pair.</li>
+        <li><code>referenceResponse</code> (ground truth) is optional; if present it is used for correctness and completeness.</li>
+        <li>BYOI: score responses from non-Bedrock models.</li>
+        <li>Built-in <b>or custom metrics</b> (your own judge prompt and rubric).</li>
+      </ul></div>
+    <div class="card b"><h3>Built-in metrics</h3>
+      <b>Quality:</b> Correctness, Completeness, Faithfulness, Helpfulness, Logical coherence, Relevance, Following instructions, Professional style and tone.<br><br>
+      <b>Responsible AI:</b> Harmfulness, Stereotyping, Refusal.</div>
+  </div>
+  <div class="tip">AWS best practice: choose an evaluator model from a <b>different model family</b> than the generator. Scores are normalized 0–1 and may vary slightly between runs because models are non-deterministic.</div>
+  <div class="trap">The list of supported judge models differs for <b>built-in</b> vs <b>custom</b> metrics — check the docs for your Region.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html">Evaluate model performance using another LLM as a judge</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">Built-in judge metrics</a> · <a href="https://aws.amazon.com/blogs/publicsector/going-beyond-vibes-evaluating-your-amazon-bedrock-workloads-for-production/">Going beyond vibes (AWS blog)</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.5 · RAG evaluation</div>
+  <h2>RAG evaluation: retrieval vs generation</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Retrieve only</h3>Report based on the <b>retrieved data</b>.
+      <ul>
+        <li><b>Context relevance</b> — retrieved chunks are relevant to the question</li>
+        <li><b>Context coverage</b> — chunks cover all info in the ground truth (<b>requires ground truth</b>)</li>
+      </ul></div>
+    <div class="card b"><h3>Retrieve and generate</h3>Report based on retrieval <b>plus</b> the generated answer.
+      <ul>
+        <li>Correctness, Completeness, Helpfulness, Logical coherence</li>
+        <li><b>Faithfulness</b> — avoids hallucination w.r.t. retrieved chunks</li>
+        <li><b>Citation precision</b> &amp; <b>citation coverage</b> (use together)</li>
+        <li>Harmfulness, Stereotyping, Refusal</li>
+      </ul></div>
+  </div>
+  <ul>
+    <li>Works for <b>Bedrock Knowledge Bases</b> or <b>external RAG sources</b> (bring your own inference responses).</li>
+    <li>Scores are averages across all queries, between 0 and 1, with histograms per metric. Compare jobs to pick the best knowledge base configuration.</li>
+  </ul>
+  <div class="trap">For Harmfulness, Stereotyping and Refusal, a <b>higher</b> score means <b>more</b> of that (bad) behavior.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html">Evaluate RAG sources</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">Review metrics for RAG evaluations</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.5 · Multiple perspectives</div>
+  <h2>Combine perspectives — each catches different problems</h2>
+  <table>
+    <tr><th>Perspective</th><th>AWS mechanism</th><th>Strength</th><th>Weakness</th></tr>
+    <tr><td>Algorithmic</td><td>Programmatic evaluation (RWK, BERTScore, F1, detoxify)</td><td>Cheap, repeatable</td><td>Misses nuance</td></tr>
+    <tr><td>AI judge</td><td>LLM-as-a-judge, RAG evaluation, AgentCore built-in evaluators</td><td>Human-like, scales to thousands, explains scores</td><td>Judge can be biased; needs calibration</td></tr>
+    <tr><td>Expert humans</td><td>Bedrock human evaluation, SageMaker Ground Truth</td><td>Subjective &amp; domain-expert judgment</td><td>Slow, costly</td></tr>
+    <tr><td>Real users</td><td>Feedback (👍/👎, ratings), Q Business <code>PutFeedback</code></td><td>Shows real-world satisfaction; no ground truth needed</td><td>Sparse, noisy</td></tr>
+    <tr><td>Runtime safety</td><td>Guardrails contextual grounding, Automated Reasoning checks</td><td>Blocks bad answers in production</td><td>Not a full quality score</td></tr>
+  </table>
+  <div class="analogy">A film gets a box-office number (metrics), critic reviews (LLM judge), a jury of experts (human eval) and audience ratings (user feedback). You need all four to know if it’s actually good.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp02.html">GENOPS01-BP02</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding check</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html">Automated Reasoning checks</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.6 · Retrieval quality testing</div>
+  <h2>Testing the “R” in RAG</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Relevance scoring</h3>
+      <ul>
+        <li>The Knowledge Bases <code>Retrieve</code> API returns a <code>score</code> per result: “the level of relevance of the result to the query”.</li>
+        <li>A <b>reranker model</b> computes relevance of chunks to a query and reorders them (<code>relevanceScore</code>). Use via the <code>Rerank</code> API or in <code>Retrieve</code> / <code>RetrieveAndGenerate</code>. Text only.</li>
+      </ul></div>
+    <div class="card b"><h3>Context matching verification</h3>
+      <ul>
+        <li>RAG eval <b>Context relevance</b> and <b>Context coverage</b> (vs ground truth).</li>
+        <li>Runtime: Guardrails contextual grounding <b>relevance</b> check — is the response relevant to the user query?</li>
+      </ul></div>
+    <div class="card g"><h3>Retrieval latency</h3>
+      <ul>
+        <li>CloudWatch generative AI observability: <b>end-to-end prompt tracing</b> to find issues in knowledge bases, tools and models.</li>
+        <li>Reranking lets you retrieve <b>fewer but more relevant</b> results → can lower cost and latency of the generation step.</li>
+      </ul></div>
+    <div class="card p"><h3>Optimize loop</h3>Change one knowledge base setting (e.g. chunking, number of results, reranker) → rerun the same retrieve-only evaluation → <b>compare</b> jobs.</div>
+  </div>
+  <div class="tip">If answers are wrong, first check retrieval: low context relevance/coverage = retrieval problem; good retrieval but low faithfulness = generation problem.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_KnowledgeBaseRetrievalResult.html">KnowledgeBaseRetrievalResult (score)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Reranker models</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">RAG retrieval metrics</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch GenAI observability</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.7 · Agent performance</div>
+  <h2>Amazon Bedrock AgentCore Evaluations</h2>
+  <p>Computes an agent’s <b>end-to-end task completion</b> (goal attainment), the <b>accuracy of tools</b> it invoked, and any custom metric. Works for agents on AgentCore Runtime <b>and agents hosted outside AgentCore</b>.</p>
+  <table>
+    <tr><th>Level</th><th>Example built-in evaluators</th><th>Answers the question…</th></tr>
+    <tr><td><b>Session</b></td><td><code>GoalSuccessRate</code></td><td>Did the whole conversation achieve the user’s goal? (task completion)</td></tr>
+    <tr><td><b>Trace</b> (one request/response)</td><td>Helpfulness, Correctness, Faithfulness, Coherence, ResponseRelevance, ContextRelevance, Conciseness, InstructionFollowing, Harmfulness, Stereotyping, Refusal</td><td>Was each answer good and safe?</td></tr>
+    <tr><td><b>Tool call</b> (span)</td><td><code>ToolSelectionAccuracy</code>, <code>ToolParameterAccuracy</code>; trajectory checks <code>TrajectoryExactOrderMatch</code> / <code>InOrderMatch</code> / <code>AnyOrderMatch</code> (need expected trajectory)</td><td>Right tool? Right arguments? Right sequence of steps? (tool usage &amp; multi-step quality)</td></tr>
+  </table>
+  <div class="grid3" style="margin-top:12px">
+    <div class="card o"><h3>Built-in</h3>LLM judges with fixed prompts &amp; models — <b>cannot be modified</b>. ID format <code>Builtin.Name</code>.</div>
+    <div class="card b"><h3>Custom LLM-as-a-judge</h3>Your evaluator model, instructions and scoring schema.</div>
+    <div class="card g"><h3>Code-based</h3>Your <b>AWS Lambda</b> function for deterministic checks (regex, schemas, business rules).</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html">AgentCore Evaluations – How it works</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html">Evaluators</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html">Built-in evaluators</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html">On-demand evaluation levels</a> · <a href="https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_bedrockagentcore-readme.html">AgentCore CDK reference – built-in evaluator list</a> · <a href="https://aws.amazon.com/blogs/machine-learning/automated-agent-evaluation-with-amazon-bedrock-agentcore-and-github-actions/">AgentCore + GitHub Actions (blog)</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.7 · Agent performance</div>
+  <h2>When to evaluate agents — and how to inspect reasoning</h2>
+  <table>
+    <tr><th>Type</th><th>What it does</th><th>Typical use</th></tr>
+    <tr><td><b>Online</b></td><td>Continuously samples <b>live</b> sessions (percentage or conditional filters) and scores them</td><td>Production quality monitoring, trend dashboards</td></tr>
+    <tr><td><b>On-demand</b></td><td>Evaluates specific spans/traces you pass by ID</td><td>Build-time testing, investigating a complaint, validating a fix</td></tr>
+    <tr><td><b>Batch</b></td><td>Async job over many sessions from CloudWatch Logs; supports ground truth (expected responses, assertions, expected tool trajectories)</td><td>Baselines, pre/post comparison, regression testing</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card o"><h3>Reasoning quality in multi-step workflows</h3>Amazon Bedrock Agents: set <code>enableTrace</code> on <code>InvokeAgent</code>. Trace parts: <b>PreProcessing</b> (categorize input), <b>Orchestration</b> (which actions/knowledge bases, in what order), <b>PostProcessing</b> (shape response), <b>Failure</b>, <b>Guardrail</b>.</div>
+    <div class="card b"><h3>Observability</h3>AgentCore Observability emits OpenTelemetry-compatible traces to CloudWatch; inspect each step, tool call and intermediate output in the GenAI observability views.</div>
+  </div>
+  <div class="tip">“Agent sometimes calls the wrong API with wrong parameters” → tool-call level evaluators (ToolSelectionAccuracy / ToolParameterAccuracy) + traces to see the reasoning step that went wrong.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html">AgentCore evaluation types</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Trace.html">Bedrock Agents Trace API</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops03-bp02.html">GENOPS03-BP02 Enable tracing for agents and RAG</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch GenAI observability</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.8 · Reporting</div>
+  <h2>Communicating results to stakeholders</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock evaluation reports</h3>Report card with per-metric scores and <b>histograms</b>; judge explanations; full results in <b>S3</b>. <b>Compare</b> multiple evaluation jobs to see the effect of prompt, model or knowledge base changes.</div>
+    <div class="card b"><h3>CloudWatch dashboards</h3>Single view of metrics and alarms, even across Regions; cross-account dashboards via cross-account observability. Pre-built <b>GenAI observability</b> views: <i>Model Invocations</i> (usage, tokens, invocation log table) and <i>Bedrock AgentCore agents</i>.</div>
+    <div class="card g"><h3>Amazon Quick (Quick Sight) dashboards</h3>Share read-only dashboards, <b>schedule email reports</b>, subscribe to <b>threshold alerts</b>, export to PDF. The GenAI Lens suggests Quick for feedback visualizations.</div>
+    <div class="card p"><h3>Agent quality metrics</h3>AgentCore online evaluation writes results to a CloudWatch log group and emits evaluator scores as CloudWatch metrics (<code>Bedrock-AgentCore/Evaluations</code> namespace) → dashboards and alarms.</div>
+  </div>
+  <div class="tip">Audience matters: engineers → CloudWatch dashboards &amp; alarms; executives/business → Quick dashboards and scheduled email reports; model selection committee → Bedrock evaluation compare view.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-report-programmatic.html">Evaluation report card</a> · <a href="https://aws.amazon.com/bedrock/evaluations/">Compare evaluation jobs</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Dashboards.html">CloudWatch dashboards</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">GenAI observability</a> · <a href="https://docs.aws.amazon.com/quick/latest/userguide/working-with-dashboards.html">Quick dashboards &amp; reports</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/results-and-output.html">AgentCore evaluation results &amp; output</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.9 · Deployment validation</div>
+  <h2>Synthetic user workflows &amp; hallucination checks</h2>
+  <div class="grid2">
+    <div class="card o"><h3>CloudWatch Synthetics canaries</h3>Scripts (Node.js, Python, Java) that run on a <b>schedule</b> and follow the <b>same routes and actions as a customer</b> — so you can verify the experience <b>even with no customer traffic</b>. Check availability and latency, can store screenshots; headless browser via Playwright/Puppeteer/Selenium.</div>
+    <div class="card b"><h3>Guardrails contextual grounding</h3>Needs a reference source + user query. <b>Grounding</b>: is the response factually supported by the source (new info = ungrounded)? <b>Relevance</b>: does it answer the query? Scores below your threshold are <b>blocked</b>.</div>
+    <div class="card g"><h3>Automated Reasoning checks</h3>Formal logic validates content against a <b>policy you define</b>; detects factually incorrect statements and unstated assumptions, with verifiable explanations. Needs upfront domain-expert policy work.</div>
+    <div class="card p"><h3>Measure hallucination rate</h3>Faithfulness (judge / RAG eval) on a golden set before and after an update; track grounding blocks in production.</div>
+  </div>
+  <div class="analogy">A Synthetics canary is a mystery shopper who visits your store every few minutes — you learn the door is locked before real customers do.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Synthetics_Canaries.html">CloudWatch Synthetics canaries</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding check</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html">Automated Reasoning checks</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">Faithfulness metric</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 5.1.9 · Deployment validation</div>
+  <h2>Semantic drift &amp; response consistency</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Drift</h3>
+      <ul>
+        <li>GENOPS01-BP01: monitor for <b>performance drift</b> — including data drift where real usage diverges from the original ground truth — and refresh the dataset.</li>
+        <li>Responsible AI Lens: set baselines, compare live metrics against them with statistical tests and thresholds.</li>
+        <li><b>CloudWatch anomaly detection</b> learns expected values (trends, hourly/daily/weekly patterns) and alarms when a metric leaves the band.</li>
+      </ul></div>
+    <div class="card b"><h3>Consistency checks</h3>
+      <ul>
+        <li>Re-run the <b>same golden dataset</b> against old and new model versions and compare scores.</li>
+        <li>Programmatic <b>robustness</b>: how much output changes under small prompt perturbations.</li>
+        <li><b>Model invocation logging</b> (off by default) captures full requests/responses to CloudWatch Logs and/or S3 for later evaluation.</li>
+        <li><b>Shadow tests</b> compare a new variant on real traffic without users seeing its output.</li>
+      </ul></div>
+  </div>
+  <div class="trap">Model invocation logging is <b>disabled by default</b>. If a question asks why there’s no record of prompts/responses to evaluate, enabling it is the fix.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp01.html">GENOPS01-BP01</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/raimon01-bp02.html">Responsible AI Lens – RAIMON01-BP02</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html">CloudWatch anomaly detection</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-report-programmatic.html">Robustness metric</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests-create.html">Shadow tests</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → likely answer</h2>
+  <table>
+    <tr><th>Requirement in the question</th><th>Likely answer</th></tr>
+    <tr><td>Score thousands of responses for correctness/helpfulness with explanations, no humans</td><td>Bedrock model evaluation with <b>LLM-as-a-judge</b></td></tr>
+    <tr><td>Quick baseline: accuracy, robustness, toxicity on standard tasks</td><td><b>Programmatic</b> model evaluation</td></tr>
+    <tr><td>Brand voice, empathy, expert judgment</td><td><b>Human-based</b> evaluation (work team) / custom judge metric</td></tr>
+    <tr><td>Is our knowledge base retrieving the right chunks?</td><td>RAG eval <b>retrieve only</b> (context relevance / coverage)</td></tr>
+    <tr><td>Are RAG answers hallucinated?</td><td>RAG eval <b>retrieve and generate</b> → faithfulness; runtime: contextual grounding</td></tr>
+    <tr><td>Evaluate a model or RAG system hosted outside Bedrock</td><td>Bedrock Evaluations with <b>bring your own inference responses</b></td></tr>
+    <tr><td>Agent: did it complete the task? right tool?</td><td>AgentCore Evaluations: GoalSuccessRate, ToolSelection/ParameterAccuracy</td></tr>
+    <tr><td>Continuously score a % of live agent sessions</td><td>AgentCore <b>online</b> evaluation</td></tr>
+    <tr><td>Roll out new SageMaker-hosted model with auto-rollback</td><td>Deployment guardrails <b>canary</b> + CloudWatch alarms</td></tr>
+    <tr><td>Test new model on real traffic with zero user impact</td><td>SageMaker <b>shadow test</b></td></tr>
+    <tr><td>Verify user journey works 24/7, even with no traffic</td><td><b>CloudWatch Synthetics</b> canary</td></tr>
+    <tr><td>Compare latency/tokens across models</td><td>CloudWatch <code>AWS/Bedrock</code> metrics by <code>ModelId</code></td></tr>
+    <tr><td>Share scheduled quality reports with executives</td><td><b>Amazon Quick</b> dashboards / email reports</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html">AgentCore evaluation types</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html">SageMaker canary</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Synthetics_Canaries.html">Synthetics</a> · <a href="https://docs.aws.amazon.com/quick/latest/userguide/working-with-dashboards.html">Quick</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 5.1 questions</h2>
+  <div class="trap">Using only latency/throughput metrics to judge a GenAI app — response <b>quality</b> must be evaluated too.</div>
+  <div class="trap">Reading robustness/toxicity (programmatic) or harmfulness/stereotyping/refusal (judge) as “higher is better” — they are the opposite.</div>
+  <div class="trap">Expecting context coverage without ground truth — it <b>requires</b> ground truth.</div>
+  <div class="trap">Using the same model as generator and judge — AWS recommends a judge from a <b>different family</b>.</div>
+  <div class="trap">Canary deployment without CloudWatch alarms — <b>no auto-rollback</b>.</div>
+  <div class="trap">Confusing shadow tests (users never see the new model’s answer) with A/B tests (users do).</div>
+  <div class="trap">Trying to tweak AgentCore <b>built-in</b> evaluators — they can’t be modified; create a <b>custom</b> (LLM or Lambda code-based) evaluator instead.</div>
+  <div class="trap">Assuming prompts and responses are logged automatically — model invocation logging is <b>off by default</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-report-programmatic.html">Programmatic metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">RAG metrics</a> · <a href="https://aws.amazon.com/blogs/publicsector/going-beyond-vibes-evaluating-your-amazon-bedrock-workloads-for-production/">Going beyond vibes</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-configuration.html">Auto-rollback</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html">AgentCore evaluators</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="2">
+    <b>1.</b> A team must compare two Bedrock FMs on helpfulness, correctness and completeness across 2,000 custom prompts. They want a score <i>and an explanation</i> for each response, without recruiting human reviewers.
+    <ul class="opts">
+      <li>A. Human-based evaluation job with a private work team</li>
+      <li>B. Programmatic evaluation using the TREX built-in dataset</li>
+      <li>C. Bedrock model evaluation using an LLM as a judge with built-in metrics</li>
+      <li>D. Compare <code>InvocationLatency</code> in CloudWatch</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Judge-based jobs use an evaluator LLM that scores and explains each response, with built-in Helpfulness, Correctness and Completeness. Human eval needs people; programmatic offers accuracy/robustness/toxicity only; latency isn’t quality.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>2.</b> A RAG assistant on Bedrock Knowledge Bases gives wrong answers. The team needs to know whether the problem is retrieval or generation.
+    <ul class="opts">
+      <li>A. Run a retrieve-only RAG evaluation (context relevance/coverage), then a retrieve-and-generate evaluation (faithfulness, correctness)</li>
+      <li>B. Fine-tune the generator model immediately</li>
+      <li>C. Run a programmatic toxicity evaluation</li>
+      <li>D. Increase the model’s maximum output tokens</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Retrieve-only metrics isolate retrieval quality; retrieve-and-generate metrics like faithfulness reveal generation problems such as hallucination.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>3.</b> A new fine-tuned model version must be rolled out to a SageMaker AI endpoint. Only a small share of traffic should hit it first, and the deployment must automatically revert if error rate or latency increases.
+    <ul class="opts">
+      <li>A. All-at-once update and manual monitoring</li>
+      <li>B. Blue/green deployment guardrails with canary traffic shifting and CloudWatch alarms for auto-rollback</li>
+      <li>C. CloudWatch Synthetics canary only</li>
+      <li>D. Bedrock human-based evaluation</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Canary traffic shifting sends a portion of traffic to the new fleet during a baking period; if CloudWatch alarms trip, traffic rolls back. Without alarms, auto-rollback doesn’t work.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html">LLM as a judge</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">RAG metrics</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html">Canary traffic shifting</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> A production agent sometimes calls the wrong tool or passes wrong arguments. The team wants continuous scoring of about 10% of live sessions with minimal custom code.
+    <ul class="opts">
+      <li>A. Weekly human evaluation of all transcripts</li>
+      <li>B. Programmatic evaluation on the BoolQ dataset</li>
+      <li>C. Enable model invocation logging and read logs manually</li>
+      <li>D. AgentCore online evaluation with 10% sampling and ToolSelectionAccuracy / ToolParameterAccuracy evaluators</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Online evaluation samples live sessions by percentage; tool-call level built-in evaluators check tool choice and parameters.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>5.</b> After each deployment, the team wants an automated check every 5 minutes that a scripted user can log in, ask the chatbot a question and receive an answer — even at night when there are no real users.
+    <ul class="opts">
+      <li>A. SageMaker shadow test</li>
+      <li>B. Bedrock RAG evaluation job</li>
+      <li>C. Amazon CloudWatch Synthetics canary</li>
+      <li>D. Amazon Q Business <code>PutFeedback</code></li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Synthetics canaries are scheduled scripts that follow the same routes as a customer, verifying the experience even without customer traffic.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>6.</b> A RAG app must stop returning answers that include information not supported by the retrieved documents, at runtime.
+    <ul class="opts">
+      <li>A. Increase temperature</li>
+      <li>B. Amazon Bedrock Guardrails contextual grounding check with a grounding threshold</li>
+      <li>C. Run a monthly LLM-as-a-judge job</li>
+      <li>D. CloudWatch anomaly detection on <code>OutputTokenCount</code></li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Contextual grounding checks whether the response is grounded in the source and relevant to the query, blocking responses below the threshold. Evaluation jobs measure but don’t block at runtime.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html">AgentCore evaluation types</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Synthetics_Canaries.html">Synthetics canaries</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding check</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Measure quality (5.1.1, 5.1.2, 5.1.5)</h3>
+      <ul>
+        <li>Map relevance/accuracy/consistency/fluency to metrics</li>
+        <li>Bedrock Evaluations: programmatic, judge, human, RAG</li>
+        <li>Judge from a different model family</li>
+        <li>Quality + tokens + latency together</li>
+      </ul></div>
+    <div class="card b"><h3>Users &amp; agents (5.1.3, 5.1.6, 5.1.7)</h3>
+      <ul>
+        <li>👍/👎 feedback loop; human rating methods</li>
+        <li>Retrieval: context relevance/coverage, scores, rerankers</li>
+        <li>AgentCore: session / trace / tool-call evaluators</li>
+        <li>Online, on-demand, batch</li>
+      </ul></div>
+    <div class="card g"><h3>Ship safely (5.1.4, 5.1.8, 5.1.9)</h3>
+      <ul>
+        <li>Golden datasets, periodic eval, CI/CD gates</li>
+        <li>A/B, shadow, canary + alarms</li>
+        <li>Synthetics, grounding, drift detection</li>
+        <li>CloudWatch &amp; Quick dashboards; compare jobs</li>
+      </ul></div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Amazon Bedrock Evaluations</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">RAG evaluation metrics</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">Judge metrics</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html">AgentCore Evaluations</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ab-testing.html">AgentCore A/B testing</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01.html">GenAI Lens – GENOPS01 Model performance evaluation</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html">SageMaker deployment guardrails</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Synthetics_Canaries.html">CloudWatch Synthetics</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

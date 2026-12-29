@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 3 · Task 3.2 — Implement data security and privacy controls</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 3</div>
+  <h1>Task 3.2: Implement data security and privacy controls</h1>
+  <p class="big muted">How to lock down the environment around your foundation models, keep personal data out of prompts, answers and logs, and still give users a useful AI.</p>
+  <div class="grid3" style="margin-top:30px">
+    <div class="card o"><h3>Skill 3.2.1</h3>Protected AI environments: VPC endpoints for network isolation, IAM for secure data access, AWS Lake Formation for granular data access, CloudWatch to monitor data access.</div>
+    <div class="card b"><h3>Skill 3.2.2</h3>Privacy-preserving systems: Amazon Comprehend &amp; Amazon Macie to detect PII, Amazon Bedrock native data privacy, Bedrock Guardrails to filter outputs, S3 Lifecycle for data retention.</div>
+    <div class="card g"><h3>Skill 3.2.3</h3>Privacy-focused AI that stays useful: data masking, Comprehend PII detection, anonymization strategies, Bedrock Guardrails.</div>
+  </div>
+  <p class="muted" style="margin-top:30px">Use ← / → keys (or the buttons below) to navigate.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Defense in depth for a GenAI workload</h2>
+  <p>No single control is enough. AWS recommends combining identity, network, encryption, logging and data-discovery controls — and you stay responsible for configuring them (shared responsibility model).</p>
+  <div class="flow">
+    <div class="step">🌐 Network<br><span class="muted" style="font-weight:400">VPC endpoints</span></div><div class="arrow">+</div>
+    <div class="step">🔑 Identity<br><span class="muted" style="font-weight:400">IAM, SCPs</span></div><div class="arrow">+</div>
+    <div class="step">🗄️ Data access<br><span class="muted" style="font-weight:400">Lake Formation, KB ACLs</span></div><div class="arrow">+</div>
+    <div class="step">🕵️ Privacy<br><span class="muted" style="font-weight:400">Comprehend, Macie, Guardrails</span></div><div class="arrow">+</div>
+    <div class="step">📈 Monitoring<br><span class="muted" style="font-weight:400">CloudTrail, CloudWatch</span></div><div class="arrow">+</div>
+    <div class="step">🗑️ Retention<br><span class="muted" style="font-weight:400">S3 Lifecycle, Bedrock retention mode</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>AWS’s data-protection checklist for Bedrock</h3>
+      <ul>
+        <li>Individual users via IAM Identity Center / IAM, least privilege, MFA</li>
+        <li>TLS (TLS 1.2 required, 1.3 recommended)</li>
+        <li>CloudTrail for API and user activity logging</li>
+        <li>AWS encryption solutions (e.g. KMS)</li>
+        <li><b>Amazon Macie</b> to discover sensitive data stored in S3</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Don’t put secrets in the wrong place</h3>AWS strongly recommends <b>never</b> putting confidential data (e.g. customer emails) into <b>tags</b> or free-form fields like a <b>Name</b> — they may end up in billing or diagnostic logs.</div>
+  </div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html">Amazon Bedrock – Data protection</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.1 · Network isolation</div>
+  <h2>VPC interface endpoints (AWS PrivateLink) for Amazon Bedrock</h2>
+  <p>Reach Bedrock <b>as if it were inside your VPC</b> — no internet gateway, NAT device, VPN or Direct Connect needed, and instances need no public IP addresses.</p>
+  <div class="grid2">
+    <div class="card o"><h3>One endpoint per API family</h3>
+      <table>
+        <tr><th>Service name suffix</th><th>Used for</th></tr>
+        <tr><td><code>bedrock</code></td><td>Control plane (create guardrails, jobs…)</td></tr>
+        <tr><td><code>bedrock-runtime</code></td><td>Inference: InvokeModel, Converse</td></tr>
+        <tr><td><code>bedrock-agent</code></td><td>Agents / Knowledge Bases build-time</td></tr>
+        <tr><td><code>bedrock-agent-runtime</code></td><td>InvokeAgent, Retrieve, RetrieveAndGenerate</td></tr>
+        <tr><td><code>bedrock-mantle</code></td><td>Bedrock Mantle APIs</td></tr>
+      </table>
+      <p class="muted">FIPS variants (<code>bedrock-fips</code>, <code>bedrock-runtime-fips</code>) exist in selected Regions.</p>
+    </div>
+    <div class="card b"><h3>How it works</h3>
+      <ul>
+        <li>AWS creates an <b>endpoint network interface</b> in each subnet you enable.</li>
+        <li>Turn on <b>private DNS</b> → your code keeps using the default name, e.g. <code>bedrock-runtime.region.amazonaws.com</code>, but traffic goes privately.</li>
+        <li>Endpoints are available in multiple Availability Zones.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">A VPC endpoint is a private corridor from your office straight into the AWS building — you never step onto the public street.</div>
+  <div class="tip">An app calling <code>InvokeModel</code>/<code>Converse</code> needs the <b>bedrock-runtime</b> endpoint. A RAG app calling <code>RetrieveAndGenerate</code> also needs <b>bedrock-agent-runtime</b>.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html">Use interface VPC endpoints (AWS PrivateLink) with Amazon Bedrock</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.1 · Network isolation</div>
+  <h2>Tightening the private path</h2>
+  <div class="grid2">
+    <div class="card o"><h3>VPC endpoint policies</h3>
+      An endpoint policy is a resource-based IAM policy on the endpoint: <b>which principals</b> can do <b>which actions</b> on <b>which resources</b>. The <b>default policy allows full access</b> — attach a custom one to restrict it (e.g. only <code>bedrock:InvokeModel</code>).
+    </div>
+    <div class="card b"><h3><code>aws:SourceVpce</code> / <code>aws:SourceVpc</code></h3>
+      Global condition keys present only when the request comes through a VPC endpoint. Use them (e.g. in an S3 bucket policy with <code>Deny</code> + <code>StringNotEquals</code>) so data is reachable <b>only</b> via your endpoint.
+    </div>
+    <div class="card g"><h3>Bedrock model customization</h3>
+      Fine-tuning jobs accept a <code>vpcConfig</code>. Add an <b>S3 VPC endpoint</b> and resource-based policies so training data is only reachable from that VPC.
+    </div>
+    <div class="card p"><h3>SageMaker AI hosting</h3>
+      Containers can reach the internet <b>by default</b>. With <b>network isolation</b> the container can’t make any network calls; with a <code>VpcConfig</code>, S3 downloads/uploads run through your VPC.
+    </div>
+  </div>
+  <div class="trap">When AWS services call other services on your behalf, the source VPC endpoint isn’t preserved. A blanket <code>Deny</code> on <code>aws:SourceVpce</code> can break them — AWS suggests exempting with <code>aws:ViaAWSService</code>/<code>aws:CalledVia</code> or <code>aws:PrincipalIsAWSService</code>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html">Bedrock VPC endpoints – endpoint policy</a> · <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html">IAM global condition keys – aws:SourceVpce</a> · <a href="https://repost.aws/knowledge-center/block-s3-traffic-vpc-ip">re:Post – Restrict S3 to VPC endpoints</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/custom-model-job-access-security.html">Model customization access and security</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/interface-vpc-endpoint.html">Connect to SageMaker AI within your VPC</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.1 · Secure data access with IAM</div>
+  <h2>IAM: least privilege &amp; enforced guardrails</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Least privilege for model access</h3>
+      Scope <code>Resource</code> to specific model ARNs (e.g. <code>arn:aws:bedrock:region::foundation-model/amazon.*</code>) instead of <code>*</code>. Use service roles (e.g. for Knowledge Bases or customization jobs) with only the S3 / KMS / VPC permissions they need.
+    </div>
+    <div class="card b"><h3>Condition key <code>bedrock:GuardrailIdentifier</code></h3>
+      Forces a specific guardrail on <code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code>, <code>Converse</code>, <code>ConverseStream</code>. Pattern: <b>Allow</b> with the guardrail ARN + <b>explicit Deny</b> with <code>StringNotEquals</code> → no other guardrail (or none) can be used.
+    </div>
+  </div>
+<pre style="background:#0b1220;padding:12px 16px;border-radius:10px;font-size:.85rem;overflow:auto"><code style="background:none;padding:0">{ "Sid": "DenyModelInvocationWithoutGuardrail", "Effect": "Deny",
+  "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+  "Resource": "*",
+  "Condition": { "Null": { "bedrock:GuardrailIdentifier": "true" } } }</code></pre>
+  <p class="muted">The same condition key also works in <b>service control policies (SCPs)</b> — e.g. the SCP above denies any direct invocation that has no guardrail across an AWS Organization.</p>
+  <div class="tip">“Security team must guarantee every model call in every account uses a guardrail” → <code>bedrock:GuardrailIdentifier</code> in IAM policies / SCPs, not “ask developers to remember”.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce the use of specific guardrails in model inference requests</a> · <a href="https://aws.amazon.com/blogs/security/implementing-least-privilege-access-for-amazon-bedrock/">Implementing least privilege access for Amazon Bedrock (Security Blog)</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.1 · Granular data access</div>
+  <h2>AWS Lake Formation: fine-grained access to training &amp; RAG source data</h2>
+  <p>When you grant Lake Formation permissions on a Data Catalog table you can add <b>data filters</b>. Integrated engines then only return what the principal may see.</p>
+  <div class="grid3">
+    <div class="card o"><h3>Column-level</h3>Hide columns, e.g. non-HR users can’t see SSN or birth date. Nested columns supported.</div>
+    <div class="card b"><h3>Row-level</h3>Filter rows by column values, e.g. HR staff see only employees in their region.</div>
+    <div class="card g"><h3>Cell-level</h3>Rows + columns combined, e.g. hide street address <i>only</i> for rows where country = “UK”.</div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card p"><h3>LF-Tags (LF-TBAC)</h3>Attribute-based permissions: tag resources (e.g. <code>Confidential</code>) and grant on tag values. <b>Recommended</b> when you have a large number of Data Catalog objects. Note: <b>IAM tags ≠ LF-Tags</b>.</div>
+    <div class="card r"><h3>Auditing</h3>Lake Formation provides centralized auditing: which principals accessed what data, when, and through which services.</div>
+  </div>
+  <div class="analogy">Lake Formation is a librarian who blacks out certain lines or pages depending on who is borrowing the book — one copy of the data, many safe views.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html">Data filtering and cell-level security in Lake Formation</a> · <a href="https://docs.aws.amazon.com/lake-formation/latest/dg/tag-based-access-control.html">Lake Formation tag-based access control</a> · <a href="https://docs.aws.amazon.com/lake-formation/latest/dg/cbac-tutorial.html">Securing data lakes with row-level access control</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.1 · Secure data access patterns for RAG</div>
+  <h2>Who may retrieve what? Bedrock Knowledge Bases governance</h2>
+  <table>
+    <tr><th>Control</th><th>What it does</th><th>Important caveat</th></tr>
+    <tr><td><b>ACL awareness</b> (document-level access control)</td><td>Filters retrieval results by the querying user’s identity, using permissions synced from the data source (S3, SharePoint, Confluence, …)</td><td>Not an authorization boundary — KBs don’t authenticate users. Your app must authenticate and pass a <b>verified identity</b> (or use an identity-enhanced session).</td></tr>
+    <tr><td><b>Metadata filtering</b></td><td>Narrows results by document attributes (source, category, department, date…)</td><td>Any caller allowed to query the KB can change or omit the filter. Build the filter from the <b>verified identity</b>, never from user input.</td></tr>
+    <tr><td><b>Service roles &amp; IAM</b></td><td>Govern what the KB can do on your behalf and who can create / manage / query it</td><td>Scope to least privilege.</td></tr>
+    <tr><td><b>Data &amp; network access policies</b></td><td>Protect the vector store after the KB is created</td><td>Configure after creation.</td></tr>
+  </table>
+  <div class="trap">“Use metadata filtering as the only access control between tenants” — AWS explicitly says <b>don’t rely on it as your only access control mechanism</b>.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-governance.html">RAG data governance for Amazon Bedrock Knowledge Bases</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.1 · Monitor data access</div>
+  <h2>Monitoring: CloudTrail, invocation logs and CloudWatch</h2>
+  <div class="grid3">
+    <div class="card o"><h3>AWS CloudTrail — who called what</h3>
+      <ul>
+        <li><code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code>, <code>Converse</code>, <code>ConverseStream</code> → <b>management events</b></li>
+        <li><code>InvokeAgent</code>, <code>Retrieve</code>, <code>RetrieveAndGenerate</code>, <code>InvokeFlow</code>, <code>ApplyGuardrail</code> … → <b>data events</b> (not logged by default; enable with advanced event selectors)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Model invocation logging — what was said</h3>
+      <ul>
+        <li>Full request, response and metadata</li>
+        <li><b>Disabled by default</b> — enable in Bedrock Settings</li>
+        <li>Destinations: S3, CloudWatch Logs, or both (same account &amp; Region)</li>
+        <li>Bodies &gt; 100 KB or binary → S3</li>
+        <li>Only captures calls via the <code>bedrock-runtime</code> endpoint</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>Amazon CloudWatch — how it behaves</h3>
+      <ul>
+        <li>Runtime metrics: <code>Invocations</code>, <code>InvocationClientErrors</code>, <code>InvocationServerErrors</code>, <code>InvocationThrottles</code>, <code>InvocationLatency</code>…</li>
+        <li>Alarms on spikes / anomalies</li>
+        <li>Logs Insights over invocation logs</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Auditor asks <i>who</i> accessed the KB” → CloudTrail <b>data events</b> for <code>AWS::Bedrock::KnowledgeBase</code>. “What exactly did the model answer?” → <b>model invocation logging</b>.</div>
+  <div class="trap">Invocation logs contain raw prompts and answers — they are themselves sensitive data. Protect them (KMS, access control, CloudWatch Logs data protection — next slides).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Monitor Amazon Bedrock API calls using CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Monitor model invocation using CloudWatch Logs and Amazon S3</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Monitor bedrock-runtime inference using CloudWatch metrics</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 · Bedrock native data privacy</div>
+  <h2>What Amazon Bedrock does with your prompts</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Built-in privacy guarantees</h3>
+      <ul>
+        <li>Bedrock <b>doesn’t share</b> your prompts or outputs with model providers.</li>
+        <li>AWS and third-party providers <b>don’t use</b> Bedrock inputs/outputs to train Amazon Nova, Amazon Titan, or third-party models.</li>
+        <li><b>Model Deployment Accounts</b>: one per model provider per Region, owned by the Bedrock service team. Providers have no access → no access to logs, prompts or completions.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Encryption</h3>
+      <ul>
+        <li>In transit: TLS; Bedrock API and console use secure (SSL) connections.</li>
+        <li>At rest: custom models are encrypted; you can use your own <b>AWS KMS</b> keys for customization jobs &amp; custom models, agents, KB ingestion, evaluation jobs and guardrails.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">If you use an <b>Amazon Bedrock gateway</b> rule that routes to a <b>third-party endpoint</b>, the prompt and response leave AWS and that provider’s terms and retention apply — check failover/backup providers too.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html">Bedrock – Data protection</a> · <a href="https://repost.aws/knowledge-center/amazon-bedrock-model-data-use">re:Post – Does Bedrock share data with providers?</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-encryption.html">Bedrock – Data encryption</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Guardrails – KMS key option</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 · Bedrock native data privacy</div>
+  <h2>Bedrock data retention modes</h2>
+  <p>You choose whether inference inputs/outputs may be retained — per Region, at <b>account</b> or <b>project</b> level. Bedrock doesn’t share your content with model providers under <b>any</b> mode.</p>
+  <table>
+    <tr><th>Mode</th><th>Meaning</th></tr>
+    <tr><td><code>none</code></td><td><b>Zero data retention</b>: inputs/outputs not written to durable storage (CSAM exception per Service Terms). Models that require retention are blocked under this mode.</td></tr>
+    <tr><td><code>default</code></td><td>Each model’s own retention policy applies; AWS may retain inputs/outputs for <b>abuse detection</b> (model-specific, e.g. up to 30 days for some models).</td></tr>
+    <tr><td><code>aws_review</code></td><td>AWS may retain for automated or human review — required by some providers as a condition of access. Content stays within AWS.</td></tr>
+    <tr><td><code>inherit</code></td><td>No opinion at this scope → use the next broader scope (default for new accounts/projects).</td></tr>
+  </table>
+  <p class="muted">Ordering (least → most permissive): <code>none &lt; default &lt; aws_review &lt; provider_data_share (legacy)</code>. The setting applies only in the Region where you set it.</p>
+  <div class="tip">“Policy prohibits any retention of prompts” → set the Bedrock data retention mode to <code>none</code> (and accept that models requiring retention become unavailable).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html">Bedrock – Data retention</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html">Bedrock – Abuse detection</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 &amp; 3.2.3 · Detect PII in text</div>
+  <h2>Amazon Comprehend PII detection</h2>
+  <p>NLP-based detection of PII in <b>English or Spanish</b> text documents (names, addresses, card numbers, SSNs, AWS keys, …).</p>
+  <table>
+    <tr><th>API</th><th>Mode</th><th>What you get</th></tr>
+    <tr><td><code>DetectPiiEntities</code></td><td>Real-time (up to 100 KB UTF-8)</td><td>Each entity’s <b>type</b>, <b>confidence score</b>, begin/end <b>offsets</b></td></tr>
+    <tr><td><code>ContainsPiiEntities</code></td><td>Real-time</td><td>Just the <b>labels</b> of PII types present — good for “does this contain PII?” routing</td></tr>
+    <tr><td><code>StartPiiEntitiesDetectionJob</code></td><td>Asynchronous batch (S3 in → S3 out)</td><td><code>ONLY_OFFSETS</code> or <code>ONLY_REDACTION</code> → redacted copy of the documents</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card o"><h3>Redaction options (<code>RedactionConfig</code>)</h3>
+      <ul>
+        <li><code>MaskMode = MASK</code> → each character replaced by a mask char (<code>! @ # $ % &amp; *</code>)</li>
+        <li><code>MaskMode = REPLACE_WITH_PII_ENTITY_TYPE</code> → replaced by the type, e.g. <code>NAME</code></li>
+        <li><code>PiiEntityTypes</code> → choose which types (or <code>ALL</code>)</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Must-know rule</h3>To <b>locate</b> PII: real-time <i>or</i> async. To <b>redact</b> PII with Comprehend: you <b>must use an asynchronous batch job</b>. (Real-time gives offsets; your code would do the masking.)</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend – Personally identifiable information (PII)</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html">Detecting PII entities</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_RedactionConfig.html">RedactionConfig</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_ContainsPiiEntities.html">ContainsPiiEntities</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 · Detect PII at rest</div>
+  <h2>Amazon Macie: find sensitive data in S3</h2>
+  <p>Macie discovers and helps you secure sensitive data <b>stored in Amazon S3</b> — e.g. the buckets that feed your Knowledge Base or fine-tuning jobs.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Two ways to scan</h3>
+      <ul>
+        <li><b>Automated sensitive data discovery</b> — each day Macie evaluates your S3 inventory and <b>samples representative objects</b> across your general purpose buckets (broad visibility, heat map).</li>
+        <li><b>Sensitive data discovery jobs</b> — targeted, deeper analysis you scope yourself: one-time, daily, weekly or monthly.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>What it detects with</h3>
+      <ul>
+        <li><b>Managed data identifiers</b> — built-in (credit cards, passport numbers…)</li>
+        <li><b>Custom data identifiers</b> — your regex (+ optional keywords &amp; proximity rule), e.g. employee IDs</li>
+        <li><b>Allow lists</b> — text/patterns to ignore</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>Outputs</h3>
+      <ul>
+        <li><b>Sensitive data findings</b> → published to <b>Amazon EventBridge</b> (automate: Lambda, SNS, SIEM, quarantine)</li>
+        <li><b>Discovery results</b> per object → stored in your S3 bucket</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>Retention</h3>Macie stores findings for <b>90 days</b>. For longer retention, send them via EventBridge and store discovery results in S3.</div>
+  </div>
+  <div class="tip">Comprehend = PII in <b>text you pass to an API</b> (prompts, documents). Macie = PII sitting in <b>S3 buckets</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/help-panel/macie/latest/console/hp-gs-job-acct-buckets.html">Macie – Analyze buckets (discovery jobs)</a> · <a href="https://docs.aws.amazon.com/macie/latest/user/discovery-asdd.html">Performing automated sensitive data discovery</a> · <a href="https://docs.aws.amazon.com/macie/latest/user/discovery-asdd-how-it-works.html">How automated discovery works</a> · <a href="https://aws.amazon.com/documentation-overview/macie/">Macie documentation – discovery jobs</a> · <a href="https://docs.aws.amazon.com/macie/latest/user/discovery-asdd-account-configure.html">Configuring automated sensitive data discovery</a> · <a href="https://docs.aws.amazon.com/help-panel/macie/latest/console/hp-settings-account-asdd-mdis.html">Managed data identifiers</a> · <a href="https://docs.aws.amazon.com/macie/latest/user/findings-monitor-events-eventbridge.html">Processing Macie findings with EventBridge</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html">Bedrock – Data protection</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 &amp; 3.2.3 · Filter prompts and outputs</div>
+  <h2>Bedrock Guardrails: sensitive information filters</h2>
+  <p>A <b>probabilistic, context-dependent ML</b> detector for PII in <b>input prompts and model responses</b>, plus your own <b>regex</b> patterns (e.g. booking IDs, serial numbers).</p>
+  <div class="grid3">
+    <div class="card r"><h3>Block (<code>BLOCK</code>)</h3>PII detected → whole request/response blocked, your configured message returned. Good for Q&amp;A over public docs.</div>
+    <div class="card o"><h3>Mask (<code>ANONYMIZE</code>)</h3>PII replaced with its type, e.g. <code>{NAME}</code>, <code>{EMAIL}</code>. Good for summarising customer-service calls.</div>
+    <div class="card b"><h3>Detect (<code>NONE</code>)</h3>No action, but detection info is returned — useful to measure before enforcing.</div>
+  </div>
+  <ul>
+    <li>Different actions for <b>input</b> and <b>output</b> (<code>inputAction</code>/<code>outputAction</code>, <code>inputEnabled</code>/<code>outputEnabled</code>).</li>
+    <li>Built-in types: general (NAME, EMAIL, PHONE, ADDRESS…), finance (card number, CVV, IBAN, SWIFT…), IT (IP, AWS keys…), and US/Canada/UK-specific IDs.</li>
+    <li>Works across natural language <b>and code</b> (comments, string literals, variable names).</li>
+    <li><b>ApplyGuardrail</b> API: evaluate any text <b>without invoking an FM</b> — e.g. for SageMaker-hosted or third-party models, or to check a user query <b>before</b> RAG retrieval.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Remove PII from conversations by using sensitive information filters</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html">Use the ApplyGuardrail API</a> · <a href="https://aws.amazon.com/blogs/machine-learning/use-the-applyguardrail-api-with-long-context-inputs-and-streaming-outputs-in-amazon-bedrock/">ApplyGuardrail with long-context inputs (blog)</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 · Where masking does NOT apply</div>
+  <h2>Guardrail blind spots you must cover yourself</h2>
+  <table>
+    <tr><th>Gap</th><th>What happens</th><th>Fix</th></tr>
+    <tr><td><b>Model invocation logs</b></td><td>The <code>input</code> field in CloudWatch Logs always holds the <b>original, unmasked</b> request</td><td><b>CloudWatch Logs data protection</b> policy</td></tr>
+    <tr><td><b>Guardrail trace</b></td><td>The <code>match</code> field in the trace contains the original PII value (by design)</td><td>Don’t log/expose trace output carelessly</td></tr>
+    <tr><td><b>Tool use</b></td><td>PII in tool-call arguments, tool results or tool definitions is <b>not</b> evaluated</td><td>Validate tool I/O in your code (e.g. Comprehend / ApplyGuardrail on text)</td></tr>
+  </table>
+  <h3>CloudWatch Logs data protection policies</h3>
+  <ul>
+    <li>Audit and <b>mask</b> sensitive data in log events using <b>managed data identifiers</b> (PII, PHI, financial, credentials) or custom ones.</li>
+    <li>Masked at all egress points (Logs Insights, metric filters, subscription filters). Only principals with <code>logs:Unmask</code> see raw data.</li>
+    <li>Account-wide or per log group. Applies at <b>ingestion</b> — events ingested before the policy aren’t masked.</li>
+    <li>Emits the <code>LogEventsWithFindings</code> metric when sensitive data is found.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Guardrails sensitive information filters – notes</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html">Help protect sensitive log data with masking</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 · Data retention</div>
+  <h2>S3 Lifecycle: keep data only as long as needed</h2>
+  <p>An S3 Lifecycle configuration is a set of rules applied to a group of objects (e.g. by prefix). Two kinds of actions:</p>
+  <div class="grid2">
+    <div class="card o"><h3>Transition actions</h3>Move objects to cheaper storage classes, e.g. S3 Standard-IA after 30 days, S3 Glacier Flexible Retrieval after a year.</div>
+    <div class="card r"><h3>Expiration actions</h3>S3 <b>deletes expired objects for you</b> — e.g. after a regulatory compliance period. For versioned buckets, use <code>NoncurrentVersionExpiration</code> too, or old versions stay.</div>
+  </div>
+  <h3>GenAI uses</h3>
+  <ul>
+    <li>Expire raw <b>invocation logs</b>, chat transcripts, uploaded user documents after N days.</li>
+    <li>Archive then delete fine-tuning datasets / evaluation outputs.</li>
+    <li>Rules apply to <b>existing and new</b> objects; billing stops once an object becomes eligible for expiration, even if deletion is delayed.</li>
+  </ul>
+  <div class="trap">On general purpose buckets, a <b>bucket policy cannot prevent</b> Lifecycle deletions or transitions — even a Deny-all bucket policy doesn’t stop them.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html">Managing the lifecycle of objects</a> · <a href="https://docs.aws.amazon.com/sdk-for-python/v4/reference/clients/s3/structures/LifecycleRule/">LifecycleRule – noncurrent version expiration</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.3 · Anonymization strategies</div>
+  <h2>Masking, tokenization, pseudonymization, anonymization</h2>
+  <table>
+    <tr><th>Technique</th><th>What it does</th><th>Reversible?</th><th>Use when…</th></tr>
+    <tr><td><b>Data masking</b></td><td>Replace with realistic or obscured values (“J****** S******”, <code>{NAME}</code>)</td><td>No</td><td>Structure must stay valid (testing, prompts) but originals aren’t needed</td></tr>
+    <tr><td><b>Tokenization</b></td><td>Swap value for a random token; real value kept in a separate secure vault</td><td><b>Yes</b> (authorized systems)</td><td>Downstream process needs the real value later (e.g. payment)</td></tr>
+    <tr><td><b>Pseudonymization</b></td><td>Direct identifiers held separately; data re-attributable only with that extra info</td><td>Yes, with the separate info</td><td>Analytics that must keep referential integrity</td></tr>
+    <tr><td><b>Anonymization</b></td><td>Remove all identifiers so the link to the individual is severed</td><td>No</td><td>Research / sharing where no one must be re-identified</td></tr>
+    <tr><td><b>Encryption</b></td><td>Cryptographic, readable only with the key</td><td>Yes (with key)</td><td>Data at rest / in transit</td></tr>
+    <tr><td><b>Sanitization</b></td><td>Permanently remove/redact the data</td><td>No</td><td>Irreversible removal for compliance</td></tr>
+  </table>
+  <div class="trap">Pseudonymized data is <b>not</b> anonymized data — it can still be traced back.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/what-is/data-masking/">AWS – What is data masking?</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/analytics-lens/best-practice-3.1-privacy-by-design..html">WA Analytics Lens – Privacy by Design (pseudonymization)</a> · <a href="https://aws.amazon.com/blogs/compute/building-a-serverless-tokenization-solution-to-mask-sensitive-data/">Serverless tokenization (Compute Blog)</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.3 · Privacy and utility</div>
+  <h2>Protect privacy without breaking the AI</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Keep meaning, drop identity</h3>
+      <ul>
+        <li>Prefer <b>mask with entity type</b> (<code>{NAME}</code>, Comprehend <code>REPLACE_WITH_PII_ENTITY_TYPE</code>) over blocking: the model still knows “a name was here” and can summarise.</li>
+        <li><b>Block</b> only where any PII is unacceptable.</li>
+        <li><b>Tokenize</b> when a later step must restore the real value.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Tune for accuracy</h3>
+      <ul>
+        <li>Pick only the PII types relevant to the use case.</li>
+        <li>Guardrails’ PII model works better with <b>more context</b> — avoid sending single words or short phrases.</li>
+        <li>Start in <b>detect</b> mode (<code>NONE</code>) to see impact, then enforce.</li>
+        <li>Different input vs output actions (e.g. mask input, block card numbers in output).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">It’s like a court transcript with names replaced by “[Witness A]” — you can still follow the story, you just can’t tell who it was.</div>
+  <div class="trap">The example regexes in AWS samples are reference only — AWS says you’re responsible for choosing PII types and patterns (e.g. date-of-birth formats vary widely).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Guardrails sensitive information filters</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_RedactionConfig.html">Comprehend RedactionConfig</a> · <a href="https://aws.amazon.com/blogs/machine-learning/protect-sensitive-data-in-rag-applications-with-amazon-bedrock/">Protect sensitive data in RAG applications (blog)</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 3.2.2 &amp; 3.2.3 · Putting it together</div>
+  <h2>AWS guidance: securing sensitive data in a RAG app</h2>
+  <h3>Ingestion (redact before it ever reaches the vector store)</h3>
+  <div class="flow">
+    <div class="step">Docs land in S3</div><div class="arrow">→</div>
+    <div class="step">EventBridge → Lambda</div><div class="arrow">→</div>
+    <div class="step">Comprehend PII<br>redaction job</div><div class="arrow">→</div>
+    <div class="step">Macie verifies<br>(high severity → quarantine)</div><div class="arrow">→</div>
+    <div class="step">Redacted docs →<br>Bedrock Knowledge Base</div>
+  </div>
+  <h3>Query time</h3>
+  <div class="flow">
+    <div class="step">API Gateway<br>+ Cognito auth</div><div class="arrow">→</div>
+    <div class="step">Input guardrail</div><div class="arrow">→</div>
+    <div class="step">KB retrieval<br>(identity-based filters)</div><div class="arrow">→</div>
+    <div class="step">FM generates</div><div class="arrow">→</div>
+    <div class="step">Output guardrail</div><div class="arrow">→</div>
+    <div class="step">User</div>
+  </div>
+  <p>Layers: Comprehend (redact) + Macie (verify) + Guardrails (input &amp; output) + authenticated identity for role-based retrieval.</p>
+  <div class="trap">The ready-made <b>S3 Object Lambda + Comprehend</b> redaction pattern: since 7 Nov 2025, S3 Object Lambda is available only to existing customers and select APN partners — don’t assume it for new designs.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/solutions/securing-sensitive-data-in-rag-applications-using-amazon-bedrock/">Guidance for Securing Sensitive Data in RAG Applications Using Amazon Bedrock</a> · <a href="https://aws.amazon.com/blogs/machine-learning/protect-sensitive-data-in-rag-applications-with-amazon-bedrock/">Protect sensitive data in RAG applications (blog)</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/tutorial-s3-object-lambda-redact-pii.html">S3 Object Lambda PII tutorial (availability note)</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Requirement in the question</th><th>Likely answer</th></tr>
+    <tr><td>Call Bedrock from private subnets, no internet / NAT</td><td>Interface VPC endpoint (<code>bedrock-runtime</code>) + private DNS</td></tr>
+    <tr><td>Only certain roles/actions may use that endpoint</td><td>Custom VPC endpoint policy</td></tr>
+    <tr><td>S3 training data reachable only via our VPC</td><td>Bucket policy with <code>aws:SourceVpce</code> + S3 VPC endpoint</td></tr>
+    <tr><td>Every model call must use the approved guardrail</td><td><code>bedrock:GuardrailIdentifier</code> in IAM policy / SCP</td></tr>
+    <tr><td>Analysts see rows/columns/cells by role</td><td>Lake Formation data filters; LF-Tags at scale</td></tr>
+    <tr><td>Who invoked the model / KB, and when?</td><td>CloudTrail (management events; data events for KB/agents)</td></tr>
+    <tr><td>Full prompts &amp; responses for audit</td><td>Bedrock model invocation logging (off by default)</td></tr>
+    <tr><td>Find PII sitting in S3 buckets</td><td>Amazon Macie</td></tr>
+    <tr><td>Redact PII in a batch of documents</td><td>Comprehend async PII job (<code>ONLY_REDACTION</code>)</td></tr>
+    <tr><td>Mask PII in prompts/answers in real time</td><td>Guardrails sensitive info filter (<code>ANONYMIZE</code>)</td></tr>
+    <tr><td>Same PII protection for a SageMaker-hosted model</td><td><code>ApplyGuardrail</code> API</td></tr>
+    <tr><td>PII is leaking into CloudWatch logs</td><td>CloudWatch Logs data protection policy</td></tr>
+    <tr><td>No retention of prompts by Bedrock</td><td>Data retention mode <code>none</code></td></tr>
+    <tr><td>Delete transcripts after 30 days</td><td>S3 Lifecycle expiration rule</td></tr>
+    <tr><td>Need to restore the real value later</td><td>Tokenization (not masking/anonymization)</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html">Bedrock VPC interface endpoints</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Guardrails sensitive information filters</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html">Comprehend PII</a> · <a href="https://docs.aws.amazon.com/macie/latest/user/discovery-asdd.html">Macie automated discovery</a> · <a href="https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html">Lake Formation data filtering</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html">CloudWatch Logs data protection</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 3.2 questions</h2>
+  <div class="trap">Using <b>Macie</b> to scan prompts in real time — Macie analyzes data in <b>S3</b>; use Guardrails or Comprehend for text in flight.</div>
+  <div class="trap">Using Comprehend <b>real-time</b> APIs to get a redacted document — redaction requires an <b>asynchronous</b> job.</div>
+  <div class="trap">Assuming guardrail masking also cleans <b>invocation logs</b> — logs keep the original input; add CloudWatch Logs data protection.</div>
+  <div class="trap">Assuming guardrails check <b>tool-call arguments / tool results</b> — they don’t.</div>
+  <div class="trap">Treating KB <b>metadata filtering</b> or ACL awareness as an authorization boundary — pass verified identity; combine with IAM.</div>
+  <div class="trap">Expecting CloudTrail to show <code>RetrieveAndGenerate</code> / <code>InvokeAgent</code> by default — these are <b>data events</b>, enable them.</div>
+  <div class="trap">Leaving the <b>default</b> VPC endpoint policy and calling it “restricted” — the default allows full access.</div>
+  <div class="trap">Calling pseudonymized data “anonymous”, or using masking when the value must be recovered (→ tokenization).</div>
+  <div class="trap">Confusing IAM tags with <b>LF-Tags</b> — not interchangeable.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Guardrails sensitive information filters</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-governance.html">Knowledge Base data governance</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html">S3 Lifecycle</a> · <a href="https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html">What is Lake Formation (tag-based access control)</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A bank’s Lambda functions in private subnets (no NAT gateway) must call Amazon Bedrock <code>Converse</code>. Traffic must not traverse the internet, and only the app’s role may invoke models through that path.
+    <ul class="opts">
+      <li>A. Add a NAT gateway and restrict the security group to Bedrock IP ranges</li>
+      <li>B. Create an interface VPC endpoint for <code>bedrock-runtime</code> with private DNS and a custom endpoint policy allowing only that role</li>
+      <li>C. Create an interface VPC endpoint for <code>bedrock</code> (control plane) with the default policy</li>
+      <li>D. Use a gateway VPC endpoint for Amazon Bedrock</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Inference APIs use the <code>bedrock-runtime</code> endpoint; private DNS keeps the normal hostname; the default endpoint policy allows full access, so a custom one is needed. NAT uses the internet path; the control-plane endpoint doesn’t serve <code>Converse</code>.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> A security team must guarantee that no one in any account of the organization can invoke a Bedrock model directly without a guardrail.
+    <ul class="opts">
+      <li>A. Turn on model invocation logging and review logs weekly</li>
+      <li>B. Ask developers to add <code>guardrailIdentifier</code> to their code</li>
+      <li>C. Enable Amazon Macie in all accounts</li>
+      <li>D. An SCP that denies <code>bedrock:InvokeModel*</code> when <code>bedrock:GuardrailIdentifier</code> is null</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. The <code>bedrock:GuardrailIdentifier</code> condition key can be used in IAM policies and SCPs to enforce guardrails. Logging only detects after the fact; Macie scans S3.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> Before ingesting thousands of contracts from S3 into a Bedrock Knowledge Base, a team must produce redacted copies with PII replaced by its type (e.g. <code>NAME</code>).
+    <ul class="opts">
+      <li>A. Amazon Comprehend asynchronous PII job, mode <code>ONLY_REDACTION</code>, <code>MaskMode = REPLACE_WITH_PII_ENTITY_TYPE</code></li>
+      <li>B. Amazon Comprehend <code>ContainsPiiEntities</code></li>
+      <li>C. Amazon Macie automated sensitive data discovery</li>
+      <li>D. S3 Lifecycle expiration rule</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Comprehend redaction requires an async batch job; <code>REPLACE_WITH_PII_ENTITY_TYPE</code> swaps PII for its type. <code>ContainsPiiEntities</code> only returns labels; Macie reports findings but doesn’t redact.</div>
+  </div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> A contact-centre app summarises calls with a Bedrock model. Summaries must stay useful, but customer names and emails must never appear in outputs. A compliance officer later finds raw emails in CloudWatch invocation logs.
+    <ul class="opts">
+      <li>A. Guardrail with BLOCK for NAME/EMAIL; nothing else needed</li>
+      <li>B. Disable CloudTrail</li>
+      <li>C. Guardrail sensitive info filter with mask (ANONYMIZE) for NAME/EMAIL, plus a CloudWatch Logs data protection policy on the invocation log group</li>
+      <li>D. Move the logs to S3 Glacier</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Masking keeps summaries useful (<code>{NAME}</code>); BLOCK would reject the whole response. Guardrail masking doesn’t apply to invocation logs, which keep the original input — CloudWatch Logs data protection masks them.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A data lake feeds a fine-tuning pipeline. Data scientists in each country may see only their country’s rows, and nobody outside HR may see the <code>salary</code> column. There are hundreds of tables.
+    <ul class="opts">
+      <li>A. One IAM policy per table using S3 prefixes</li>
+      <li>B. AWS Lake Formation data filters (row + column / cell-level), managed at scale with LF-Tags</li>
+      <li>C. Amazon Macie custom data identifiers</li>
+      <li>D. Bedrock Knowledge Base metadata filters</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Lake Formation data filters give row-, column- and cell-level security; LF-TBAC is recommended for large numbers of catalog objects. Macie only discovers data; KB metadata filters are for RAG retrieval and aren’t an authorization boundary.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> An auditor asks for a record of which IAM principals called <code>RetrieveAndGenerate</code> on a Knowledge Base last month. The trail only shows <code>InvokeModel</code> calls.
+    <ul class="opts">
+      <li>A. Enable model invocation logging retroactively</li>
+      <li>B. Check Amazon Macie findings</li>
+      <li>C. Query CloudWatch metric <code>Invocations</code></li>
+      <li>D. Configure CloudTrail advanced event selectors for data events on <code>AWS::Bedrock::KnowledgeBase</code> going forward</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. <code>Retrieve</code>/<code>RetrieveAndGenerate</code> are CloudTrail <b>data events</b>, not logged by default; <code>InvokeModel</code> is a management event. Logging can’t be applied retroactively, and metrics don’t identify principals.</div>
+  </div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>3.2.1 Protected environments</h3>
+      <ul>
+        <li>PrivateLink endpoints per API family; custom endpoint policies</li>
+        <li><code>aws:SourceVpce</code>, VPC for customization jobs, SageMaker network isolation</li>
+        <li>IAM least privilege; enforce guardrails with <code>bedrock:GuardrailIdentifier</code></li>
+        <li>Lake Formation row/column/cell filters, LF-Tags</li>
+        <li>CloudTrail (mgmt vs data events), invocation logging, CloudWatch</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>3.2.2 Privacy-preserving</h3>
+      <ul>
+        <li>Bedrock: no sharing with providers, no training on your data, KMS</li>
+        <li>Data retention modes (<code>none</code> = zero retention)</li>
+        <li>Comprehend: detect (real-time) / redact (async)</li>
+        <li>Macie: PII in S3 → EventBridge</li>
+        <li>Guardrails block/mask/detect; S3 Lifecycle expiration</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>3.2.3 Privacy + utility</h3>
+      <ul>
+        <li>Mask with entity type to keep meaning</li>
+        <li>Tokenize if you must restore; anonymize if never</li>
+        <li>Redact before ingestion, guard at query time</li>
+        <li>Cover blind spots: logs, traces, tool use</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html">Bedrock – Data protection</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html">Bedrock VPC endpoints</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html">Bedrock data retention</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Guardrails sensitive information filters</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce guardrails with IAM</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend PII</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/macie/latest/user/findings-monitor-events-eventbridge.html">Macie findings</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html">Lake Formation data filtering</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html">S3 Lifecycle</a></li>
+  </ul>
+  <div class="src">Sources: see links above and on each slide.</div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 1 · Task 1.3 — Implement data validation and processing pipelines for FM consumption</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 1</div>
+  <h1>Task 1.3: Implement data validation and processing pipelines for FM consumption</h1>
+  <p class="big muted">Garbage in, garbage out — how to check, process, format and improve data <i>before</i> it reaches a foundation model.</p>
+  <div class="grid2" style="margin-top:26px">
+    <div class="card o"><h3>Skill 1.3.1 · Validate</h3>Data validation workflows that make sure data meets quality standards (AWS Glue Data Quality, SageMaker Data Wrangler, custom Lambda functions, CloudWatch metrics).</div>
+    <div class="card b"><h3>Skill 1.3.2 · Process complex data</h3>Pipelines for text, image, audio and tabular data (Bedrock multimodal models, SageMaker Processing, Amazon Transcribe, multimodal pipeline architectures).</div>
+    <div class="card g"><h3>Skill 1.3.3 · Format for inference</h3>Model-specific input formats (JSON for Bedrock API requests, structured data for SageMaker AI endpoints, conversation formatting for dialog apps).</div>
+    <div class="card p"><h3>Skill 1.3.4 · Enhance input quality</h3>Better input → better, more consistent answers (Bedrock to reformat text, Amazon Comprehend to extract entities, Lambda to normalize data).</div>
+  </div>
+  <p class="muted" style="margin-top:24px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Skill list: AWS Certified Generative AI Developer – Professional exam guide, Domain 1, Task 1.3. Facts in this deck come from AWS documentation (sources on each slide).</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>The data path to a foundation model</h2>
+  <p>Task 1.3 is about everything that happens <b>between raw data and the model call</b>. Think of it as four gates:</p>
+  <div class="flow">
+    <div class="step">Raw data<br><span class="muted" style="font-weight:400">S3, DBs, uploads</span></div><div class="arrow">→</div>
+    <div class="step">1. Validate<br><span class="muted" style="font-weight:400">is it good enough?</span></div><div class="arrow">→</div>
+    <div class="step">2. Process<br><span class="muted" style="font-weight:400">audio→text, docs→structure</span></div><div class="arrow">→</div>
+    <div class="step">3. Enhance<br><span class="muted" style="font-weight:400">normalize, entities, reformat</span></div><div class="arrow">→</div>
+    <div class="step">4. Format<br><span class="muted" style="font-weight:400">JSON the model expects</span></div><div class="arrow">→</div>
+    <div class="step">FM<br><span class="muted" style="font-weight:400">Bedrock / SageMaker AI</span></div>
+  </div>
+  <div class="grid3">
+    <div class="card o"><h3>Managed &amp; rule-based</h3>AWS Glue Data Quality, SageMaker Data Wrangler → declare what “good data” looks like.</div>
+    <div class="card b"><h3>AI services as processors</h3>Amazon Transcribe, Amazon Comprehend, Bedrock Data Automation, Bedrock multimodal models → turn messy content into clean text/JSON.</div>
+    <div class="card g"><h3>Glue code</h3>AWS Lambda for small custom checks and normalization; SageMaker Processing for heavy, container-based jobs.</div>
+  </div>
+  <div class="analogy">A chef (the FM) can only cook well with good ingredients. Validation is checking the delivery, processing is washing and chopping, formatting is putting everything on the right plate.</div>
+  <div class="src">Overview slide — details and sources on the following slides.</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.1 · Validate</div>
+  <h2>AWS Glue Data Quality — what it is</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Key facts</h3>
+      <ul>
+        <li><b>Serverless</b>, managed; built on the open-source <b>Deequ</b> framework.</li>
+        <li>Rules are written in <b>DQDL</b> (Data Quality Definition Language).</li>
+        <li><b>25+ out-of-the-box rule types</b>; can <b>recommend rules</b> for you.</li>
+        <li><b>ML-based anomaly detection</b> for hard-to-detect issues.</li>
+        <li>Returns a <b>data quality score</b> = % of rules that passed.</li>
+        <li>Pay as you go; no licenses.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Vocabulary</h3>
+      <ul>
+        <li><b>Rule</b> — DQDL expression that returns true/false.</li>
+        <li><b>Ruleset</b> — a group of rules (associated with a Data Catalog table; gets an ARN).</li>
+        <li><b>Analyzer</b> — gathers statistics (no pass/fail) to feed anomaly detection.</li>
+        <li><b>Observation</b> — unconfirmed insight Glue derives from statistics over time.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Two entry points</h3>
+  <table>
+    <tr><th>Data Catalog</th><th>ETL jobs</th></tr>
+    <tr><td>Data <b>at rest</b>: evaluate tables already in the AWS Glue Data Catalog. Good for data stewards / non-coders; can monitor every table in a catalog or database.</td><td>Data <b>in transit</b>: <i>proactive</i> checks that filter out bad data <b>before</b> it lands in your data lake (Glue Studio, scripts, APIs).</td></tr>
+  </table>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">AWS Glue Data Quality</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.1 · Validate</div>
+  <h2>Writing rules with DQDL</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Example ruleset for a RAG source table</h3>
+<pre style="background:#0b1220;padding:12px;border-radius:8px;color:#ffd27a;overflow-x:auto">Rules = [
+  IsComplete "doc_id",
+  IsUnique "doc_id",
+  ColumnLength "body" &gt; 50,
+  ColumnValues "lang" in ["en", "de"],
+  RowCount &gt; avg(last(3)) * 0.9,
+  (IsComplete "title") and (IsComplete "body")
+]</pre>
+      <p class="muted">The <code>Rules = [ ]</code> list name is capitalized and DQDL is case sensitive.</p>
+    </div>
+    <div class="card b"><h3>Useful rule types</h3>
+      <ul>
+        <li><code>IsComplete</code> / <code>Completeness</code> — no / few nulls</li>
+        <li><code>IsUnique</code>, <code>IsPrimaryKey</code> — duplicates</li>
+        <li><code>ColumnLength</code>, <code>ColumnValues</code>, <code>ColumnDataType</code></li>
+        <li><code>DataFreshness</code>, <code>FileFreshness</code> — stale data</li>
+        <li><code>RowCount</code>, <code>SchemaMatch</code>, <code>ReferentialIntegrity</code></li>
+        <li><code>CustomSql</code> — anything you can express in SQL</li>
+        <li><code>DetectAnomalies</code> — ML anomaly detection</li>
+      </ul>
+    </div>
+  </div>
+  <ul>
+    <li><b>Composite rules</b> with <code>and</code> / <code>or</code> (each rule in parentheses).</li>
+    <li><b>Dynamic rules</b> compare to history using <code>last(k)</code>, e.g. <code>RowCount &gt; avg(last(10))</code> — thresholds that adapt over time.</li>
+    <li>Limits: 2,000 rules per ruleset; ruleset size 65 KB → split into multiple rulesets if bigger.</li>
+    <li>Rules can’t evaluate <b>nested or list-type</b> data → flatten first.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/dqdl.html">DQDL reference</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">AWS Glue Data Quality – Limits, Considerations</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.1 · Validate</div>
+  <h2>Data Catalog vs ETL — which features where?</h2>
+  <table>
+    <tr><th>Feature</th><th>Data Catalog</th><th>ETL jobs</th></tr>
+    <tr><td>Rule <b>recommendations</b></td><td>✅</td><td>❌</td></tr>
+    <tr><td><b>Identify the records</b> that failed</td><td>❌</td><td>✅</td></tr>
+    <tr><td>Monitoring at catalog / database level</td><td>✅ (evaluation configurations)</td><td>❌</td></tr>
+    <tr><td>Auto scaling, Glue Flex</td><td>❌</td><td>✅</td></tr>
+    <tr><td>EventBridge, CloudWatch, results to S3, CloudFormation, ML anomaly detection, dynamic rules</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Incremental data quality</td><td>Pushdown predicates</td><td>Glue job bookmarks</td></tr>
+  </table>
+  <h3>Quarantining bad rows in ETL (Evaluate Data Quality transform)</h3>
+  <p>Choose “Add new columns to indicate data quality errors” and every row gets: <code>DataQualityRulesPass</code>, <code>DataQualityRulesFail</code>, <code>DataQualityRulesSkip</code>, <code>DataQualityEvaluationResult</code> (Passed/Failed). Route failed rows to a quarantine path; pass clean rows on to embedding / the FM.</p>
+  <div class="trap">Dataset-level rules (e.g. <code>RowCount</code>, <code>Mean</code>, <code>CustomSql</code>, <code>ColumnCount</code>) <b>can’t</b> flag individual rows — they show up as skipped at row level.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">AWS Glue Data Quality – comparison table</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/tutorial-data-quality.html">Evaluating data quality for ETL jobs in Glue Studio</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.1 · Validate → Alert</div>
+  <h2>Alerting on data quality: EventBridge vs CloudWatch</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Amazon EventBridge (recommended by AWS)</h3>
+      <ul>
+        <li>Event emitted when a ruleset evaluation completes: source <code>aws.glue-dataquality</code>, detail-type <code>Data Quality Evaluation Results Available</code>.</li>
+        <li>Filter on <code>state</code> (e.g. FAILED), table, ruleset, job or <b>score</b>:</li>
+      </ul>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;color:#ffd27a">"detail": { "score": [{ "numeric": ["&lt;=", 0.7] }] }</pre>
+      <p>Targets: SNS, Lambda, SQS… (Lambda can format a nice email).</p>
+    </div>
+    <div class="card b"><h3>Amazon CloudWatch metrics</h3>
+      <ul>
+        <li>Each run emits <code>glue.data.quality.rules.passed</code> and <code>glue.data.quality.rules.failed</code> in the <b>Glue Data Quality</b> namespace (per table, per ruleset).</li>
+        <li>Create a <b>CloudWatch alarm</b> (e.g. failed ≥ 1) → SNS email.</li>
+        <li>Requires the <b>“Publish metrics to Amazon CloudWatch”</b> option on the run.</li>
+      </ul>
+    </div>
+  </div>
+  <p>You can also schedule evaluations (e.g. with Step Functions) and query stored results to build dashboards.</p>
+  <div class="tip">“Alert when the data quality score drops below X with minimal setup” → EventBridge rule on the results event. AWS calls EventBridge the recommended approach; CloudWatch is offered for teams familiar with it.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html">Setting up alerts, deployments, and scheduling</a> · <a href="https://docs.aws.amazon.com/eventbridge/latest/ref/events-ref-glue-dataquality.html">AWS Glue Data Quality events</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.1 · Validate</div>
+  <h2>SageMaker Data Wrangler — visual data prep &amp; quality report</h2>
+  <div class="grid2">
+    <div class="card o"><h3>What it does</h3>
+      <ul>
+        <li>Import, prepare, transform, featurize and analyze data with <b>little or no code</b> (custom Python possible).</li>
+        <li>Built-in <b>transforms</b> (string, numeric, vector formatting; text &amp; date/time embedding; categorical encoding).</li>
+        <li><b>Data Quality and Insights Report</b>: missing values, outliers, target leakage, imbalance.</li>
+        <li>Export to S3, Feature Store, or automate as ML workflows.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Where it lives now</h3>
+      <p>Data Wrangler has been <b>integrated into Amazon SageMaker Canvas</b>. In Canvas you can also explore and transform data with a <b>natural language interface</b>, besides the visual one.</p>
+      <p>Report on a <b>sample</b> (interactive sample up to 200,000 rows) or on the <b>full dataset</b> — the full-dataset report runs as a <b>SageMaker Processing job</b>.</p>
+    </div>
+  </div>
+  <div class="analogy">Glue Data Quality = an automated quality gate in a production pipeline. Data Wrangler = a visual workbench where a person explores and cleans a dataset.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-data-prep.html">Data preparation (Data Wrangler in Canvas)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-analyses.html">Perform EDA – Data Quality and Insights Report</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler.html">Prepare ML Data with Data Wrangler</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.1 · Validate</div>
+  <h2>Custom checks with Lambda + CloudWatch metrics</h2>
+  <p>When a rule is too specific for DQDL (e.g. “is this text in a supported language?”, “is the file parseable?”), write it in <b>AWS Lambda</b>.</p>
+  <div class="arch">
+    <div class="box"><b>S3 upload</b>New object created</div>
+    <div class="box"><b>Lambda</b>Invoked asynchronously with bucket + key</div>
+    <div class="box"><b>Checks</b>Schema, size, empty text, language via Comprehend <code>DetectDominantLanguage</code></div>
+    <div class="box"><b>Route</b>Clean prefix / quarantine prefix</div>
+    <div class="box"><b>CloudWatch</b>Custom metrics → alarms &amp; dashboards</div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card o"><h3>Publishing metrics from Lambda</h3>
+      <ul>
+        <li><b>Embedded metric format (EMF)</b>: write structured JSON (root <code>_aws</code> → <code>CloudWatchMetrics</code>) to stdout; CloudWatch Logs extracts the metrics. No agent needed.</li>
+        <li>Or call <code>PutMetricData</code> directly (for new implementations CloudWatch recommends OpenTelemetry).</li>
+        <li>Or create metric filters on log events.</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Gotchas from the docs</h3>
+      <ul>
+        <li>If the function writes back to the <b>same bucket</b> that triggers it → recursive loop. Use two buckets or a prefix filter.</li>
+        <li>If the function <b>times out</b> before flushing EMF, those metrics are lost.</li>
+        <li>Comprehend language detection works best with ≥ 20 characters.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html">Process S3 event notifications with Lambda</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format_Lambda.html">EMF with Lambda</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html">Publish custom metrics</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-languages.html">Comprehend – Dominant language</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.1 · Cheat sheet</div>
+  <h2>Validation: which tool when?</h2>
+  <table>
+    <tr><th>Requirement</th><th>Pick</th></tr>
+    <tr><td>Declarative quality rules on Data Catalog tables, monitored on a schedule</td><td>Glue Data Quality (Data Catalog)</td></tr>
+    <tr><td>Stop bad rows <b>before</b> they land; find &amp; quarantine failing records</td><td>Glue Data Quality in an ETL job (row-level outcomes)</td></tr>
+    <tr><td>“Don’t know which rules to write”</td><td>Glue DQ rule recommendations (Data Catalog)</td></tr>
+    <tr><td>Thresholds that adapt to history (e.g. row count vs last 3 runs)</td><td>DQDL dynamic rules (<code>last(k)</code>)</td></tr>
+    <tr><td>Hard-to-spot drift without writing rules</td><td>Glue DQ ML anomaly detection</td></tr>
+    <tr><td>Analyst explores a dataset visually; missing values, outliers, leakage</td><td>SageMaker Data Wrangler (Canvas) Data Quality and Insights Report</td></tr>
+    <tr><td>Very custom per-file check on upload</td><td>S3 event → Lambda</td></tr>
+    <tr><td>Alarms / dashboards on quality signals</td><td>CloudWatch metrics &amp; alarms (Glue DQ metrics, or EMF from Lambda)</td></tr>
+    <tr><td>Event-driven notification on DQ result</td><td>EventBridge rule → SNS / Lambda</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">AWS Glue Data Quality</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/dqdl.html">DQDL</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html">DQ alerts</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-data-prep.html">Data Wrangler in Canvas</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.2 · Complex data types</div>
+  <h2>Each data type needs its own processing</h2>
+  <table>
+    <tr><th>Data type</th><th>Typical problem</th><th>AWS option(s)</th></tr>
+    <tr><td><b>Text / documents</b></td><td>PDFs with tables &amp; figures; noisy text</td><td>Bedrock Data Automation (BDA); Bedrock models with <code>document</code> blocks; Knowledge Base parsers</td></tr>
+    <tr><td><b>Images</b></td><td>Model must “see” the picture or you need text from it</td><td>Bedrock multimodal models (<code>image</code> blocks); BDA image output</td></tr>
+    <tr><td><b>Audio</b></td><td>LLMs work on text → speech must become text</td><td><b>Amazon Transcribe</b>; BDA audio output</td></tr>
+    <tr><td><b>Video</b></td><td>Long, mixed visual + speech</td><td>BDA video output; Bedrock models that accept <code>video</code> blocks</td></tr>
+    <tr><td><b>Tabular</b></td><td>Cleaning, encoding, large-scale transforms</td><td><b>SageMaker Processing</b>; Data Wrangler; Glue ETL</td></tr>
+    <tr><td><b>Mixed → search</b></td><td>Retrieve across modalities</td><td>Amazon Nova Multimodal Embeddings</td></tr>
+  </table>
+  <div class="analogy">Before the FM can help, every input has to be turned into something the model accepts — text, or a supported image/document/video block.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda.html">What is Bedrock Data Automation</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API content blocks</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html">What is Amazon Transcribe</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html">SageMaker Processing</a> · <a href="https://docs.aws.amazon.com/nova/latest/userguide/nova-embeddings.html">Nova Multimodal Embeddings</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.2 · Bedrock multimodal models</div>
+  <h2>Sending images, documents and video to Bedrock</h2>
+  <p>In the Converse API, a message’s <code>content</code> is an array of <b>ContentBlocks</b>: <code>text</code>, <code>image</code>, <code>document</code>, <code>video</code>, <code>toolUse</code>, <code>toolResult</code>, <code>guardContent</code>, <code>cachePoint</code>…</p>
+  <div class="grid3">
+    <div class="card o"><h3>image</h3>Formats: <code>png | jpeg | gif | webp</code>. Raw bytes (base64; SDKs encode for you). Without a <code>text</code> block the model describes the image.</div>
+    <div class="card b"><h3>document</h3>Formats: <code>pdf | csv | doc | docx | xls | xlsx | html | txt | md</code>. You <b>must</b> set <code>format</code> and include a <b>text</b> block with the prompt. Use a neutral <code>name</code> (prompt-injection risk).</div>
+    <div class="card g"><h3>video</h3>Formats incl. <code>mp4 | mov | mkv | webm | …</code>. Base64 bytes. Without a <code>text</code> block the model describes the video.</div>
+  </div>
+  <h3>Limits per message (Message API reference)</h3>
+  <ul>
+    <li>Up to <b>20 images</b> (each ≤ 3.75 MB, ≤ 8000×8000 px) and up to <b>5 documents</b> (each ≤ 4.5 MB).</li>
+    <li>Images and documents only in messages with <code>role: "user"</code>.</li>
+    <li><b>S3 URIs</b> (<code>s3Location</code>) instead of bytes: Amazon Nova models only; other models reject them.</li>
+    <li>Not every model supports every block — check the model’s supported features.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Inference using Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Message.html">Message</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ImageBlock.html">ImageBlock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_DocumentBlock.html">DocumentBlock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_VideoBlock.html">VideoBlock</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.2 · Multimodal pipelines</div>
+  <h2>Amazon Bedrock Data Automation (BDA)</h2>
+  <p>Uses generative AI to turn <b>unstructured</b> documents, images, video and audio into <b>structured</b> output — through <b>one API</b>, without orchestrating several models yourself.</p>
+  <div class="grid3">
+    <div class="card o"><h3>Standard output</h3>Default, modality-specific insights. Examples: document summaries, video scene summaries, audio transcripts (with speaker / channel labels), content moderation.</div>
+    <div class="card b"><h3>Custom output (blueprints)</h3>For <b>documents, images and audio</b>. A blueprint lists the fields you want extracted (and their format). Build your own or pick from the blueprint catalog.</div>
+    <div class="card g"><h3>Projects</h3>Group standard-output configs + blueprints per modality. Referenced in <code>InvokeDataAutomationAsync</code>.</div>
+  </div>
+  <ul style="margin-top:14px">
+    <li>Use cases: intelligent document processing, media analysis, richer RAG inputs.</li>
+    <li>Built-in safeguards such as <b>visual grounding</b> and <b>confidence scores</b>.</li>
+    <li>Can be used as the <b>parser</b> for Amazon Bedrock Knowledge Bases (next slides).</li>
+  </ul>
+  <div class="tip">“Extract fields from invoices / forms / call recordings into JSON without building a custom pipeline” → BDA with a blueprint (custom output).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda.html">What is Bedrock Data Automation</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda-how-it-works.html">How BDA works</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/audio-processing.html">BDA – Audio</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.2 · Audio</div>
+  <h2>Amazon Transcribe — speech to text for your FM</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Modes</h3>
+      <ul>
+        <li><b>Batch</b>: media files in <b>S3</b> → JSON transcript (to a service-managed or your own bucket). Job queueing available.</li>
+        <li><b>Streaming</b>: real-time media streams.</li>
+      </ul>
+      <h3>Speaker diarization</h3>
+      Distinguish up to <b>30 speakers</b>, labeled <code>spk_0</code>…<code>spk_29</code> in a <code>speaker_labels</code> section — useful for “who said what” before summarizing a call.
+    </div>
+    <div class="card b"><h3>Improve accuracy</h3>
+      <ul>
+        <li><b>Custom vocabulary</b>: specific words — brand names, acronyms, proper nouns (word-level).</li>
+        <li><b>Custom language model</b>: learns <i>context</i> from lots of domain text (e.g. “floe” vs “flow”).</li>
+      </ul>
+      <h3>Protect &amp; clean</h3>
+      <ul>
+        <li><b>PII redaction</b>: redacted transcript, optionally plus an unredacted one. Streaming can also <i>identify</i> PII without redacting.</li>
+        <li><b>Vocabulary filters</b>: <code>mask</code> (***), <code>remove</code>, or <code>tag</code> words.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">AWS warns redaction may not catch every instance (ML is predictive), and it does <b>not</b> meet HIPAA de-identification requirements. Review the output.</div>
+  <div class="trap">Don’t put PII/PHI into a custom vocabulary. And when a custom language model is active, custom vocabulary effects such as <code>DisplayAs</code> are not applied.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/transcribe/latest/dg/how-input.html">Data input and output</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/diarization.html">Diarization</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/improving-accuracy.html">Improving accuracy</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/custom-vocabulary.html">Custom vocabularies</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html">PII redaction</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/vocabulary-filtering.html">Vocabulary filtering</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.2 · Tabular &amp; heavy processing</div>
+  <h2>SageMaker Processing — run your scripts on managed compute</h2>
+  <div class="flow">
+    <div class="step">Input in S3<br><span class="muted" style="font-weight:400">(or Athena / Redshift)</span></div><div class="arrow">→</div>
+    <div class="step">SageMaker launches instances<br>+ processing container</div><div class="arrow">→</div>
+    <div class="step">Your script reads<br><code>/opt/ml/processing/…</code></div><div class="arrow">→</div>
+    <div class="step">Output uploaded to S3<br>resources released</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>What for</h3>Pre- and post-processing, feature engineering, model evaluation — on fully managed infrastructure (start with <code>CreateProcessingJob</code> or the SageMaker Python SDK).</div>
+    <div class="card b"><h3>Containers</h3>Built-in containers (e.g. <b>scikit-learn</b>, <b>Apache Spark</b>) or <b>bring your own container</b> for any custom library.</div>
+  </div>
+  <ul>
+    <li><code>ProcessingInput</code> / <code>ProcessingOutput</code> map S3 URIs to local paths that must start with <code>/opt/ml/processing/</code>.</li>
+    <li>Scale out across instances: S3 input as <code>FullyReplicated</code> (all data to every instance) or <code>ShardedByS3Key</code> (one shard per instance).</li>
+  </ul>
+  <div class="tip">Large dataset, custom Python/Spark logic, needs more resources or time than a single Lambda invocation → SageMaker Processing job.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html">Data transformation workloads with SageMaker Processing</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/byoc-input-and-output.html">Processing container input/output</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_ProcessingS3Input.html">ProcessingS3Input</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.2 · Multimodal RAG ingestion</div>
+  <h2>Knowledge Base parsers &amp; multimodal embeddings</h2>
+  <table>
+    <tr><th>Parser</th><th>What it handles</th><th>Cost</th></tr>
+    <tr><td><b>Bedrock default parser</b></td><td><b>Text only</b> (.txt, .md, .html, .doc/.docx, .xls/.xlsx, .pdf)</td><td>No usage charge</td></tr>
+    <tr><td><b>Bedrock Data Automation</b></td><td>Figures, charts, tables in PDFs + .jpeg/.png images — no extra prompting</td><td>Per page / image</td></tr>
+    <tr><td><b>Foundation model as parser</b></td><td>Same multimodal elements; you can <b>customize the parsing prompt</b></td><td>Per input/output token</td></tr>
+  </table>
+  <ul>
+    <li>If BDA or an FM parser is selected, it parses <b>all</b> PDFs (even text-only ones) — and you pay for it.</li>
+    <li>If BDA / FM parsing fails for a file, the default parser is used instead. FM parser: total file size across all files ≤ 100 GB.</li>
+    <li>Extracted figures/images can be stored in an S3 destination and returned in responses or source attribution.</li>
+  </ul>
+  <div class="card p" style="margin-top:12px"><h3>Amazon Nova Multimodal Embeddings</h3>One model for text, documents, images, video and audio in a <b>unified semantic space</b> → cross-modal search. Dimensions 3072 / 1024 / 384 / 256; sync and async APIs (async segments long text, video, audio).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">Parsing options for your data source</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_ParsingConfiguration.html">ParsingConfiguration</a> · <a href="https://docs.aws.amazon.com/nova/latest/userguide/nova-embeddings.html">Using Nova Embeddings</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.2 · Architecture</div>
+  <h2>An advanced multimodal pipeline (illustrative)</h2>
+  <div class="arch">
+    <div class="box"><b>Landing S3</b>Mixed uploads: PDFs, images, calls, CSVs</div>
+    <div class="box"><b>Router (Lambda)</b>Checks type &amp; basic validity; routes by modality</div>
+    <div class="box"><b>Processors</b>Audio → Transcribe<br>Docs/images/video → BDA<br>Tables → SageMaker Processing / Glue</div>
+    <div class="box"><b>Quality gate</b>Glue Data Quality / Lambda checks; CloudWatch metrics; quarantine</div>
+    <div class="box"><b>Consumers</b>Bedrock Converse calls, Knowledge Base ingestion, batch inference</div>
+  </div>
+  <h3>Design ideas behind it</h3>
+  <ul>
+    <li><b>Convert to text or structured JSON early</b> — every downstream step gets simpler.</li>
+    <li><b>Validate after each transformation</b>, not only at the start (a transcript can be empty, a parse can fail).</li>
+    <li><b>Separate prefixes/buckets</b> for raw, processed and quarantined data (also avoids Lambda trigger loops).</li>
+    <li><b>Event-driven</b> (S3 events, EventBridge) for new files; <b>batch</b> jobs for backfills.</li>
+  </ul>
+  <p class="muted">This is a composition of documented services for study purposes, not a single official AWS reference architecture.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html">Lambda with S3</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/how-input.html">Transcribe input/output</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda.html">BDA</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html">SageMaker Processing</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html">Glue DQ alerts</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.3 · Format for Bedrock</div>
+  <h2>Anatomy of a Converse request</h2>
+  <div class="grid2">
+<pre style="background:#0b1220;padding:14px;border-radius:10px;color:#ffd27a;font-size:.9rem;overflow-x:auto">{
+  "modelId": "&lt;model or inference profile&gt;",
+  "system": [
+    { "text": "You are a support assistant. Answer in 3 bullets." }
+  ],
+  "messages": [
+    { "role": "user",
+      "content": [ { "text": "How do I reset my router?" } ] }
+  ],
+  "inferenceConfig": {
+    "maxTokens": 512,
+    "temperature": 0.2,
+    "topP": 0.9,
+    "stopSequences": ["###"]
+  },
+  "additionalModelRequestFields": { "top_k": 200 }
+}</pre>
+    <div>
+      <ul>
+        <li><b>system</b> — instructions / persona, separate from the chat turns.</li>
+        <li><b>messages</b> — the conversation (<code>role</code> + <code>content</code> blocks).</li>
+        <li><b>inferenceConfig</b> — base parameters common to all models: <code>maxTokens</code>, <code>stopSequences</code>, <code>temperature</code>, <code>topP</code>.</li>
+        <li><b>additionalModelRequestFields</b> — model-specific params (e.g. <code>top_k</code> for Claude).</li>
+        <li>Also: <code>toolConfig</code>, <code>guardrailConfig</code>, <code>promptVariables</code> (Prompt management), <code>requestMetadata</code>, <code>serviceTier</code>, <code>outputConfig</code>.</li>
+      </ul>
+      <div class="trap">If you don’t set <code>maxTokens</code>, a model-specific default applies — often lower than the max. Truncated output shows <code>stopReason: "max_tokens"</code>.</div>
+    </div>
+  </div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Inference using Converse API – Request fields</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.3 · Format for Bedrock</div>
+  <h2>Converse vs InvokeModel vs batch JSONL</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Converse / ConverseStream</h3>One consistent format for all models that support messages → write once, switch <code>modelId</code>. Responses normalized to <code>output</code>, <code>stopReason</code>, <code>usage</code>, <code>metrics</code>.</div>
+    <div class="card b"><h3>InvokeModel</h3>Body in the <b>model’s native format</b>. Example (Anthropic Claude):
+<pre style="background:#0b1220;padding:8px;border-radius:8px;color:#ffd27a;font-size:.8rem">{"anthropic_version":"bedrock-2023-05-31",
+ "max_tokens":1024,
+ "messages":[{"role":"user",
+   "content":"..."}]}</pre></div>
+    <div class="card g"><h3>Batch inference</h3><code>.jsonl</code> file in S3, one record per line:
+<pre style="background:#0b1220;padding:8px;border-radius:8px;color:#ffd27a;font-size:.8rem">{"recordId":"CALL01",
+ "modelInput":{...}}</pre>
+      <code>modelInput</code> = InvokeModel body (default) or Converse body if <code>modelInvocationType</code> = <code>Converse</code>.</div>
+  </div>
+  <ul style="margin-top:12px">
+    <li>Batch: output order is <b>not guaranteed</b> to match input order → keep a meaningful <code>recordId</code> (Bedrock adds one if you omit it).</li>
+    <li>With Mistral AI and Meta models, Converse embeds your input in the model-specific prompt template for you.</li>
+  </ul>
+  <div class="tip">“Minimal code changes when switching models” → Converse. “Need a provider-specific field the normalized API drops” → <code>additionalModelRequestFields</code> / <code>additionalModelResponseFieldPaths</code>, or InvokeModel.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-messages-api.html">Anthropic Messages API on Bedrock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-data.html">Format batch inference data</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-create.html">Create a batch inference job</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.3 · Conversation formatting</div>
+  <h2>Formatting dialogs for chat applications</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Rules of the road</h3>
+      <ul>
+        <li>Each message has a <code>role</code>: <code>user</code> (prompt) or <code>assistant</code> (model reply).</li>
+        <li>The model call is <b>stateless</b>: Bedrock doesn’t store your content. To keep context, <b>send all previous messages</b> again with each request.</li>
+        <li>Put persona/instructions in <code>system</code>, not as a fake user turn.</li>
+        <li>Images/documents go only in <code>user</code> messages.</li>
+        <li>With reasoning models, pass reasoning blocks back with their text and <b>signature</b> unmodified.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Multi-turn example</h3>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;color:#ffd27a;font-size:.85rem">"messages": [
+ {"role":"user","content":[{"text":"Plan a 3-day Rome trip"}]},
+ {"role":"assistant","content":[{"text":"Day 1: ..."}]},
+ {"role":"user","content":[{"text":"Make day 2 cheaper"}]}
+]</pre>
+      <p>The same shape (with <code>"schemaVersion": "bedrock-conversation-2024"</code> and <code>system</code>) is used for conversational <b>fine-tuning data</b>.</p>
+    </div>
+  </div>
+  <div class="analogy">The model has no memory between calls — like a new support agent each time. You hand over the whole chat transcript so they can pick up where the last one stopped.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API – messages, system, reasoningContent</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Message.html">Message</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ReasoningTextBlock.html">ReasoningTextBlock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-prepare.html">Prepare data for fine-tuning</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.3 · Format for SageMaker AI</div>
+  <h2>Structured data for SageMaker AI endpoints</h2>
+  <div class="grid2">
+    <div class="card o"><h3>InvokeEndpoint basics</h3>
+      <ul>
+        <li><code>Body</code> is passed as-is to the model; its format is declared by the <code>ContentType</code> header; <code>Accept</code> says what you want back.</li>
+        <li>Real-time <code>Body</code> max ≈ <b>6 MB</b> (6,291,456 bytes). <code>InvokeEndpointAsync</code> takes inline payloads up to 128,000 bytes or an S3 <code>InputLocation</code>.</li>
+        <li>You serialize the request and deserialize the response; the container handles the rest.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Common formats</h3>
+      <ul>
+        <li><code>text/csv</code>: <code>1.5,16.0,14,23.0</code> — <b>feature order must match training</b>, and apply the <b>same transformations</b> as at training time.</li>
+        <li><code>application/json</code>: <code>{"instances":[{"features":[...]}]}</code></li>
+        <li><code>application/jsonlines</code>: one record per line (recommended response type for batch transform).</li>
+      </ul>
+    </div>
+  </div>
+  <h3>LLMs on the Large Model Inference (LMI) container</h3>
+  <table>
+    <tr><th>Schema</th><th>Body shape</th></tr>
+    <tr><td>Chat Completions (OpenAI-compatible) — tool calling, reasoning, multimodal</td><td><code>{"messages":[{"role":"user","content":"..."}],"max_tokens":256}</code></td></tr>
+    <tr><td>TGI (backward compatibility)</td><td><code>{"inputs":"...","parameters":{"max_new_tokens":256}}</code></td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_runtime_InvokeEndpoint.html">InvokeEndpoint</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_runtime_InvokeEndpointAsync.html">InvokeEndpointAsync</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/cdf-inference.html">Common data formats for inference</a> · <a href="https://aws.amazon.com/blogs/machine-learning/supercharge-your-llm-performance-with-amazon-sagemaker-large-model-inference-container-v15/">LMI container v15 blog</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.4 · Enhance input quality</div>
+  <h2>Use Bedrock itself to clean and reformat text</h2>
+  <p>A cheap FM call can turn messy input (emails, OCR text, chat logs) into clean, consistent text or JSON <b>before</b> the main FM call.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Prompt design guidance (Bedrock user guide)</h3>
+      <ul>
+        <li>Simple, clear and <b>complete</b> instructions</li>
+        <li>Put the question/instruction at the <b>end</b> of the prompt</li>
+        <li>Use <b>separator characters</b> to mark sections</li>
+        <li>Use <b>output indicators</b> (say what format you want)</li>
+        <li>Control variability with inference parameters (e.g. lower temperature)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Structured outputs</h3>
+      <ul>
+        <li>Constrains the response to <b>your JSON schema</b> (Converse: <code>outputConfig.textFormat</code>; Claude InvokeModel: <code>output_config.format</code>; open-weight: <code>response_format</code>) or <code>strict: true</code> tool definitions.</li>
+        <li>Every object must set <code>"additionalProperties": false</code>.</li>
+        <li>First use of a new schema compiles a grammar (up to ~90 s); cached for 24 h.</li>
+        <li>Supported on specific models only.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Normalize free-text customer emails into a fixed JSON record, with no parsing failures” → Bedrock with structured outputs (JSON schema).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/design-a-prompt.html">Design a prompt</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Get validated JSON results from models</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.4 · Enhance input quality</div>
+  <h2>Amazon Comprehend — entities, PII and language</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Entity detection</h3>
+      Types: <code>PERSON</code>, <code>LOCATION</code>, <code>ORGANIZATION</code>, <code>DATE</code>, <code>QUANTITY</code>, <code>EVENT</code>, <code>COMMERCIAL_ITEM</code>, <code>TITLE</code>, <code>OTHER</code>. Each with a <b>confidence score</b> and offsets → filter low scores.
+      <ul>
+        <li><code>DetectEntities</code> (real-time), <code>BatchDetectEntities</code>, <code>StartEntitiesDetectionJob</code> (async).</li>
+        <li><b>Custom entity recognition</b> for business-specific entities (e.g. product codes); up to 25 custom entities per model.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>PII &amp; language</h3>
+      <ul>
+        <li><b>PII</b> in English or Spanish text: <i>locate</i> in real time or async; <i>redact</i> <b>only with an async batch job</b>.</li>
+        <li><code>DetectDominantLanguage</code> → route text to the right prompt / model; ≥ 20 characters recommended.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>How entities improve FM answers</h3>
+  <ul>
+    <li>Add extracted entities as <b>metadata</b> (e.g. product, customer org, date) → better filtering and retrieval.</li>
+    <li>Pass them as <b>explicit context</b> in the prompt (“Products mentioned: …”) so the FM focuses on what matters.</li>
+    <li>Strip PII <b>before</b> text is stored, embedded or sent on.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-entities.html">Comprehend – Entities</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend – PII</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-languages.html">Comprehend – Dominant language</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/custom-entity-recognition.html">Custom entity recognition</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Skill 1.3.4 · Enhance input quality</div>
+  <h2>Lambda for normalization — the cheap, fast fixes</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Typical normalization steps</h3>
+      <ul>
+        <li>Trim whitespace, fix encoding, remove boilerplate/HTML</li>
+        <li>Standardize dates, units, currencies, casing</li>
+        <li>De-duplicate records; drop empty or too-short text</li>
+        <li>Map synonyms/codes to canonical values</li>
+        <li>Add metadata (source, timestamp, entities)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Putting 1.3.4 together</h3>
+      <div class="flow" style="flex-direction:column;align-items:stretch">
+        <div class="step">Lambda: normalize</div>
+        <div class="arrow center">↓</div>
+        <div class="step">Comprehend: language, entities, PII</div>
+        <div class="arrow center">↓</div>
+        <div class="step">Bedrock (small model): reformat to schema</div>
+        <div class="arrow center">↓</div>
+        <div class="step">Main FM call / embedding</div>
+      </div>
+    </div>
+  </div>
+  <div class="analogy">Clean, consistent input reduces the work the FM has to do to “figure out” what you mean — so answers become more consistent from request to request.</div>
+  <p class="muted">Normalization steps above are general data-hygiene practices; pick the ones your data needs.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html">Lambda with S3</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-entities.html">Comprehend entities</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/design-a-prompt.html">Design a prompt</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet · all skills</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Think…</th></tr>
+    <tr><td>Rule-based quality checks on lake tables; serverless; quality score</td><td>AWS Glue Data Quality (DQDL)</td></tr>
+    <tr><td>Find and quarantine the exact bad rows during ETL</td><td>Glue DQ in ETL job, row-level outcomes</td></tr>
+    <tr><td>Notify when DQ fails / score below threshold</td><td>EventBridge rule (or CloudWatch alarm on Glue DQ metrics)</td></tr>
+    <tr><td>Visual exploration; missing values, outliers, target leakage</td><td>Data Wrangler Data Quality and Insights Report (Canvas)</td></tr>
+    <tr><td>Call recordings → text, who-said-what, product names, PII removed</td><td>Transcribe: diarization + custom vocabulary + PII redaction</td></tr>
+    <tr><td>Extract fields from docs / images / audio into JSON, one API</td><td>Bedrock Data Automation (blueprints)</td></tr>
+    <tr><td>RAG over PDFs full of charts &amp; tables</td><td>KB parser: BDA or foundation model (not the default parser)</td></tr>
+    <tr><td>Large custom Python/Spark preprocessing on tabular data</td><td>SageMaker Processing job</td></tr>
+    <tr><td>Swap models without changing request code; multi-turn chat</td><td>Converse API (messages + system)</td></tr>
+    <tr><td>Thousands of prompts, no real-time need</td><td>Batch inference JSONL (<code>recordId</code> + <code>modelInput</code>)</td></tr>
+    <tr><td>Tabular model on a SageMaker endpoint</td><td><code>text/csv</code> in training feature order (or JSON <code>instances</code>)</td></tr>
+    <tr><td>Extract people/orgs/dates; redact PII from text</td><td>Amazon Comprehend (PII redaction = async job)</td></tr>
+    <tr><td>Messy text → strict JSON reliably</td><td>Bedrock structured outputs</td></tr>
+  </table>
+  <div class="src">Sources: see the individual skill slides.</div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 1.3 questions</h2>
+  <div class="trap">Expecting Glue DQ <b>rule recommendations</b> in an ETL job, or <b>row-level bad-record identification</b> on the Data Catalog — it’s the other way around.</div>
+  <div class="trap">Using hard-coded thresholds for data that grows over time — DQDL <b>dynamic rules</b> (<code>avg(last(n))</code>) adapt to history.</div>
+  <div class="trap">Expecting Glue DQ CloudWatch metrics without enabling “Publish metrics to Amazon CloudWatch”.</div>
+  <div class="trap">Looking for Data Wrangler only in Studio Classic — it’s now integrated into SageMaker Canvas.</div>
+  <div class="trap">Using the KB <b>default parser</b> for PDFs with charts/tables — it outputs text only.</div>
+  <div class="trap">Sending a <code>document</code> block without a <code>format</code> or without an accompanying <code>text</code> block → ValidationException.</div>
+  <div class="trap">Assuming Bedrock remembers the conversation — you must resend the history.</div>
+  <div class="trap">Real-time Comprehend PII redaction — redaction requires an <b>asynchronous</b> job (real-time can only locate).</div>
+  <div class="trap">Treating Transcribe PII redaction as HIPAA de-identification — AWS says it isn’t.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">Glue Data Quality</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html">DQ alerts</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-data-prep.html">Data Wrangler in Canvas</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">KB parsing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend PII</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html">Transcribe PII redaction</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A company ingests product manuals into a data lake that feeds a RAG application. It must stop incomplete or duplicate records <b>before</b> they land, and send the exact failing records to a quarantine location.
+    <ul class="opts">
+      <li>A. Glue Data Quality on the Data Catalog table with rule recommendations</li>
+      <li>B. Glue Data Quality in a Glue ETL job (Evaluate Data Quality transform) with row-level outcome columns</li>
+      <li>C. A CloudWatch alarm on Lambda error count</li>
+      <li>D. A Data Wrangler Quick Model analysis</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. ETL-based data quality is <i>proactive</i> and supports identifying the records that failed (<code>DataQualityEvaluationResult</code>, etc.). Data Catalog evaluation doesn’t identify failing records.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>2.</b> The data team wants an email whenever a Glue Data Quality evaluation produces a score of 70% or lower, with as little custom code as possible.
+    <ul class="opts">
+      <li>A. EventBridge rule on “Data Quality Evaluation Results Available” with a numeric filter on <code>score</code> ≤ 0.7, targeting an SNS topic</li>
+      <li>B. A scheduled Lambda that polls every result each minute</li>
+      <li>C. AWS CloudTrail data events on the S3 bucket</li>
+      <li>D. A Data Wrangler Data Quality and Insights Report</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Glue DQ emits EventBridge events on completion; AWS recommends EventBridge for alerts and documents a score-threshold pattern.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>3.</b> A contact center wants Bedrock to summarize recorded calls. Summaries must attribute statements to agent vs customer, spell product names correctly, and must not contain card numbers.
+    <ul class="opts">
+      <li>A. Send the audio files directly in a Converse <code>document</code> block</li>
+      <li>B. Amazon Comprehend DetectEntities on the audio</li>
+      <li>C. Amazon Transcribe batch jobs with speaker diarization, a custom vocabulary and PII redaction, then send the transcript to Bedrock</li>
+      <li>D. SageMaker Data Wrangler on the audio</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Diarization labels speakers (spk_0…), custom vocabularies fix brand names, PII redaction removes sensitive data. Comprehend works on text, and document blocks don’t accept audio formats.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">Glue Data Quality</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/tutorial-data-quality.html">Glue DQ in ETL</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html">DQ alerts</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/diarization.html">Transcribe diarization</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/custom-vocabulary.html">Custom vocabularies</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html">PII redaction</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_DocumentBlock.html">DocumentBlock</a></div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> A Bedrock Knowledge Base answers poorly about financial reports because important numbers live in charts and tables inside PDFs.
+    <ul class="opts">
+      <li>A. Keep the default parser and increase chunk size</li>
+      <li>B. Convert PDFs to .txt with a Lambda before ingestion</li>
+      <li>C. Use Amazon Transcribe on the PDFs</li>
+      <li>D. Configure Bedrock Data Automation or a foundation model as the parser for the data source</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. The default parser outputs text only; BDA and FM parsers extract figures, charts and tables (with extra cost for all PDFs).</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A chat app must keep multi-turn context and be able to switch between models from different providers without rewriting the request format.
+    <ul class="opts">
+      <li>A. InvokeModel with each provider’s native body; send only the latest user message</li>
+      <li>B. Converse API: instructions in <code>system</code>, full history in <code>messages</code> with alternating <code>user</code>/<code>assistant</code> roles, resent on each call</li>
+      <li>C. Converse API with the system prompt sent as an <code>assistant</code> message</li>
+      <li>D. Rely on Bedrock to store the conversation between calls</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Converse gives one format across models; context is kept by including prior messages in every request. Bedrock doesn’t store your content.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> Before support tickets are embedded for RAG, a team wants to tag each with mentioned organizations, products and dates, and store a copy with personal data redacted. Processing runs nightly.
+    <ul class="opts">
+      <li>A. Amazon Transcribe custom vocabulary</li>
+      <li>B. A Glue DQ <code>ColumnLength</code> rule</li>
+      <li>C. Amazon Comprehend entity detection for metadata, plus an asynchronous Comprehend PII redaction job</li>
+      <li>D. A SageMaker endpoint with <code>text/csv</code> input</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Comprehend detects ORGANIZATION, COMMERCIAL_ITEM, DATE… with confidence scores; PII <i>redaction</i> requires an async batch job — a good fit for a nightly run.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">KB parsing options</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-entities.html">Comprehend entities</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend PII</a></div>
+</section>
+
+<!-- 28 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid2">
+    <div class="card o"><h3>1.3.1 Validate</h3>
+      <ul>
+        <li>Glue Data Quality + DQDL; score = % rules passed</li>
+        <li>Catalog = at rest + recommendations; ETL = proactive + bad-record ID</li>
+        <li>Alerts: EventBridge (recommended) or CloudWatch metrics</li>
+        <li>Data Wrangler (now in Canvas) quality report; Lambda + EMF for custom checks</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>1.3.2 Process</h3>
+      <ul>
+        <li>Audio → Transcribe (diarization, vocab, PII)</li>
+        <li>Docs/images/video/audio → BDA standard or blueprint output</li>
+        <li>Multimodal blocks in Converse (limits!)</li>
+        <li>KB: BDA / FM parser for charts &amp; tables</li>
+        <li>Heavy tabular → SageMaker Processing</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>1.3.3 Format</h3>
+      <ul>
+        <li>Converse: <code>system</code>, <code>messages</code>, <code>inferenceConfig</code>, <code>additionalModelRequestFields</code></li>
+        <li>InvokeModel = native body; batch = JSONL <code>recordId</code>/<code>modelInput</code></li>
+        <li>Resend history; user/assistant roles</li>
+        <li>SageMaker: ContentType; CSV order; JSON instances; LMI messages</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>1.3.4 Enhance</h3>
+      <ul>
+        <li>Lambda normalizes</li>
+        <li>Comprehend: entities, PII (redact = async), language</li>
+        <li>Bedrock reformats; structured outputs guarantee schema</li>
+        <li>Clear prompts with separators &amp; output indicators</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">AWS Glue Data Quality</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/glue/latest/dg/dqdl.html">DQDL reference</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-data-prep.html">Data Wrangler in Canvas</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Bedrock Converse API</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda.html">Bedrock Data Automation</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">KB parsing options</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html">Amazon Transcribe</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/comprehend/latest/dg/how-entities.html">Amazon Comprehend</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html">SageMaker Processing</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/cdf-inference.html">SageMaker inference data formats</a></li>
+  </ul>
+</section>
+
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 1 · Task 1.4 — Design and implement vector store solutions</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 1</div>
+  <h1>Task 1.4: Design and implement vector store solutions</h1>
+  <p class="big muted">Where your RAG “memory” lives: how to pick and structure a vector store, enrich it with metadata, make it fast at scale, connect it to company content, and keep it fresh.</p>
+  <div class="grid3" style="margin-top:24px">
+    <div class="card o"><h3>Skill 1.4.1</h3>Advanced vector database architectures for FM augmentation (Bedrock Knowledge Bases, OpenSearch + Neural plugin, RDS/Aurora + S3, DynamoDB).</div>
+    <div class="card b"><h3>Skill 1.4.2</h3>Metadata frameworks for precision and context (S3 object metadata, custom attributes, tagging for domains).</div>
+    <div class="card g"><h3>Skill 1.4.3</h3>High-performance vector architectures at scale (OpenSearch sharding, multi-index, hierarchical indexing).</div>
+    <div class="card p"><h3>Skill 1.4.4</h3>Integration components that connect to document management systems, knowledge bases and internal wikis.</div>
+    <div class="card r"><h3>Skill 1.4.5</h3>Data maintenance: incremental updates, change detection, automated sync, scheduled refresh.</div>
+  </div>
+  <p class="muted" style="margin-top:24px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html">Amazon Bedrock Managed Knowledge Base</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Choosing an AWS vector database for RAG</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>What a vector store does in RAG</h2>
+  <div class="flow">
+    <div class="step">Source docs<br><span class="muted" style="font-weight:400">S3, wiki, SharePoint…</span></div><div class="arrow">→</div>
+    <div class="step">Parse &amp; chunk</div><div class="arrow">→</div>
+    <div class="step">Embed<br><span class="muted" style="font-weight:400">embedding model</span></div><div class="arrow">→</div>
+    <div class="step">Vector store<br><span class="muted" style="font-weight:400">vectors + text + metadata</span></div><div class="arrow">→</div>
+    <div class="step">Similarity search<br><span class="muted" style="font-weight:400">top-k chunks</span></div><div class="arrow">→</div>
+    <div class="step">FM prompt</div>
+  </div>
+  <p>AWS: a vector database (vector store) is <i>“where Amazon Bedrock stores, updates, and manages the embeddings that represent your data.”</i> Ingestion converts raw data into vector embeddings using the embedding model and configuration you chose.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Why not keyword search?</h3>Vector (k-NN) search measures relevance by <b>meaning</b>, not exact words — “semantic search”. An approximate nearest neighbor (ANN) search returns the vectors most similar to the query vector.</div>
+    <div class="card b"><h3>What Task 1.4 asks of you</h3>Choose the right store, attach the right <b>metadata</b>, tune for <b>scale</b>, wire up <b>sources</b>, and keep the index <b>current</b>.</div>
+  </div>
+  <div class="analogy">A vector store is a library where books are shelved by <i>topic similarity</i> instead of alphabetically. Metadata is the label on the spine (date, author, department) that lets you skip whole shelves.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/retrieval-augmented-generation-options/rag-fully-managed-bedrock.html">RAG options – Knowledge Bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync your data with your KB</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html">DynamoDB vector indexes (ANN)</a> · <a href="https://aws.amazon.com/blogs/big-data/amazon-opensearch-service-101-how-many-shards-do-i-need/">OpenSearch 101 – k-NN &amp; semantic search</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.1 · Architecture choice #1</div>
+  <h2>Amazon Bedrock Knowledge Bases: Managed vs Customer-managed</h2>
+  <table>
+    <tr><th>Feature</th><th>Bedrock Managed KB</th><th>Customer-managed KB</th></tr>
+    <tr><td>Data store</td><td>Auto-scaling store of embeddings, text, metadata and raw files — managed completely by Bedrock</td><td>You choose, provision, scale and update the vector store</td></tr>
+    <tr><td>Search</td><td><code>Retrieve</code> (hybrid search) + <code>AgenticRetrieveStream</code> (splits a query into sub-queries across KBs)</td><td>Choose your own search strategy</td></tr>
+    <tr><td>Embedding / reranking</td><td>Built-in managed embedding model and reranker at no extra cost (or bring a Bedrock model)</td><td>Any Bedrock embedding model; reranker of your choice</td></tr>
+    <tr><td>Connectors</td><td>7 native: S3, SharePoint, Confluence, Web Crawler, Google Drive, OneDrive, Custom</td><td>S3 and Custom (Confluence, SharePoint, Salesforce, Web crawler in <b>preview</b>)</td></tr>
+    <tr><td>Infrastructure</td><td>None required</td><td>You provision and maintain the vector DB, with direct access to it</td></tr>
+    <tr><td>Best for</td><td>End-to-end managed RAG, native connectors, agentic retrieval</td><td>Custom vector DB configurations</td></tr>
+  </table>
+  <div class="tip">AWS now recommends a <b>Bedrock Managed Knowledge Base</b> “for optimized combination of ease-of-use, accuracy and cost”. If the question stresses <b>control over the vector DB</b> (index settings, specific engine, direct SQL access) → customer-managed.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html">Build a managed knowledge base – Managed vs Customer-managed</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_DataSourceConfiguration.html">DataSourceConfiguration (preview connectors)</a> · <a href="https://aws.amazon.com/blogs/machine-learning/fine-grained-access-control-for-amazon-bedrock-managed-knowledge-base-tools/">Managed KB Retrieve / AgenticRetrieveStream</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.1 · Architecture choice #2</div>
+  <h2>Vector stores you can plug into a customer-managed KB</h2>
+  <p>API <code>StorageConfiguration.type</code>: <code>OPENSEARCH_SERVERLESS | OPENSEARCH_MANAGED_CLUSTER | RDS | NEPTUNE_ANALYTICS | S3_VECTORS | PINECONE | REDIS_ENTERPRISE_CLOUD | MONGO_DB_ATLAS</code></p>
+  <table>
+    <tr><th>Store</th><th>AWS positioning</th><th>Pick when…</th></tr>
+    <tr><td><b>OpenSearch Serverless</b></td><td>Knowledge-management RAG; full-text search + analytics; billions of vectors. Bedrock can <b>quick-create</b> it for you.</td><td>General default, want hybrid keyword + vector</td></tr>
+    <tr><td><b>OpenSearch Service managed cluster</b></td><td>Distributed cluster you size and tune</td><td>Need shard/instance-level control at large scale</td></tr>
+    <tr><td><b>Aurora PostgreSQL (pgvector)</b></td><td>Relational DB with vector RAG; SQL + ACID</td><td>Team already on PostgreSQL; join vectors with relational data</td></tr>
+    <tr><td><b>Neptune Analytics</b></td><td>Graph-based vector search for <b>GraphRAG</b></td><td>Relationships between entities matter</td></tr>
+    <tr><td><b>Amazon S3 Vectors</b></td><td>Cost-optimized vector RAG; ~100 ms+ latency; up to 2 billion vectors per index</td><td>Large, infrequently queried corpora, cost first</td></tr>
+  </table>
+  <div class="trap">Changing the vector store later is not a setting tweak — in CloudFormation the KB <code>StorageConfiguration</code> is <b>“Update requires: Replacement”</b>. Choose deliberately.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_StorageConfiguration.html">StorageConfiguration API</a> · <a href="https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-bedrock-knowledgebase-storageconfiguration.html">AWS::Bedrock::KnowledgeBase StorageConfiguration</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Prescriptive Guidance – Vector database comparison</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/retrieval-augmented-generation-options/rag-fully-managed-bedrock.html">RAG options – vector databases</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.1 · Hierarchical organization</div>
+  <h2>Hierarchical chunking &amp; GraphRAG</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Hierarchical chunking (Knowledge Bases)</h3>
+      <ul>
+        <li>Content is organized into nested <b>parent</b> and <b>child</b> chunks. You set max parent tokens, max child tokens and overlap tokens.</li>
+        <li>Search runs on small, precise <b>child</b> chunks, which are then <b>replaced by their parent</b> to give the FM broader context.</li>
+        <li>Because children collapse into parents, you may get <b>fewer results</b> than requested.</li>
+        <li><b>Not recommended with S3 vector buckets</b> (metadata size limits with large token counts).</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>GraphRAG with Neptune Analytics</h3>
+      <ul>
+        <li>Neptune Analytics = graph database with graph algorithms + vector search, “ideal for GraphRAG use cases”.</li>
+        <li>In the KB console: <b>Quick create a new vector store → Amazon Neptune Analytics (GraphRAG)</b>.</li>
+        <li>Use when answers depend on <b>relationships</b> across documents, not just similar passages.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Hierarchical chunking = find the right <i>sentence</i> with a magnifying glass, then hand the model the whole <i>section</i> it came from.</div>
+  <div class="trap">You can’t change the chunking strategy after connecting the data source — plan the hierarchy up front.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works for knowledge bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">Connect to Amazon S3 (chunking warning)</a> · <a href="https://docs.aws.amazon.com/vector-databases/">Choosing a database for GenAI apps</a> · <a href="https://aws.amazon.com/blogs/machine-learning/announcing-general-availability-of-amazon-bedrock-knowledge-bases-graphrag-with-amazon-neptune-analytics/">KB GraphRAG with Neptune Analytics</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.1 · OpenSearch + Bedrock</div>
+  <h2>OpenSearch Neural plugin with Amazon Bedrock models</h2>
+  <div class="flow">
+    <div class="step">ML connector<br><span class="muted" style="font-weight:400">aws_sigv4 + IAM role</span></div><div class="arrow">→</div>
+    <div class="step">Register model<br><span class="muted" style="font-weight:400">get <code>model_id</code></span></div><div class="arrow">→</div>
+    <div class="step">Ingest pipeline<br><span class="muted" style="font-weight:400">embeds each doc via Bedrock</span></div><div class="arrow">→</div>
+    <div class="step">k-NN index</div><div class="arrow">→</div>
+    <div class="step">Neural query<br><span class="muted" style="font-weight:400">embeds the query via Bedrock</span></div>
+  </div>
+  <ul>
+    <li><b>Remote inference</b> (OpenSearch 2.9+) uses the ML Commons plugin; models are hosted on Bedrock or SageMaker AI and connected with <b>ML connectors</b>.</li>
+    <li>OpenSearch Service provides <b>CloudFormation templates</b> in the console to set up the Bedrock connector and model; you then use the <code>model_id</code> in ingest and search pipelines.</li>
+    <li>The IAM role trusted by <code>ml.opensearchservice.amazonaws.com</code> needs <code>bedrock:InvokeModel</code>; the creator needs <code>iam:PassRole</code>.</li>
+  </ul>
+  <h3>Topic-based segmentation</h3>
+  <p>Store the topic/domain as a normal field next to the vector (OpenSearch supports numbers, booleans, dates, keywords, geopoints alongside vectors) and filter on it — or split topics into separate indexes (see Skill 1.4.3).</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cfn-template.html">CloudFormation for remote inference / semantic search</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-ml-inference.html">ML inference pipelines in OpenSearch Serverless</a> · <a href="https://aws.amazon.com/blogs/big-data/improve-search-results-for-ai-using-amazon-opensearch-service-as-a-vector-database-with-amazon-bedrock/">OpenSearch as a vector DB with Bedrock</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html">Vector search collections</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.1 · Databases you already run</div>
+  <h2>Aurora/RDS + S3 documents, and DynamoDB</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Aurora PostgreSQL + pgvector, documents in S3</h3>
+      <p>Documents stay in an S3 repository; the KB writes chunks + vectors into an Aurora table you create:</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Purpose</th></tr>
+        <tr><td>id</td><td>UUID PK</td><td>Record ID</td></tr>
+        <tr><td>embedding</td><td>vector</td><td>Embeddings (HNSW index)</td></tr>
+        <tr><td>chunks</td><td>text</td><td>Raw chunk text</td></tr>
+        <tr><td>metadata</td><td>JSON</td><td>Bedrock-managed (source attribution)</td></tr>
+        <tr><td>custom_metadata</td><td>JSONB</td><td>Optional; your metadata files (GIN index)</td></tr>
+      </table>
+      <p class="muted">Aurora cluster must be in the same account as the KB. pgvector supports HNSW and IVFFlat and also runs on RDS for PostgreSQL.</p>
+    </div>
+    <div class="card b"><h3>Amazon DynamoDB</h3>
+      <ul>
+        <li><b>Native vector indexes</b>: store embeddings next to operational items; query with the <code>SearchVectors</code> API (ANN, <code>TopK</code> 1–100) — no separate vector DB or replication pipeline.</li>
+        <li>Managed with <code>CreateTable</code>/<code>UpdateTable</code> (<code>VectorIndexes</code>).</li>
+        <li>Need <b>full-text, analytics or hybrid</b> search too? Use the <b>zero-ETL integration with OpenSearch Service</b> (initial export to S3, then DynamoDB Streams replication; requires PITR).</li>
+        <li>Classic pattern: DynamoDB holds item metadata; OpenSearch holds the vectors (Bedrock connector embeds on ingest).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Prerequisites for your own vector store (Aurora)</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/retrieval-augmented-generation-options/rag-custom-retrievers.html">Retrievers for RAG – pgvector</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html">Using vector indexes in DynamoDB</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_SearchVectors.html">SearchVectors API</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ddb-and-amazon-bedrock.html">DynamoDB zero-ETL with OpenSearch</a> · <a href="https://aws.amazon.com/blogs/database/vector-search-for-amazon-dynamodb-with-zero-etl-for-amazon-opensearch-service/">Vector search for DynamoDB with zero-ETL</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.1 · Choosing</div>
+  <h2>Picking a vector database (AWS guidance)</h2>
+  <table>
+    <tr><th>Service</th><th>Best for (per AWS)</th><th>Scale / latency notes</th></tr>
+    <tr><td>OpenSearch Service</td><td>High-throughput, low-latency queries; full-text + analytics; scale horizontally</td><td>Billions of vectors; HNSW / IVF</td></tr>
+    <tr><td>Aurora / RDS PostgreSQL + pgvector</td><td>Hybrid SQL + vector workloads; existing PostgreSQL teams</td><td>Millions of vectors (instance-dependent)</td></tr>
+    <tr><td>Amazon MemoryDB</td><td>Real-time, ultra-low-latency apps</td><td>In-memory; sub-millisecond query latency; millions of vectors per database</td></tr>
+    <tr><td>Neptune Analytics</td><td>GraphRAG, knowledge graphs</td><td>Graph traversals + vectors</td></tr>
+    <tr><td>DocumentDB</td><td>MongoDB-compatible apps that need vectors</td><td>JSON docs + embeddings together</td></tr>
+    <tr><td>DynamoDB vector indexes</td><td>RAG / agent memory where operational data already lives in DynamoDB</td><td>Serverless; <code>SearchVectors</code></td></tr>
+    <tr><td>Amazon S3 Vectors</td><td>Long-term, cost-effective storage; infrequent queries</td><td>2 billion vectors per index; medium throughput, optimized for infrequent queries</td></tr>
+    <tr><td>Amazon Kendra (GenAI index)</td><td>Enterprise search with minimal setup; many connectors</td><td>Fully managed</td></tr>
+  </table>
+  <div class="tip">Match the store to what the team <b>already runs</b> and the <b>query pattern</b>: PostgreSQL shop → pgvector; graph relationships → Neptune Analytics; cost over latency → S3 Vectors; lowest latency → MemoryDB.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Vector database comparison</a> · <a href="https://docs.aws.amazon.com/vector-databases/">Choosing a database for your generative AI applications</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.2 · Metadata at the source</div>
+  <h2>The four kinds of S3 object metadata</h2>
+  <table>
+    <tr><th>Type</th><th>What it is</th><th>Key facts</th><th>Good for</th></tr>
+    <tr><td><b>System-defined</b></td><td>Maintained by S3 (e.g. creation date, <code>Last-Modified</code>, size, storage class)</td><td>Creation date is system-controlled — only S3 can change it</td><td>Document <b>timestamps</b>, freshness</td></tr>
+    <tr><td><b>User-defined</b></td><td><code>x-amz-meta-*</code> key-value pairs set at upload</td><td>Max <b>2 KB</b>; <b>can’t be modified</b> after upload (copy the object to change it); keys stored lowercase</td><td>Fixed attributes like <b>author</b></td></tr>
+    <tr><td><b>Object tags</b></td><td>Key-value labels</td><td>Up to <b>10 per object</b>; add/change anytime; usable in IAM/bucket policies, Lifecycle, cost reports</td><td><b>Domain classification</b>, access control</td></tr>
+    <tr><td><b>Annotations</b></td><td>Named data payloads attached after upload</td><td>Up to 1 MB UTF-8 text each; don’t modify the object</td><td>AI-generated summaries, classification results</td></tr>
+  </table>
+  <h3>S3 Metadata (metadata tables)</h3>
+  <p>Automatically captures system + custom metadata into read-only, managed <b>Apache Iceberg</b> tables (in S3 table buckets) that you query with Athena, Redshift, etc. The <b>journal table</b> records changes in near real time; the optional <b>live inventory table</b> shows current state.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html">Working with object metadata</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/tagging-managing.html">Managing object tags</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/metadata-tables-create-configuration.html">Creating metadata table configurations</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.2 · Metadata into the vector store</div>
+  <h2>Knowledge Base metadata files</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Sidecar <code>.metadata.json</code></h3>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;font-size:.85rem;color:#ffd27a;overflow-x:auto">report.pdf
+report.pdf.metadata.json
+{ "metadataAttributes": {
+    "author":     { "value": { "type": "STRING",
+                    "stringValue": "Lisa Thompson" },
+                    "includeForEmbedding": true },
+    "created_date": { "value": { "type": "NUMBER",
+                    "numberValue": 20221205 } } } }</pre>
+      <ul>
+        <li>Same name as the source file + <code>.metadata.json</code>, same folder, max <b>10 KB</b>.</li>
+        <li>CSV files can also carry metadata in columns.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3><code>includeForEmbedding</code></h3>
+      <ul>
+        <li><b>true</b> → the key/value is prepended to the chunk text <b>before embedding</b>, so queries that mention it score higher. It’s not returned in the chunk text.</li>
+        <li><b>false</b> (or simplified <code>{"tag":"value"}</code> format) → stored only for <b>filtering</b>; doesn’t affect similarity.</li>
+      </ul>
+      <h3>Chunk-level metadata</h3>
+      A <b>custom transformation Lambda</b> (<code>POST_CHUNKING</code>) can add metadata per chunk; chunk-level metadata <b>overrides</b> file-level metadata on collisions.
+    </div>
+  </div>
+  <div class="trap">The S3 connector reads metadata from <code>.metadata.json</code> files — S3 tags or <code>x-amz-meta-*</code> headers are not described as KB metadata sources. Copy them into the sidecar (e.g. with a Lambda) if you need to filter on them.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">Connect to Amazon S3 – Document metadata fields</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-metadata.html">Include metadata (CSV)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-custom-transformation.html">Custom transformation Lambda</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.2 · Using metadata at query time</div>
+  <h2>Metadata filtering in Retrieve / RetrieveAndGenerate</h2>
+<pre style="background:#0b1220;padding:12px;border-radius:8px;font-size:.9rem;color:#ffd27a;overflow-x:auto">"retrievalConfiguration": { "vectorSearchConfiguration": { "filter": {
+   "andAll": [
+     { "equals":      { "key": "department", "value": "legal" } },
+     { "greaterThan": { "key": "epoch_modification_time", "value": 1735689600 } }
+   ] } } }</pre>
+  <div class="grid2">
+    <div class="card o"><h3>How it works</h3>
+      <ul>
+        <li>Filtering operators (e.g. <code>equals</code>, <code>greaterThan</code>, <code>lessThan</code>, <code>in</code>, <code>notIn</code>) combined with logical <code>andAll</code> / <code>orAll</code> (up to 5 per group, nestable).</li>
+        <li>Example from AWS: filter on <code>epoch_modification_time</code> to use only the most recent documents.</li>
+        <li>For S3 data sources, the bucket needs at least one <code>.metadata.json</code> file.</li>
+        <li><b>Implicit filtering</b> lets the KB derive filters from the user query automatically — but AWS says don’t use it for access control.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Vector-store prerequisites</h3>
+      <ul>
+        <li><b>OpenSearch Serverless</b>: index must use the <code>faiss</code> engine — with <code>nmslib</code> metadata files are ignored.</li>
+        <li><b>Aurora</b>: AWS recommends the single <code>custom_metadata</code> JSONB column + index; otherwise you need a column per metadata property <b>before</b> ingestion.</li>
+        <li><b>Managed KB</b>: <code>startsWith</code>/<code>stringContains</code> not supported; range operators accept numbers or ISO-8601 date-times.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure and customize queries (filters)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-test-config.html">Managed KB query configuration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync prerequisites (faiss, custom metadata field)</a> · <a href="https://aws.amazon.com/blogs/machine-learning/improve-contract-search-accuracy-with-auto-generated-filters-in-amazon-bedrock/">Implicit filtering</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.2 · Putting a framework together</div>
+  <h2>Designing a metadata framework</h2>
+  <table>
+    <tr><th>Need</th><th>Attribute</th><th>Where it comes from</th><th>How it’s used</th></tr>
+    <tr><td>Freshness / timestamps</td><td><code>created_date</code>, <code>epoch_modification_time</code></td><td>S3 system metadata (<code>Last-Modified</code>) → copied into metadata file</td><td>Range filter: newest policies only</td></tr>
+    <tr><td>Authorship</td><td><code>author</code>, <code>owner_team</code></td><td>User-defined metadata / DMS fields</td><td>Filter or <code>includeForEmbedding</code> to boost</td></tr>
+    <tr><td>Domain classification</td><td><code>domain</code> = legal | hr | finance</td><td>S3 object tags / taxonomy</td><td><code>equals</code>/<code>in</code> filter; route to domain index</td></tr>
+    <tr><td>Multi-tenancy</td><td><code>tenant_id</code></td><td>Application</td><td>Mandatory filter on every query</td></tr>
+    <tr><td>Source attribution</td><td>source URI</td><td>Bedrock-managed metadata</td><td>Citations in the answer</td></tr>
+  </table>
+  <div class="analogy">Good metadata turns “search the whole library” into “search the 2025 HR shelf written by the policy team” — fewer, better chunks reach the FM.</div>
+  <div class="trap">Metadata filtering is <b>not authorization</b>: any caller who can query the KB can change or omit the filter. Build tenant/user filters from the <b>verified identity</b>, never from user input.</div>
+  <div class="tip">Keep a <b>controlled vocabulary</b> for domain tags; free-text values break <code>equals</code> filters. Note that <b>changing only metadata files</b> can be applied without re-embedding (see Skill 1.4.5).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Metadata and filtering</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html">S3 object metadata</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-governance.html">RAG data governance (filtering ≠ authorization)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Metadata-only optimization</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.3 · Scale</div>
+  <h2>OpenSearch sharding strategy</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Sizing rules</h3>
+      <ul>
+        <li>Shard size <b>10–30 GiB</b> when <b>search latency</b> is key (vector/RAG); 30–50 GiB for write-heavy logs.</li>
+        <li>Formula: <code>(source data + room to grow) × (1 + indexing overhead) ÷ desired shard size ≈ primary shards</code> (example uses 10% overhead).</li>
+        <li>You can’t easily change primary shard count → decide <b>before indexing</b> the first document.</li>
+        <li>Spread shards evenly across data nodes.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Guardrails (OpenSearch Lens)</h3>
+      <ul>
+        <li>≤ <b>25 shards per GiB</b> of Java heap.</li>
+        <li>≤ <b>1,000 shards</b> per data node.</li>
+        <li>Too-small shards (&lt;10 GB) → reindex with fewer shards.</li>
+        <li>Use ISM rollover and <b>index aliases</b> to change indexes without app changes.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">More shards ≠ always faster. Each shard costs CPU and memory; too many small shards cause performance issues and out-of-memory errors.</div>
+  <div class="tip">If search latency is high, smaller shards (toward 10 GB) increase parallelism — balanced against extra network fan-out.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/bp-sharding.html">Choosing the number of shards</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/amazon-opensearch-service-lens/aosperf01-bp01.html">OpenSearch Lens AOSPERF01-BP01</a> · <a href="https://aws.amazon.com/blogs/big-data/amazon-opensearch-service-101-how-many-shards-do-i-need/">OpenSearch 101: How many shards</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.3 · Hierarchical indexing</div>
+  <h2>k-NN indexes: HNSW, IVF and memory</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Algorithms &amp; engines</h3>
+      <ul>
+        <li>Approximate k-NN uses ANN algorithms from <b>Faiss</b>, <b>Lucene</b> (and legacy NMSLIB) — preferred once you reach hundreds of thousands of vectors.</li>
+        <li><b>HNSW</b> = <i>Hierarchical</i> Navigable Small Worlds: a layered graph index. Faiss also offers <b>IVF</b> (bucket-based; requires training).</li>
+        <li>Recall knobs for HNSW: <code>m</code>, <code>ef_construction</code>, <code>ef_search</code> — higher = better recall, more memory and indexing time.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Memory on OpenSearch Service domains</h3>
+      <ul>
+        <li>Half of instance RAM goes to the Java heap (up to 32 GiB); k-NN graphs use up to <b>50% of the remaining half</b> by default → 32 GiB RAM ≈ 8 GiB of graphs.</li>
+        <li>Watch the <code>KNNGraphMemoryUsage</code> CloudWatch metric against <code>knn.memory.circuit_breaker.limit</code>.</li>
+        <li>Combine <code>k</code> with <code>size</code>, otherwise you get k results <i>per shard/segment</i>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">HNSW is like an airline network: hop between hub cities on the top layer, then take regional flights on lower layers until you land next to the nearest neighbors.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/knn.html">k-NN search in Amazon OpenSearch Service</a> · <a href="https://docs.opensearch.org/latest/vector-search/vector-search-techniques/approximate-knn/">OpenSearch docs – Approximate k-NN</a> · <a href="https://opensearch.org/docs/latest/search-plugins/knn/performance-tuning/">OpenSearch docs – Performance tuning</a> · <a href="https://aws.amazon.com/blogs/big-data/amazon-opensearch-services-vector-database-capabilities-explained/">OpenSearch vector DB capabilities explained</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.3 · Cost vs latency at scale</div>
+  <h2>Compression, disk mode and serverless capacity</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Quantization</h3>Compress vectors in memory: FP16 (2x), byte/int8 (4x), binary (32x). Less memory, some recall loss.</div>
+    <div class="card b"><h3><code>mode: on_disk</code></h3>Full-precision vectors stay on disk; only compressed vectors in memory, then a <b>rescoring</b> phase. Default <code>on_disk</code> = 32x binary quantization (~97% less memory). P90 latency ~100–200 ms; switching requires a <b>re-index</b>. (<code>in_memory</code> is the low-latency default.)</div>
+    <div class="card g"><h3>OpenSearch Serverless vector collections</h3>Capacity in <b>OCUs</b> (6 GiB memory + vCPU each); min/max OCUs set separately for <b>indexing</b> and <b>search</b> per collection group; scales automatically. Vector data stays on hot storage.</div>
+  </div>
+  <h3>Other levers</h3>
+  <ul>
+    <li><b>Amazon S3 Vectors</b> for very large, rarely queried data where cost matters more than latency.</li>
+    <li>Batch many searches with the <code>_msearch</code> API.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/big-data/cost-optimized-vector-database-introduction-to-amazon-opensearch-service-quantization-techniques/">OpenSearch quantization techniques</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cost-optimization.html">OpenSearch cost optimization – disk-optimized vector search</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-scaling.html">OpenSearch Serverless capacity</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Vector database comparison (S3 Vectors)</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/knn.html">k-NN (_msearch)</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.3 · Multi-index design</div>
+  <h2>One index or many? Specialized domains</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Silo: index per domain / tenant</h3>
+      <ul>
+        <li>Each domain (legal, HR, engineering) gets its own index — or its own KB / data source.</li>
+        <li>Different settings per domain (embedding dimension, chunking, HNSW params).</li>
+        <li>Stronger isolation; route the query to the right index first.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Pool: shared index + domain field</h3>
+      <ul>
+        <li>One index; every doc carries <code>domain</code> / <code>tenant_id</code>.</li>
+        <li>Most efficient use of resources; isolation via filters or OpenSearch fine-grained access control (document-level security).</li>
+        <li>Watch for <b>noisy neighbors</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Hierarchical retrieval patterns</h3>
+  <ul>
+    <li><b>Coarse → fine</b>: pick the domain/index (or filter by metadata) first, then vector search inside it.</li>
+    <li><b>Small-to-big</b>: KB hierarchical chunking — search children, return parents.</li>
+    <li>Use <b>aliases</b> to group or swap indexes transparently.</li>
+  </ul>
+  <div class="tip">“Different departments, different content, must not mix” → separate indexes/KBs or a mandatory metadata filter. “Many small tenants, cost-efficient” → pooled index with tenant filter.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/apn/storing-multi-tenant-saas-data-with-amazon-opensearch-service/">Multi-tenant SaaS data with OpenSearch (silo vs pool)</a> · <a href="https://aws.amazon.com/blogs/big-data/alcion-supports-their-multi-tenant-platform-with-amazon-opensearch-serverless/">Index-per-tenant on OpenSearch Serverless</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/amazon-opensearch-service-lens/aosperf01-bp01.html">OpenSearch Lens (aliases)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">Hierarchical chunking</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.4 · Connect to content</div>
+  <h2>Integration components for DMS, wikis and knowledge bases</h2>
+  <table>
+    <tr><th>Source</th><th>AWS integration</th></tr>
+    <tr><td>SharePoint, OneDrive, Google Drive, Confluence, web sites, S3</td><td><b>Bedrock Managed KB native connectors</b> (credentials in AWS Secrets Manager; optional document-level <b>ACLs</b> checked at query time)</td></tr>
+    <tr><td>Confluence / SharePoint / Salesforce / Web for customer-managed KB</td><td>Self-managed connectors — <b>preview</b>; incremental crawling of new, modified, deleted content</td></tr>
+    <tr><td>Proprietary DMS or anything else</td><td><b>Custom data source</b> + <code>IngestKnowledgeBaseDocuments</code> (inline or S3 content, with metadata) from Lambda / Step Functions</td></tr>
+    <tr><td>Existing enterprise search</td><td><b>Amazon Kendra GenAI index</b> as a KB — reuse indexed content without re-ingesting; Kendra offers 40+ data connectors</td></tr>
+    <tr><td>On-premises / other cloud files</td><td><b>AWS DataSync</b> to copy files to S3 continuously or on a schedule, then S3 data source</td></tr>
+    <tr><td>DynamoDB / operational data</td><td><b>Zero-ETL</b> to OpenSearch (OpenSearch Ingestion) with Bedrock connector for embeddings</td></tr>
+  </table>
+  <div class="trap">Everything synced into a KB is retrievable by anyone with <code>bedrock:Retrieve</code> on it — including data that had permissions at the source. Use ACL-aware retrieval (Managed KB: pass <code>userContext</code> from an authenticated user — it’s filtering, not authorization), separate KBs, or identity-derived metadata filters.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html">Managed KB connectors</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-googledrive-connect.html">Google Drive connector (Secrets Manager, ACL)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html">ACL awareness for data governance</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_DataSourceConfiguration.html">DataSourceConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/custom-data-source-connector.html">Custom data source</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-kendra-genai-index.html">KB with Kendra GenAI index</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Vector DB comparison (Kendra connectors)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">S3 connector (DataSync, bedrock:Retrieve)</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.4 · Reference pattern</div>
+  <h2>A custom connector for a document management system</h2>
+  <div class="arch">
+    <div class="box"><b>DMS / wiki</b>Webhook or change API</div>
+    <div class="box"><b>Amazon EventBridge</b>Route change events</div>
+    <div class="box"><b>AWS Lambda</b>Fetch doc, map fields → metadata (author, date, domain)</div>
+    <div class="box"><b>Bedrock KB</b><code>IngestKnowledgeBaseDocuments</code> / <code>DeleteKnowledgeBaseDocuments</code> on a custom data source</div>
+    <div class="box"><b>Vector store</b>Chunks + vectors + metadata</div>
+  </div>
+  <ul>
+    <li>A <b>custom data source</b> needs no sync job: documents you add, modify or delete with the <code>KnowledgeBaseDocuments</code> APIs become part of both the data source and the KB.</li>
+    <li>You can attach <b>metadata to each document</b> on add/update → feeds Skill 1.4.2 filtering.</li>
+    <li>Ingestion is <b>asynchronous</b>; poll <code>GetKnowledgeBaseDocuments</code> for status before telling users a document is searchable.</li>
+    <li>Store connector credentials in <b>Secrets Manager</b>; give the KB service role least-privilege access.</li>
+  </ul>
+  <p class="muted">Illustrative composition of documented services, not an official AWS reference architecture.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/custom-data-source-connector.html">Connect to a custom data source</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Ingest changes directly into a KB</a> · <a href="https://aws.amazon.com/blogs/machine-learning/build-multi-tenant-agentic-chat-applications-on-enterprise-data-with-amazon-bedrock-managed-knowledge-base/">Document indexing lifecycle</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.5 · Keeping it current</div>
+  <h2>How Knowledge Base sync works (incremental)</h2>
+  <p>Every add/modify/delete in the data source needs a <b>sync</b> (<code>StartIngestionJob</code> or console <b>Sync</b>). Syncing is <b>incremental</b>: only documents changed since the last sync are processed. The first sync crawls everything.</p>
+  <table>
+    <tr><th>Scenario</th><th>What happens</th></tr>
+    <tr><td>No changes detected</td><td>Document skipped</td></tr>
+    <tr><td>Content or metadata changed</td><td>Re-ingested: re-parsed, re-chunked, re-embedded, re-indexed</td></tr>
+    <tr><td>New document</td><td>Only the new document is ingested</td></tr>
+    <tr><td>Document deleted</td><td>Removed from the vector store</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card g"><h3>Metadata-only optimization</h3>If <b>only</b> <code>.metadata.json</code> files changed (not CSV content, no custom transformation Lambda), Bedrock merges new metadata into existing vectors <b>without calling the embedding model</b>.</div>
+    <div class="card b"><h3>Monitoring</h3><code>GetIngestionJob</code> → status <code>COMPLETE</code> and <code>statistics</code> (scanned, new, modified, deleted, failed). <code>ListIngestionJobs</code> for history; <code>StopIngestionJob</code> to stop.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync your data with your Amazon Bedrock knowledge base</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">Incremental syncing</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.5 · Two ways to update</div>
+  <h2>Sync job vs direct ingestion</h2>
+  <table>
+    <tr><th></th><th>Sync (<code>StartIngestionJob</code>)</th><th>Direct ingestion (<code>IngestKnowledgeBaseDocuments</code>)</th></tr>
+    <tr><td>What it does</td><td>Scans the whole data source, indexes what changed</td><td>Indexes the documents you submit, in one step</td></tr>
+    <tr><td>Data sources</td><td>All connector types</td><td>S3 and Custom</td></tr>
+    <tr><td>Batch size</td><td>Whole data source</td><td>Up to 25 documents per API call (10 in console)</td></tr>
+    <tr><td>Best for</td><td>Scheduled / bulk refresh</td><td>Near-real-time single-document updates</td></tr>
+  </table>
+  <div class="trap">With an <b>S3</b> data source, direct-ingested changes are <b>not written to S3</b>. Make the same change in S3, or the <b>next sync overwrites</b> it. And don’t run <code>IngestKnowledgeBaseDocuments</code> and <code>StartIngestionJob</code> at the same time.</div>
+  <div class="tip">Custom data source → no sync needed at all; just call the <code>KnowledgeBaseDocuments</code> APIs.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Ingest changes directly into a knowledge base</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion-add.html">Ingest documents directly</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 1.4.5 · Automation</div>
+  <h2>Change detection, sync workflows and scheduled refresh</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Event-driven (real-time change detection)</h3>
+      <div class="flow"><div class="step">S3 change</div><div class="arrow">→</div><div class="step">EventBridge<br><span class="muted" style="font-weight:400">Object Created / Deleted</span></div><div class="arrow">→</div><div class="step">Lambda</div><div class="arrow">→</div><div class="step">SQS buffer</div><div class="arrow">→</div><div class="step">StartIngestionJob</div></div>
+      SQS buffers requests because ingestion jobs have concurrency/rate quotas (e.g. one job per data source at a time).
+    </div>
+    <div class="card b"><h3>Scheduled refresh</h3>
+      <b>EventBridge Scheduler</b> (cron/rate) → <b>universal target</b> <code>arn:aws:scheduler:::aws-sdk:<i>service</i>:startIngestionJob</code> (service = the AWS SDK service identifier) or a Lambda / Step Functions workflow that starts and polls the job.<br><br>
+      Good for nightly crawls of wikis/connectors where changes can wait.
+    </div>
+    <div class="card g"><h3>Streaming databases</h3>DynamoDB → OpenSearch <b>zero-ETL</b>: initial S3 export, then <b>DynamoDB Streams</b> replicate changes continuously; Bedrock connector embeds on ingest.</div>
+    <div class="card p"><h3>Audit &amp; validation</h3><b>S3 Metadata journal table</b> records uploads/updates/deletes in near real time (SQL via Athena). Compare with ingestion <code>statistics</code>; alert on <code>numberOfDocumentsFailed</code>.</div>
+  </div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/build-and-deploy-an-automatic-sync-solution-for-amazon-bedrock-knowledge-bases/">Automatic sync solution for Bedrock KBs</a> · <a href="https://repost.aws/knowledge-center/bedrock-automatically-sync-data">re:Post – Automatically sync data</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventBridge.html">S3 events to EventBridge</a> · <a href="https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-targets-universal.html">EventBridge Scheduler universal targets</a> · <a href="https://aws.amazon.com/blogs/database/vector-search-for-amazon-dynamodb-with-zero-etl-for-amazon-opensearch-service/">DynamoDB zero-ETL</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/metadata-tables-create-configuration.html">S3 Metadata tables</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Requirement in the question</th><th>Likely answer</th></tr>
+    <tr><td>Fully managed RAG, SharePoint/Confluence, least ops, permissions respected</td><td>Bedrock Managed KB with native connectors + ACLs</td></tr>
+    <tr><td>Need full control of vector DB settings</td><td>Customer-managed KB with your own store (e.g. OpenSearch managed cluster)</td></tr>
+    <tr><td>Precise retrieval but FM needs broader context</td><td>Hierarchical chunking (child search → parent returned)</td></tr>
+    <tr><td>Answers depend on entity relationships</td><td>Neptune Analytics GraphRAG</td></tr>
+    <tr><td>Already on PostgreSQL, join vectors with relational data</td><td>Aurora PostgreSQL + pgvector (S3 for documents)</td></tr>
+    <tr><td>Operational data in DynamoDB, similarity search, no extra DB</td><td>DynamoDB vector indexes (<code>SearchVectors</code>)</td></tr>
+    <tr><td>Embeddings generated inside OpenSearch via Bedrock</td><td>Neural plugin + ML connector + ingest pipeline</td></tr>
+    <tr><td>Billions of vectors, cost first, latency tolerant</td><td>Amazon S3 Vectors</td></tr>
+    <tr><td>Filter by author/date/department</td><td><code>.metadata.json</code> + metadata filter in Retrieve</td></tr>
+    <tr><td>Vector index too big for memory</td><td>Quantization / <code>on_disk</code> mode</td></tr>
+    <tr><td>Search latency high on large OpenSearch index</td><td>Shards 10–30 GiB, planned before indexing</td></tr>
+    <tr><td>One urgent doc must be searchable now</td><td><code>IngestKnowledgeBaseDocuments</code> (+ update S3)</td></tr>
+    <tr><td>Nightly refresh, no servers</td><td>EventBridge Scheduler → <code>StartIngestionJob</code></td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html">Managed KB</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">Chunking</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Vector DB comparison</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html">DynamoDB vector indexes</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/bp-sharding.html">Sharding</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cost-optimization.html">Disk-optimized vectors</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Direct ingestion</a> · <a href="https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-targets-universal.html">Scheduler universal targets</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 1.4 questions</h2>
+  <div class="trap">Re-creating the KB or re-embedding everything to pick up changes — syncs are <b>incremental</b>, and metadata-only changes may skip re-embedding.</div>
+  <div class="trap">Expecting S3 <b>object tags</b> or <code>x-amz-meta-*</code> to become KB filter fields automatically — the KB uses <code>.metadata.json</code> sidecar files (≤ 10 KB).</div>
+  <div class="trap">Using direct ingestion on an S3 data source without updating S3 → the next sync <b>reverts</b> your change.</div>
+  <div class="trap">Creating an OpenSearch Serverless index with <code>nmslib</code> → KB metadata files are ignored; use <code>faiss</code>.</div>
+  <div class="trap">Using hierarchical chunking with an <b>S3 vector bucket</b> — AWS doesn’t recommend it.</div>
+  <div class="trap">Adding hundreds of tiny shards “for speed” — AWS recommends 10–30 GiB shards for search workloads.</div>
+  <div class="trap">Assuming data synced from a permissioned source stays permissioned — anyone with <code>bedrock:Retrieve</code> can retrieve it unless you add ACL controls.</div>
+  <div class="trap">Choosing S3 Vectors for a latency-critical chatbot — it’s cost-optimized with ~100 ms+ latency.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Incremental sync</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">S3 connector &amp; metadata files</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Direct ingestion</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Metadata filtering</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/bp-sharding.html">Sharding</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-governance.html">RAG data governance</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A legal team stores contracts as PDFs in S3 and uses a customer-managed Bedrock knowledge base. Users must restrict answers to a specific department and to contracts signed after a given date.
+    <ul class="opts">
+      <li>A. Add S3 object tags for department and date; the KB filters on tags automatically</li>
+      <li>B. Add a <code>.metadata.json</code> file per PDF with department and date, and pass a metadata filter in the Retrieve request</li>
+      <li>C. Create a separate AWS account per department</li>
+      <li>D. Put the department and date in the prompt and hope the FM ignores other contracts</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. The S3 connector reads metadata from sidecar <code>fileName.extension.metadata.json</code> files; filters (<code>equals</code>, <code>greaterThan</code>, <code>andAll</code>…) narrow retrieval. Tags aren’t described as KB metadata sources; prompting doesn’t filter retrieval.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> A RAG app on an OpenSearch Service domain has one huge vector index and high search latency. Which change follows AWS sharding guidance?
+    <ul class="opts">
+      <li>A. Use thousands of 1 GB shards to maximize parallelism</li>
+      <li>B. Keep a single primary shard so queries don’t fan out</li>
+      <li>C. Change the primary shard count in place on the live index whenever needed</li>
+      <li>D. Reindex into a new index sized for ~10–30 GiB shards, planned with room for growth, and switch via an alias</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Search workloads target 10–30 GiB shards; primary shard count can’t easily be changed, so plan it before indexing and use reindex + aliases. Too many small shards waste CPU/memory.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> Documents in an S3 data source change a few times a day. The team wants the knowledge base refreshed every night with no servers to manage and no full re-embedding.
+    <ul class="opts">
+      <li>A. EventBridge Scheduler schedule that calls <code>StartIngestionJob</code> for the data source</li>
+      <li>B. Delete and re-create the knowledge base nightly</li>
+      <li>C. An EC2 cron job that re-embeds every document</li>
+      <li>D. Switch to a larger embedding model</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Sync is incremental — only added, modified or deleted documents are processed. EventBridge Scheduler can call the API directly through a universal target (or via Lambda).</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">S3 connector – metadata files</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Metadata filters</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/bp-sharding.html">Choosing the number of shards</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync</a> · <a href="https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-targets-universal.html">Scheduler universal targets</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> A wrong price list must be corrected in a knowledge base (S3 data source) and be searchable within minutes, without waiting for the nightly sync.
+    <ul class="opts">
+      <li>A. Upload the fixed file to S3 and wait for the nightly sync</li>
+      <li>B. Run <code>IngestKnowledgeBaseDocuments</code> and <code>StartIngestionJob</code> at the same time to be safe</li>
+      <li>C. Use <code>IngestKnowledgeBaseDocuments</code> for the corrected file, and also update the file in S3 so the next sync doesn’t overwrite it</li>
+      <li>D. Change the chunking strategy on the data source</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Direct ingestion makes changes available in one step, but for S3 sources it isn’t reflected in S3 — mirror the change there. AWS says not to run both APIs concurrently; chunking can’t be changed after creation.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> An enterprise wants an assistant over SharePoint and Confluence content. Users must only see documents they are allowed to see. The team wants minimal infrastructure.
+    <ul class="opts">
+      <li>A. Customer-managed KB on a self-managed OpenSearch cluster with a custom crawler</li>
+      <li>B. Amazon Bedrock Managed Knowledge Base with native SharePoint and Confluence connectors and ACLs enabled</li>
+      <li>C. Copy all documents to one public S3 bucket</li>
+      <li>D. Fine-tune an FM on the documents</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Managed KB provides native SharePoint/Confluence connectors, managed storage and ACL-aware retrieval with no vector DB to run.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> A product catalog lives in DynamoDB. The team needs similarity search over item embeddings but does not want to operate a separate vector database or replication pipeline.
+    <ul class="opts">
+      <li>A. Export to S3 daily and scan with Athena</li>
+      <li>B. Use DynamoDB <code>Scan</code> with a filter expression on the embedding</li>
+      <li>C. Stand up a self-managed vector DB on EC2</li>
+      <li>D. Add a DynamoDB vector index and query it with <code>SearchVectors</code></li>
+    </ul>
+    <div class="why">✅ <b>D</b>. DynamoDB vector indexes store embeddings with operational data and do ANN search via <code>SearchVectors</code>. If full-text/hybrid search were also required, zero-ETL to OpenSearch would fit.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Direct ingestion</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html">Managed KB connectors</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html">ACL awareness</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html">DynamoDB vector indexes</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ddb-and-amazon-bedrock.html">DynamoDB zero-ETL</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>1.4.1 Architecture</h3>
+      <ul>
+        <li>Managed KB first; customer-managed for control</li>
+        <li>Stores: OpenSearch, Aurora pgvector, Neptune (GraphRAG), S3 Vectors…</li>
+        <li>Hierarchical chunking for context</li>
+        <li>OpenSearch Neural plugin + Bedrock connector</li>
+        <li>DynamoDB vector indexes / zero-ETL</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>1.4.2 Metadata · 1.4.3 Scale</h3>
+      <ul>
+        <li>S3: system, user-defined, tags, annotations</li>
+        <li><code>.metadata.json</code>, <code>includeForEmbedding</code>, filters</li>
+        <li>Shards 10–30 GiB, planned upfront</li>
+        <li>HNSW params, k-NN memory, quantization, <code>on_disk</code></li>
+        <li>Silo vs pool indexes per domain</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>1.4.4 Integrate · 1.4.5 Maintain</h3>
+      <ul>
+        <li>Native connectors, custom data source, Kendra GenAI index</li>
+        <li>Incremental sync with <code>StartIngestionJob</code></li>
+        <li>Direct ingestion for urgent changes</li>
+        <li>EventBridge (events) + Scheduler (cron)</li>
+        <li>Monitor ingestion statistics</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html">Bedrock Managed Knowledge Base</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Prerequisites for your own vector store</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync your data</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Direct ingestion</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Choosing an AWS vector database for RAG</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/bp-sharding.html">OpenSearch sharding</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/knn.html">OpenSearch k-NN</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html">S3 object metadata</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html">DynamoDB vector indexes</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

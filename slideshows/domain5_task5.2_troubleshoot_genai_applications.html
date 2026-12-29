@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 5 · Task 5.2 — Troubleshoot GenAI applications</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 5</div>
+  <h1>Task 5.2: Troubleshoot GenAI applications</h1>
+  <p class="big muted">When a GenAI app breaks, the cause is usually one of five things: the input is too big, the API call fails, the prompt is unclear, retrieval brings back the wrong text, or the output format drifts. This deck shows how to find which one and fix it.</p>
+  <div class="grid3" style="margin-top:30px">
+    <div class="card o"><h3>Skill 5.2.1</h3>Content handling: context window overflow, dynamic chunking, prompt design, truncation errors.</div>
+    <div class="card b"><h3>Skill 5.2.2</h3>FM integration &amp; API issues: error logging, request validation, response analysis.</div>
+    <div class="card g"><h3>Skill 5.2.3</h3>Prompt engineering problems: prompt testing, version comparison, systematic refinement.</div>
+    <div class="card p"><h3>Skill 5.2.4</h3>Retrieval issues: relevance, embedding quality, drift, vectorization, chunking, vector search performance.</div>
+    <div class="card r"><h3>Skill 5.2.5</h3>Prompt maintenance: template testing, CloudWatch Logs, X-Ray observability, schema validation, refinement workflows.</div>
+  </div>
+  <p class="muted" style="margin-top:30px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">Bedrock – Troubleshoot API error codes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>A troubleshooting mindset: symptom → signal → layer → fix</h2>
+  <div class="flow">
+    <div class="step">1. Symptom</div><div class="arrow">→</div>
+    <div class="step">2. Read the signal</div><div class="arrow">→</div>
+    <div class="step">3. Find the layer</div><div class="arrow">→</div>
+    <div class="step">4. Fix one thing</div><div class="arrow">→</div>
+    <div class="step">5. Re-test &amp; monitor</div><div class="arrow">↺</div>
+  </div>
+  <table>
+    <tr><th>Layer</th><th>Where the signal lives</th><th>Skill</th></tr>
+    <tr><td>Input size</td><td><code>stopReason</code>, “Input is too long” ValidationException, <code>usage</code> token counts, CountTokens</td><td>5.2.1</td></tr>
+    <tr><td>API / integration</td><td>HTTP error codes, CloudWatch runtime metrics (<code>InvocationThrottles</code>, <code>InvocationServerErrors</code>…), CloudTrail</td><td>5.2.2</td></tr>
+    <tr><td>Prompt</td><td>Model invocation logs (full request + response), Prompt management version compare, evaluation jobs</td><td>5.2.3 / 5.2.5</td></tr>
+    <tr><td>Retrieval</td><td>Retrieve results &amp; scores, KB ingestion logs, RAG evaluation metrics</td><td>5.2.4</td></tr>
+    <tr><td>Output format</td><td><code>stopReason</code> (e.g. <code>malformed_model_output</code>), schema validation errors</td><td>5.2.5</td></tr>
+  </table>
+  <div class="analogy">Like a doctor: don’t prescribe before you read the test results. Each layer leaves its own “test result” (error code, metric, log line, trace).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API reference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-bases-logging.html">Knowledge base logging</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.1 · Content handling</div>
+  <h2>Context window overflow vs. truncated output</h2>
+  <p>Everything you send <b>and</b> everything the model writes back shares one budget: system prompt + chat history + retrieved RAG chunks + user question + output.</p>
+  <div class="grid2">
+    <div class="card r"><h3>Input is too big</h3>
+      <ul>
+        <li>Request fails with <b>ValidationException (400)</b> “Input is too long for requested model”.</li>
+        <li>AWS: the limit is <b>input tokens + the output tokens you request</b> (<code>maxTokens</code>) — so a huge <code>maxTokens</code> can also cause it.</li>
+        <li>Converse can also stop with <code>stopReason = model_context_window_exceeded</code>.</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>Output is cut off</h3>
+      <ul>
+        <li>The call succeeds, but <code>stopReason = max_tokens</code>.</li>
+        <li>The answer stops mid-sentence, or JSON is incomplete.</li>
+        <li>Fix: raise <code>maxTokens</code>, ask for a shorter answer, or split the task.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">A suitcase with a fixed size: you can pack (input) and leave room for souvenirs (output). Pack too much and the lid won’t close (error). Leave too little room and souvenirs get left behind (truncated output).</div>
+  <div class="tip">Exam tip: “responses end mid-sentence, no error” → <b>stopReason max_tokens</b>. “Request rejected, input too long” → <b>reduce input or maxTokens</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API – stopReason</a> · <a href="https://repost.aws/knowledge-center/bedrock-validation-exception-errors">re:Post KC – ValidationException errors in Bedrock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.1 · Overflow diagnostics</div>
+  <h2>Measure tokens before guessing</h2>
+  <div class="grid2">
+    <div class="card b"><h3>Before the call — CountTokens API</h3>
+      <ul>
+        <li>Returns how many input tokens a request <b>would</b> use (same count you are billed for).</li>
+        <li><b>Free</b>; the count is <b>model-specific</b> (each model tokenizes differently).</li>
+        <li>Use it to check a prompt fits the window, and to trim history/context before sending.</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>After the call — usage data</h3>
+      <ul>
+        <li>Converse response: <code>usage</code> (input/output tokens), <code>metrics.latencyMs</code>, <code>stopReason</code>.</li>
+        <li>CloudWatch metrics: <code>InputTokenCount</code>, <code>OutputTokenCount</code>.</li>
+        <li>Invocation logs: <code>input.inputTokenCount</code>, <code>output.outputTokenCount</code> per request.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card p" style="margin-top:14px"><h3>Hidden side effect of a large maxTokens</h3>At request start Bedrock <b>reserves input tokens + max_tokens</b> against your TPM/TPD quota. If you don’t set max_tokens, it reserves the model’s <b>maximum</b> output. Right-size it to avoid throttling you didn’t expect.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html">Count tokens</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token quota reservation &amp; burndown</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.1 · Fixes</div>
+  <h2>Dynamic chunking, prompt design and truncation analysis</h2>
+  <table>
+    <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+    <tr><td>RAG prompt overflows</td><td>Too many / too large retrieved chunks</td><td>Lower <code>numberOfResults</code> (default 5), add a <b>reranker</b> so fewer but better chunks are passed, use smaller chunks</td></tr>
+    <tr><td>Long chat breaks after many turns</td><td>History grows every turn</td><td>Count tokens, trim or summarise older turns</td></tr>
+    <tr><td>Very long document task</td><td>Whole document in one prompt</td><td>Split the work into steps (prompt chaining, e.g. orchestrated by Step Functions)</td></tr>
+    <tr><td>Answer cut off</td><td><code>maxTokens</code> too low</td><td>Raise <code>maxTokens</code> (above the longest real outputs), ask for concise output, watch the <code>max_tokens</code> stop reason</td></tr>
+    <tr><td>Rambling, wasted tokens</td><td>Vague prompt</td><td>Clear, concise instructions; separators; question at the end; output indicator (e.g. “answer in 3 bullets”)</td></tr>
+    <tr><td>Embedding input too long</td><td>Chunk bigger than embedding model limit</td><td>Keep chunks under the model limit (Titan Text Embeddings V2: 8,192 tokens / 50,000 chars)</td></tr>
+  </table>
+  <div class="tip">“Dynamic chunking” = choose chunk sizes that fit the content and the window. Rerank lets you send <b>fewer, more relevant</b> chunks → lower cost and latency.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configuration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Reranking</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/design-a-prompt.html">Design a prompt</a> · <a href="https://repost.aws/knowledge-center/bedrock-prompts-deterministic-responses">re:Post KC – consistent responses</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html">Titan Text Embeddings</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html">Count tokens</a> · <a href="https://repost.aws/articles/ARRGRH3rACTn6FPnt_rFGKTA/right-sizing-max-tokens-to-help-prevent-bedrock-quota-overconsumption">re:Post – right-sizing max_tokens</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.2 · FM integration &amp; API issues</div>
+  <h2>Know your Bedrock error codes</h2>
+  <table>
+    <tr><th>Error</th><th>Meaning</th><th>What to do</th></tr>
+    <tr><td><b>400</b> ValidationException</td><td>Missing / badly formatted parameter, value out of range, input too long</td><td>Fix the request — <b>don’t retry</b></td></tr>
+    <tr><td><b>403</b> AccessDeniedException</td><td>IAM permissions, expired temporary credentials</td><td>Fix IAM / credentials</td></tr>
+    <tr><td><b>404</b> ResourceNotFound</td><td>Wrong or unavailable model ID</td><td>Check with ListFoundationModels; add a fallback</td></tr>
+    <tr><td><b>408</b> ModelTimeoutException</td><td>Model took too long</td><td>Retry; shorten the request</td></tr>
+    <tr><td><b>424</b> ModelErrorException</td><td>Model failed to process the request</td><td>Check the request / retry</td></tr>
+    <tr><td><b>429</b> ThrottlingException</td><td>Your <b>account quota</b> exceeded</td><td>Backoff + jitter, check Service Quotas, request increase, Reserved Tier / Provisioned Throughput</td></tr>
+    <tr><td><b>429</b> ModelNotReadyException</td><td>Model not ready yet</td><td>SDK retries automatically (up to 5 times)</td></tr>
+    <tr><td><b>500</b> InternalFailure / InternalServer</td><td>Service-side error</td><td>Retry with exponential backoff + jitter</td></tr>
+    <tr><td><b>503</b> ServiceUnavailable</td><td>High demand on the service — <b>not</b> your quota</td><td>Backoff + jitter, another Region, cross-Region inference, Reserved Tier / PT</td></tr>
+    <tr><td><b>529</b> overloaded_error</td><td>Transient capacity problem</td><td>Retry honouring <code>Retry-After</code>, avoid synchronized retries, use cross-Region inference</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">Troubleshoot API error codes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API – Errors</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.2 · Retries &amp; timeouts</div>
+  <h2>Retry the right errors, the right way</h2>
+  <div class="grid2">
+    <div class="card g"><h3>Retry (transient)</h3>Throttling, ModelNotReady, ModelTimeout, ServiceUnavailable, InternalServer, InternalFailure → <b>exponential backoff with jitter</b>. Configure SDK retry mode (<i>legacy / standard / adaptive</i>) and <code>total_max_attempts</code>.</div>
+    <div class="card r"><h3>Don’t retry</h3>ValidationException, AccessDenied, ResourceNotFound → the same request will fail again. Fix it.</div>
+  </div>
+  <div class="grid2">
+    <div class="card b"><h3>How bad is it?</h3>Check <code>Invocations</code>, <code>InvocationThrottles</code>, <code>InvocationServerErrors</code>. A few percent failing → add retries. Close to 100% → contact AWS Support. During a broad service event, <b>fail fast and queue work in SQS</b> instead of retrying in a loop.</div>
+    <div class="card o"><h3>Timeouts &amp; connection resets</h3>
+      <ul>
+        <li>Long answers can take &gt; 60 s → raise the SDK <code>read_timeout</code> (pass the configured client to frameworks like LangChain).</li>
+        <li>NAT Gateway, interface VPC endpoints and NLB have a fixed <b>350-second idle timeout</b> → connection resets.</li>
+        <li>API Gateway REST integration timeout is 29 s by default; it can be raised (Service Quotas) for Regional/private REST APIs, possibly at the cost of a lower account throttle quota.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">If a framework calls Bedrock for you, your own SDK retry settings <b>may not apply</b> — configure the client you pass to it.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-retry-exponential-backoff-api">re:Post KC – retries with exponential backoff</a> · <a href="https://repost.aws/knowledge-center/bedrock-large-model-read-timeouts">re:Post KC – read timeouts</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">Troubleshoot API error codes</a> · <a href="https://repost.aws/knowledge-center/api-gateway-timeout-limit">re:Post KC – API Gateway integration timeout</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.2 · Error logging</div>
+  <h2>Three places to look: metrics, invocation logs, CloudTrail</h2>
+  <div class="grid3">
+    <div class="card b"><h3>CloudWatch metrics</h3><code>Invocations</code>, <code>InvocationLatency</code>, <code>InvocationClientErrors</code>, <code>InvocationServerErrors</code>, <code>InvocationThrottles</code>, token counts, <code>TimeToFirstToken</code> (streaming), <code>EstimatedTPMQuotaUsage</code>.<br><span class="muted">Note: <code>Invocations</code> excludes throttled and input-validation-rejected requests.</span></div>
+    <div class="card o"><h3>Model invocation logging</h3>
+      <ul>
+        <li><b>Off by default</b> — you must enable it.</li>
+        <li>Logs full request + response for Converse, ConverseStream, InvokeModel, InvokeModelWithResponseStream.</li>
+        <li>To CloudWatch Logs and/or S3 (same account &amp; Region). Bodies &gt; 100 KB or binary go to S3.</li>
+        <li>Fields: <code>modelId</code>, <code>identity.arn</code>, <code>requestMetadata</code>, token counts.</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>CloudTrail</h3>Audit trail of <b>who called which API</b>. InvokeModel / Converse are management events; Retrieve, RetrieveAndGenerate, InvokeAgent, InvokeFlow are <b>data events</b> you must enable with advanced event selectors.</div>
+  </div>
+  <div class="tip">“Need to see the exact prompt and response that produced a bad answer” → <b>model invocation logging</b>, not CloudTrail and not metrics.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Monitor Bedrock API calls using CloudTrail</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.2 · Request validation &amp; response analysis</div>
+  <h2>Validate before you send, inspect what comes back</h2>
+  <div class="grid2">
+    <div class="card r"><h3>Common ValidationException causes</h3>
+      <ul>
+        <li>Input + requested output too long for the model.</li>
+        <li>Inference parameter the model doesn’t support / “Malformed input request: extraneous key”.</li>
+        <li>Invalid model identifier.</li>
+        <li>Guardrail input in the wrong format.</li>
+        <li>Wrong API for the model (e.g. a model that needs the Messages API format).</li>
+      </ul>
+      <b>Prevent:</b> use the Converse API’s uniform request shape, validate parameters in code, CountTokens first.
+    </div>
+    <div class="card b"><h3>Read <code>stopReason</code></h3>
+      <table>
+        <tr><td><code>end_turn</code></td><td>Normal finish</td></tr>
+        <tr><td><code>max_tokens</code></td><td>Output cut off</td></tr>
+        <tr><td><code>stop_sequence</code></td><td>Hit a stop sequence</td></tr>
+        <tr><td><code>tool_use</code></td><td>Model wants a tool called</td></tr>
+        <tr><td><code>guardrail_intervened</code> / <code>content_filtered</code></td><td>Blocked by safety</td></tr>
+        <tr><td><code>malformed_model_output</code> / <code>malformed_tool_use</code></td><td>Bad format</td></tr>
+        <tr><td><code>model_context_window_exceeded</code></td><td>Window full</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-validation-exception-errors">re:Post KC – ValidationException errors</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API – stopReason, usage, metrics</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.3 · Prompt testing</div>
+  <h2>Inconsistent or wrong answers? Test prompts like code</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Reduce randomness</h3>Lower <b>temperature</b> and <b>top-p</b> for more consistent answers. Other knobs: Top K, response length (max tokens), penalties, stop sequences.</div>
+    <div class="card b"><h3>Compare side by side</h3>Bedrock playground <b>Compare mode</b> runs the same prompt against different models/settings.</div>
+    <div class="card g"><h3>Measure with evaluations</h3>Bedrock Evaluations: <b>programmatic</b>, <b>human</b>, <b>LLM-as-a-judge</b> model evaluation, and <b>RAG</b> evaluations. LLM-as-a-judge supports <b>custom metrics</b> (your own judge prompt + rating scale).</div>
+    <div class="card p"><h3>Make prompts clearer</h3>Clear instructions, separators between parts, question at the end, output indicators, few-shot examples. Break complex tasks into steps (prompt chaining).</div>
+  </div>
+  <div class="analogy">A prompt is like a recipe for a new cook. If the dish varies every time, first make the recipe precise (prompt), then lower the cook’s “improvisation” (temperature), then taste-test a fixed set of dishes (evaluation dataset).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Inference parameters</a> · <a href="https://repost.aws/knowledge-center/bedrock-prompts-deterministic-responses">re:Post KC – consistent responses</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-custom-metrics-create-job.html">Custom metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/design-a-prompt.html">Design a prompt</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.3 · Version comparison</div>
+  <h2>Bedrock Prompt management: versions and Compare</h2>
+  <div class="flow">
+    <div class="step">Draft (editable)</div><div class="arrow">→</div>
+    <div class="step">Create version (snapshot)</div><div class="arrow">→</div>
+    <div class="step">Compare 2 versions</div><div class="arrow">→</div>
+    <div class="step">Deploy the version</div>
+  </div>
+  <div class="grid2">
+    <div class="card b"><h3>Templates &amp; variables</h3>Variables in <code>{{double_curly_braces}}</code>. Fill test values in the test window to try the template (test values aren’t saved).</div>
+    <div class="card o"><h3>Compare versions</h3>Select two versions → <b>Compare</b>: side-by-side JSON diff (additions green, removals red). Fill variables and <b>Run prompt</b> to compare outputs.</div>
+    <div class="card g"><h3>Use in an app</h3>Pass the prompt <b>version ARN</b> as <code>modelId</code> in Converse/InvokeModel with <code>promptVariables</code>, or use it in a Flows prompt node.</div>
+    <div class="card r"><h3>Gotcha</h3>When <code>modelId</code> is a prompt ARN you <b>can’t</b> also send <code>inferenceConfig</code>, <code>system</code>, <code>toolConfig</code> or <code>additionalModelRequestFields</code> — they come from the prompt.</div>
+  </div>
+  <div class="tip">“Which prompt change broke production?” → compare the deployed <b>prompt versions</b>; roll back by pointing the app at the previous version ARN.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html">Deploy prompts with versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a> · <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-pl-builder.html">Prompt builder</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.3 · Systematic refinement</div>
+  <h2>Prompt optimization: simple vs. advanced</h2>
+  <table>
+    <tr><th></th><th>Prompt optimization (simple)</th><th>Advanced Prompt Optimization</th></tr>
+    <tr><td>What it does</td><td>Heuristic rewrite of <b>one</b> prompt for <b>one</b> model</td><td>Data-driven: tests and scores prompt variants</td></tr>
+    <tr><td>Input</td><td>Short prompt (about 1k tokens or less), no eval data</td><td>Templates + samples with <b>ground truth</b></td></tr>
+    <tr><td>Scale</td><td>Single prompt</td><td>Up to 5 models side by side, up to 10 templates per job, up to 100 example inputs per template</td></tr>
+    <tr><td>Scoring</td><td>None</td><td>One evaluation method per template: LLM-as-a-judge rubric, Lambda function, or steering criteria → scores + latency</td></tr>
+    <tr><td>Use when</td><td>Quick improvement of one prompt</td><td>Need proof the new prompt is better against your metric, migrating a prompt to a new model, or comparing models</td></tr>
+  </table>
+  <div class="flow" style="margin-top:16px">
+    <div class="step">Define success metric</div><div class="arrow">→</div>
+    <div class="step">Fixed test set</div><div class="arrow">→</div>
+    <div class="step">Change one thing</div><div class="arrow">→</div>
+    <div class="step">Score &amp; compare</div><div class="arrow">→</div>
+    <div class="step">Version &amp; deploy</div><div class="arrow">↺</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-optimize.html">Optimize a prompt</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/advanced-prompt-optimization-how.html">Advanced Prompt Optimization – how it works</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-optimization-migration.html">Prompt optimization for migration</a> · <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-create-advanced-prompt-optimization.html">Create prompt optimization job (console help)</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.4 · Retrieval issues</div>
+  <h2>“Sorry, I am unable to assist you” — RAG symptom → cause</h2>
+  <table>
+    <tr><th>Symptom</th><th>Check</th><th>Fix</th></tr>
+    <tr><td>No answer for anything</td><td>Is the data source <b>Synced</b>? Is the bucket empty?</td><td>Add data, run a sync</td></tr>
+    <tr><td>New documents never found</td><td>Last ingestion job status</td><td>Re-sync after every change</td></tr>
+    <tr><td>Right doc exists, not retrieved</td><td>Number of source chunks too low</td><td>Raise <code>numberOfResults</code> (default 5; try 10–20)</td></tr>
+    <tr><td>Wrong-topic chunks</td><td>Query vague, keywords missed</td><td>Hybrid search, metadata filters, query decomposition, reranking</td></tr>
+    <tr><td>Chunks right, answer wrong</td><td>Prompt template / model</td><td>Clarify the KB prompt template, try another model</td></tr>
+    <tr><td>Tables/figures garbled</td><td>Parsing</td><td>Use FM (advanced) parsing for complex documents</td></tr>
+  </table>
+  <div class="tip">Use <b>Retrieve</b> (retrieval only) to see which chunks come back before blaming the model — this isolates retrieval from generation.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-knowledge-bases-unable-to-assist-request">re:Post KC – “unable to assist” responses</a> · <a href="https://repost.aws/knowledge-center/bedrock-knowledge-bases-accurate-results-filters">re:Post KC – improve retrieval accuracy</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configuration</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.4 · Chunking &amp; preprocessing remediation</div>
+  <h2>Pick the chunking strategy that fits the documents</h2>
+  <table>
+    <tr><th>Strategy</th><th>How it works</th><th>Best for / watch out</th></tr>
+    <tr><td><b>Default</b></td><td>~300-token chunks, keeps sentences whole</td><td>Good starting point</td></tr>
+    <tr><td><b>Fixed-size</b></td><td>Max tokens per chunk + overlap %</td><td>Documents with consistent structure; predictable sizes</td></tr>
+    <tr><td><b>Hierarchical</b></td><td>Small child chunks are searched, then replaced by bigger parent chunks</td><td>Nested docs (manuals, papers). May return <b>fewer</b> results than asked</td></tr>
+    <tr><td><b>Semantic</b></td><td>Splits where meaning changes (buffer size, breakpoint percentile)</td><td>Docs without clear boundaries (legal). <b>Extra cost</b> — uses an FM</td></tr>
+    <tr><td><b>No chunking</b></td><td>Each file = one chunk</td><td>You pre-split files. No page-number citations/filtering</td></tr>
+    <tr><td><b>Custom (Lambda)</b></td><td>Custom transformation Lambda (POST_CHUNKING) — your own chunking or chunk-level metadata</td><td>Logic Bedrock doesn’t support natively</td></tr>
+  </table>
+  <div class="trap">Changing chunking doesn’t fix existing vectors by magic — the content must be <b>re-ingested</b> (synced) for the new chunks to exist.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-custom-transformation.html">Custom transformation Lambda</a> · <a href="https://repost.aws/knowledge-center/bedrock-knowledge-bases-accurate-results-filters">re:Post KC – improve retrieval accuracy</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync your data</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.4 · Embedding quality &amp; vectorization</div>
+  <h2>Embeddings and ingestion: where vectors go wrong</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Embedding model rules</h3>
+      <ul>
+        <li>You <b>can’t change</b> the embedding model after creating a KB → new KB + re-ingest.</li>
+        <li>Vector store <b>dimensions must match</b> the model.</li>
+        <li>More dimensions = more detail, but more storage and compute. Titan Text Embeddings V2: 1,024 (default), 512 or 256.</li>
+        <li>Query and documents must use the <b>same</b> embedding model.</li>
+        <li>Embedding models are throttled by <b>RPM</b>, not TPM.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Ingestion (sync) failures</h3>
+      <ul>
+        <li>Check file format and size limits.</li>
+        <li>Check the KB service role IAM permissions and embedding model access.</li>
+        <li>Enable <b>KB logging</b> to CloudWatch: job-level status and <code>number_of_resources_failed</code>; per-file <code>status_reasons</code> and chunk statistics.</li>
+        <li>Check CloudTrail for API errors.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Embeddings are like a library’s catalogue system. If you switch from Dewey to a new system, you must re-catalogue every book — you can’t mix the two.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-kb-embedding-model.html">KB embedding model (console help)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html">Titan Text Embeddings</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-bases-logging.html">Knowledge base logging</a> · <a href="https://repost.aws/knowledge-center/bedrock-resolve-file-sync-failures">re:Post KC – file sync failures</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.4 · Relevance &amp; vector search performance</div>
+  <h2>Tuning what comes back, and how fast</h2>
+  <div class="grid2">
+    <div class="card g"><h3>Relevance knobs (KB query config)</h3>
+      <ul>
+        <li><code>numberOfResults</code>: default 5, range 1–100.</li>
+        <li><b>HYBRID</b> (vector + raw text) vs <b>SEMANTIC</b> (vectors only); default lets Bedrock decide. Hybrid needs RDS, OpenSearch Serverless or MongoDB with a filterable text field — otherwise it falls back to semantic.</li>
+        <li><b>Metadata filters</b> (<code>.metadata.json</code> files); implicit filtering.</li>
+        <li><b>Query decomposition</b> for multi-part questions.</li>
+        <li><b>Reranking</b>: reorders chunks by relevance (text only).</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>Vector search speed (OpenSearch HNSW)</h3>
+      <ul>
+        <li><code>m</code>: more graph edges → better recall, more memory.</li>
+        <li><code>ef_construction</code>: better graph, slower indexing.</li>
+        <li><code>ef_search</code>: better recall, higher latency.</li>
+        <li>Disk mode: 32x binary quantization by default, ~97% less memory, P90 latency 100–200 ms; existing data must be re-indexed.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Metadata filtering on OpenSearch Serverless needs the index to use the <b>faiss</b> engine (not nmslib).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configuration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_KnowledgeBaseVectorSearchConfiguration.html">KnowledgeBaseVectorSearchConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Reranking</a> · <a href="https://aws.amazon.com/blogs/big-data/choose-the-k-nn-algorithm-for-your-billion-scale-use-case-with-opensearch/">Blog – choose the k-NN algorithm (OpenSearch)</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cost-optimization.html">OpenSearch cost optimization (disk mode)</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.4 · Drift monitoring &amp; RAG evaluation</div>
+  <h2>Detect quality slipping over time</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Drift</h3>
+      <ul>
+        <li><b>Data drift</b>: the distribution of prompt embeddings shifts (users ask new kinds of questions).</li>
+        <li><b>Concept drift</b>: the correct answer changes — detect through business metrics and feedback.</li>
+        <li>Layer 1: compare a <b>baseline</b> embedding sample with production using <b>Wasserstein distance</b> (KS test is less effective for high-dimensional embeddings); alarm on a threshold.</li>
+        <li>Layer 2: LLM-as-a-judge classifies the cause.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>RAG evaluation metrics (0–1)</h3>
+      <ul>
+        <li><b>Retrieval only</b>: context relevance; context coverage (needs ground truth).</li>
+        <li><b>Retrieve + generate</b>: correctness, completeness, helpfulness, logical coherence, <b>faithfulness</b> (no hallucination vs retrieved chunks), citation precision/coverage, harmfulness, stereotyping, refusal.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Low <b>context relevance</b> → retrieval problem (chunking, search, embeddings). Good context relevance but low <b>faithfulness</b> → generation/prompt problem.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/prod-monitoring-drift.html">Prescriptive Guidance – monitoring drift</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">RAG evaluation metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.5 · Template testing + CloudWatch Logs</div>
+  <h2>Finding prompt confusion in the logs</h2>
+  <p>“Prompt confusion” = the model misunderstands the template (ignores instructions, answers the wrong question, refuses). You find it by reading real requests and responses.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Collect</h3>Enable <b>model invocation logging</b> to CloudWatch Logs. Add <code>requestMetadata</code> tags (e.g. prompt version, team) so you can group by template version.</div>
+    <div class="card b"><h3>Query with Logs Insights</h3>
+      <code style="display:block;white-space:pre;font-size:.85rem">fields identity.arn as principal,
+       input.inputTokenCount as inTokens
+| stats sum(inTokens), count() by principal</code>
+      Same idea: filter output text for refusals such as “unable to assist” and track the rate.
+    </div>
+  </div>
+  <div class="card g" style="margin-top:14px"><h3>Template testing</h3>Keep a fixed set of variable values (edge cases, long inputs, odd formats). Run them through every new <b>prompt version</b> before deploying and compare outputs.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging – log format &amp; Logs Insights query</a> · <a href="https://repost.aws/knowledge-center/bedrock-knowledge-bases-unable-to-assist-request">re:Post KC – “unable to assist”</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.5 · Prompt observability pipelines</div>
+  <h2>X-Ray, OpenTelemetry and CloudWatch GenAI observability</h2>
+  <div class="grid2">
+    <div class="card p"><h3>Tracing a request end-to-end</h3>
+      <ul>
+        <li>CloudWatch <b>generative AI observability</b>: Model Invocations dashboard plus end-to-end prompt tracing across knowledge bases, tools and models (works with Strands, LangChain, LangGraph via the ADOT SDK).</li>
+        <li>Application Signals captures OTel attributes like <code>gen_ai.request.model</code>, <code>max_tokens</code>, <code>temperature</code>, token usage and <code>finish_reasons</code>.</li>
+        <li>Bedrock Agents: set <code>enableTrace</code> to see pre-processing, orchestration, post-processing, failure and guardrail traces.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>X-Ray details</h3>
+      <ul>
+        <li><b>Annotations</b> are indexed → usable in filter expressions (e.g. <code>prompt_version</code>, <code>model_id</code>); up to 50 per trace.</li>
+        <li><b>Metadata</b> is <b>not</b> indexed → store big payloads there, but you can’t search it.</li>
+        <li>X-Ray SDKs/Daemon entered <b>maintenance mode</b> (Feb 25, 2026) → instrument with <b>OpenTelemetry / ADOT</b>. The X-Ray service itself is still supported.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Find which step (retrieval, tool, or model) made the request slow” → <b>distributed tracing</b> (X-Ray / CloudWatch GenAI observability), not invocation logs alone.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch GenAI observability</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Services-example-scenario-GenerativeAI.html">Application Signals – Bedrock</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-api-segmentdocuments.html">X-Ray segment documents</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html">X-Ray SDK migration to OpenTelemetry</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops03-bp02.html">GenAI Lens GENOPS03-BP02</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.5 · Schema validation</div>
+  <h2>Fixing format inconsistencies with structured outputs</h2>
+  <p>Problem: the app expects JSON, but sometimes the model adds prose, misses a field, or breaks the syntax. Asking nicely in the prompt isn’t a guarantee.</p>
+  <div class="grid2">
+    <div class="card g"><h3>Structured outputs (constrained decoding)</h3>
+      <ul>
+        <li>Converse: <code>outputConfig.textFormat</code> with a JSON schema.</li>
+        <li>Tools: strict tool use with <code>strict: true</code>.</li>
+        <li>Supports a <b>subset</b> of JSON Schema Draft 2020-12.</li>
+        <li>Compiled grammar cached for 24 h.</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Troubleshooting it</h3>
+      <ul>
+        <li><b>400 ValidationException</b> if any object omits <code>additionalProperties: false</code>, or the schema uses unsupported features (e.g. recursion, <code>minimum</code>/<code>maxLength</code>).</li>
+        <li>“Schema is too complex” → max 12 optional properties in total (across nested objects); max 16 union-typed properties. (Claude Opus/Sonnet 5.6 have different limits.)</li>
+        <li>First compile can take up to ~90 s → set client read timeout ≥ 120 s.</li>
+        <li><code>maxTokens</code> too low → <code>stopReason max_tokens</code> and <b>incomplete JSON</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Still validate in your code (e.g. JSON schema check) and log failures — schema validation errors are a measurable signal for refinement.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 5.2.5 · Systematic refinement workflow</div>
+  <h2>A repeatable loop for prompt maintenance</h2>
+  <div class="flow">
+    <div class="step">1. Detect<br><span class="muted">metrics, logs, traces, schema errors</span></div><div class="arrow">→</div>
+    <div class="step">2. Reproduce<br><span class="muted">test window with real variables</span></div><div class="arrow">→</div>
+    <div class="step">3. Edit draft<br><span class="muted">one change at a time</span></div><div class="arrow">→</div>
+    <div class="step">4. Compare &amp; evaluate<br><span class="muted">version compare, eval jobs, AdvPO</span></div><div class="arrow">→</div>
+    <div class="step">5. Version &amp; deploy<br><span class="muted">new version ARN</span></div><div class="arrow">↺</div>
+  </div>
+  <div class="grid3">
+    <div class="card o"><h3>Signals</h3>Refusal rate, <code>stopReason</code> mix, token counts, latency, schema failures, user feedback.</div>
+    <div class="card b"><h3>Tools</h3>Prompt management (versions, Compare), Prompt optimization, Bedrock Evaluations (custom metrics).</div>
+    <div class="card g"><h3>Safety net</h3>Keep the previous version ARN for quick rollback; tag logs with the version via <code>requestMetadata</code>.</div>
+  </div>
+  <div class="analogy">It’s the same as fixing a bug in software: reproduce it, write a test, change the code, run the tests, release a new version, watch the dashboards.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html">Deploy prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/advanced-prompt-optimization-how.html">Advanced Prompt Optimization</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Cheat sheet: constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Think…</th></tr>
+    <tr><td>Answers stop mid-sentence, no error</td><td><code>stopReason max_tokens</code> → raise <code>maxTokens</code></td></tr>
+    <tr><td>“Input is too long for requested model”</td><td>Input + maxTokens over the limit → CountTokens, trim context, fewer chunks</td></tr>
+    <tr><td>Check prompt size before sending, free</td><td><b>CountTokens</b> API</td></tr>
+    <tr><td>429 ThrottlingException</td><td>Account quota → backoff + jitter, quota increase, Reserved Tier / PT</td></tr>
+    <tr><td>503 ServiceUnavailable</td><td>Not your quota → retry, cross-Region inference, other Region</td></tr>
+    <tr><td>See exact prompt + response of bad answers</td><td><b>Model invocation logging</b> (+ Logs Insights)</td></tr>
+    <tr><td>Which prompt change caused the regression?</td><td>Prompt management <b>version Compare</b></td></tr>
+    <tr><td>Prove new prompt is better with data</td><td>Evaluations / <b>Advanced Prompt Optimization</b> with ground truth</td></tr>
+    <tr><td>KB says “unable to assist”</td><td>Synced? numberOfResults? query clarity? prompt template?</td></tr>
+    <tr><td>Exact keywords / product codes missed</td><td><b>Hybrid search</b></td></tr>
+    <tr><td>Want to switch embedding model</td><td><b>New KB</b> + re-ingest</td></tr>
+    <tr><td>User questions changing over time</td><td>Embedding <b>drift</b> monitoring vs a baseline</td></tr>
+    <tr><td>Find slow step across retrieval/tools/model</td><td>X-Ray / OTel tracing, CloudWatch GenAI observability</td></tr>
+    <tr><td>JSON output sometimes invalid</td><td><b>Structured outputs</b> (JSON schema) / strict tool use</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">API error codes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html">Count tokens</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configuration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 5.2 questions</h2>
+  <div class="trap">Retrying <b>ValidationException</b> or <b>AccessDenied</b> — they are not transient; fix the request or IAM.</div>
+  <div class="trap">Treating <b>503 ServiceUnavailable</b> like a quota problem — a quota increase won’t help; it’s service-side demand.</div>
+  <div class="trap">Expecting <b>CloudTrail</b> to show prompt and response text — use model invocation logging (and remember it’s <b>off by default</b>).</div>
+  <div class="trap">Leaving <code>maxTokens</code> unset “to be safe” — Bedrock reserves the model’s max output against your quota, causing throttling.</div>
+  <div class="trap">Changing the embedding model on an existing knowledge base — not possible; create a new KB.</div>
+  <div class="trap">Forgetting to <b>sync</b> after changing documents or chunking — the vector store still has the old content.</div>
+  <div class="trap">Putting searchable fields in X-Ray <b>metadata</b> — only <b>annotations</b> are indexed.</div>
+  <div class="trap">Using prompt-only instructions to “guarantee” JSON — use structured outputs; and watch <code>additionalProperties: false</code>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">API error codes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token reservation</a> · <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-kb-embedding-model.html">KB embedding model</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-api-segmentdocuments.html">X-Ray annotations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A summarization app on Amazon Bedrock returns HTTP 200, but many summaries end mid-sentence. No errors are logged. What is the most likely cause and fix?
+    <ul class="opts">
+      <li>A. The context window is exceeded; switch to a model with a larger window</li>
+      <li>B. <code>stopReason</code> is <code>max_tokens</code>; increase <code>maxTokens</code> or ask for shorter output</li>
+      <li>C. The account is throttled; request a quota increase</li>
+      <li>D. A guardrail is blocking content; remove the guardrail</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. A successful call that stops early is the output limit: Converse reports <code>stopReason = max_tokens</code>. Overflow and throttling produce errors; a guardrail shows <code>guardrail_intervened</code>.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> During peak hours a chatbot gets intermittent <b>ThrottlingException (429)</b> errors. Requests usually succeed when repeated. What should the developer do first?
+    <ul class="opts">
+      <li>A. Fix the request body, because 429 means invalid parameters</li>
+      <li>B. Disable retries to reduce load</li>
+      <li>C. Switch to a different embedding model</li>
+      <li>D. Retry with exponential backoff and jitter, and check usage against the Service Quotas</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. 429 throttling means the account quota was exceeded; retry with backoff + jitter, compare usage with RPM/TPM quotas and request an increase if needed. Invalid parameters are 400.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> After a prompt template update, a support assistant gives off-topic answers. The team must see the exact prompts and responses sent to the model and query them. What should they use?
+    <ul class="opts">
+      <li>A. Enable Bedrock model invocation logging to CloudWatch Logs and query with Logs Insights</li>
+      <li>B. AWS CloudTrail management events for InvokeModel</li>
+      <li>C. The CloudWatch <code>InvocationLatency</code> metric</li>
+      <li>D. AWS Config rules</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Model invocation logging captures full request and response bodies (it’s off by default) and can be queried with Logs Insights. CloudTrail records API activity, and metrics only give numbers.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">API error codes</a> · <a href="https://repost.aws/knowledge-center/bedrock-retry-exponential-backoff-api">re:Post KC – retries</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> A Bedrock knowledge base often misses answers that contain exact part numbers like “XK-4471”, although the documents are synced. Which change most directly helps?
+    <ul class="opts">
+      <li>A. Change the embedding model on the existing knowledge base</li>
+      <li>B. Lower <code>numberOfResults</code> to 1</li>
+      <li>C. Use hybrid search (semantic + keyword) on a supported vector store</li>
+      <li>D. Increase the model temperature</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Hybrid search adds keyword matching, which helps exact terms. You can’t change a KB’s embedding model, fewer results reduces recall, and temperature affects generation, not retrieval.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A team edited a prompt in Bedrock Prompt management and deployed it. Quality dropped. They need to see exactly what changed between the old and new prompt and test both with the same inputs.
+    <ul class="opts">
+      <li>A. Search CloudTrail for UpdatePrompt events</li>
+      <li>B. Select both prompt versions and use Compare, then run them with the same variable values</li>
+      <li>C. Run simple prompt optimization on the new prompt</li>
+      <li>D. Create a new knowledge base</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Prompt management’s version Compare shows a side-by-side diff and lets you run both versions with test variables. Optimization rewrites a prompt but doesn’t explain the regression.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> An app uses the Converse API with <code>outputConfig.textFormat</code> and a JSON schema. Requests fail with a 400 ValidationException. What is the most likely schema problem?
+    <ul class="opts">
+      <li>A. The schema has too few properties</li>
+      <li>B. The client read timeout is too high</li>
+      <li>C. Temperature is set to 0</li>
+      <li>D. An object in the schema doesn’t set <code>additionalProperties: false</code></li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Structured outputs require <code>additionalProperties: false</code> on every object; otherwise Bedrock returns a 400 ValidationException. Unsupported schema features also cause 400.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configuration</a> · <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-kb-embedding-model.html">KB embedding model</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Wrap-up</div>
+  <h2>Summary</h2>
+  <div class="grid3">
+    <div class="card o"><h3>5.2.1 Content</h3>
+      <ul>
+        <li>Input + maxTokens share the window</li>
+        <li><code>max_tokens</code> = cut-off output</li>
+        <li>CountTokens before, <code>usage</code> after</li>
+        <li>Fewer/better chunks, rerank, chaining</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>5.2.2 API</h3>
+      <ul>
+        <li>400/403/404 → fix; 429/5xx → backoff + jitter</li>
+        <li>503 ≠ quota; 429 = quota</li>
+        <li>Metrics, invocation logs, CloudTrail</li>
+        <li>Read <code>stopReason</code></li>
+      </ul>
+    </div>
+    <div class="card g"><h3>5.2.3 Prompts</h3>
+      <ul>
+        <li>Lower temperature/top-p for consistency</li>
+        <li>Versions + Compare</li>
+        <li>Simple vs advanced prompt optimization</li>
+        <li>Evaluations with custom metrics</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>5.2.4 Retrieval</h3>
+      <ul>
+        <li>Sync status, numberOfResults, hybrid, filters, rerank</li>
+        <li>Right chunking strategy + re-sync</li>
+        <li>Embedding model fixed per KB</li>
+        <li>Drift vs baseline; RAG metrics</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>5.2.5 Maintenance</h3>
+      <ul>
+        <li>Invocation logs + Logs Insights</li>
+        <li>X-Ray/OTel annotations, GenAI observability</li>
+        <li>Structured outputs for schema</li>
+        <li>Detect → reproduce → change → evaluate → version</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">Bedrock – Troubleshoot API error codes</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch GenAI observability</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt management</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">KB chunking</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a></li>
+  </ul>
+  <div class="src">Sources: see links above.</div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

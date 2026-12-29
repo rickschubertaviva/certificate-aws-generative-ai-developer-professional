@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 4 · Task 4.2 — Optimize application performance</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 4</div>
+  <h1>Task 4.2: Optimize application performance</h1>
+  <p class="big muted">Make GenAI apps feel fast, retrieve the right context, push more tokens through without throttling, tune the model’s output, size capacity correctly, and profile the whole system.</p>
+  <div class="grid3" style="margin-top:24px">
+    <div class="card o"><h3>Skill 4.2.1</h3>Responsive AI systems: latency-cost trade-offs, pre-computation, latency-optimized models, parallel requests, streaming, benchmarking.</div>
+    <div class="card b"><h3>Skill 4.2.2</h3>Retrieval performance: index optimization, query preprocessing, hybrid search with custom scoring.</div>
+    <div class="card g"><h3>Skill 4.2.3</h3>Throughput: token processing optimization, batch inference, concurrent invocation management.</div>
+    <div class="card p"><h3>Skill 4.2.4</h3>FM performance: model-specific parameters, A/B testing, temperature and top-k / top-p selection.</div>
+    <div class="card r"><h3>Skill 4.2.5</h3>Resource allocation: capacity planning for tokens, utilization monitoring, auto scaling for GenAI traffic.</div>
+    <div class="card o"><h3>Skill 4.2.6</h3>System performance: API call profiling, vector DB query optimization, LLM latency reduction, efficient service communication.</div>
+  </div>
+  <p class="muted" style="margin-top:24px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html">AWS Certified Generative AI Developer – Professional exam guide</a> · task list in <code>course_prompts/teacher/content/domains/4_efficiency_optimization.md</code></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture · Skill 4.2.1</div>
+  <h2>Where does GenAI latency come from?</h2>
+  <div class="grid2">
+    <div class="card r"><h3>Common causes (AWS re:Post)</h3>
+      <ul>
+        <li>Distance between your app and the Amazon Bedrock endpoint</li>
+        <li>Larger models, which usually take longer</li>
+        <li>Long or complex prompts</li>
+        <li>Many simultaneous API calls</li>
+        <li>Contention in the shared on-demand capacity pool in your Region</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>The 3 numbers to know</h3>
+      <table>
+        <tr><td><b>TimeToFirstToken</b> (TTFT)</td><td>Time from sending the request to getting the <b>first</b> token. Published for <b>streaming</b> APIs only.</td></tr>
+        <tr><td><b>InvocationLatency</b></td><td>Time from sending the request to getting the <b>last</b> token.</td></tr>
+        <tr><td><b>OTPS</b></td><td>Output tokens per second, how fast tokens come out after the first one.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="analogy">A restaurant: TTFT is how long until the first dish arrives. InvocationLatency is how long until the last dish arrives. OTPS is how fast the kitchen sends dishes once it has started.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Improve Bedrock performance and response times</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime CloudWatch metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-otps.html">Diagnose InvocationLatency with OTPS</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.1 · Latency-cost trade-offs</div>
+  <h2>The latency toolbox (from AWS guidance)</h2>
+  <table>
+    <tr><th>Lever</th><th>What it does</th><th>Cost effect</th></tr>
+    <tr><td><b>Shorter prompts</b></td><td>Fewer tokens to process means a faster response</td><td><span class="pill g">saves</span></td></tr>
+    <tr><td><b>Lower <code>maxTokens</code> / stop sequences</b></td><td>Fewer output tokens means less computation; stop sequences end generation early</td><td><span class="pill g">saves</span></td></tr>
+    <tr><td><b>Prompt caching</b></td><td>Reuses a repeated prompt prefix, which reduces latency and input-token cost</td><td><span class="pill g">saves</span></td></tr>
+    <tr><td><b>Smaller model / intelligent prompt routing</b></td><td>Sends simpler queries to faster, cheaper models in the same family</td><td><span class="pill g">saves</span></td></tr>
+    <tr><td><b>Streaming APIs</b></td><td>Returns tokens as they are generated instead of waiting for the full answer</td><td><span class="pill b">neutral</span></td></tr>
+    <tr><td><b>Latency-optimized inference</b></td><td><code>performanceConfig.latency = optimized</code> on supported models</td><td><span class="pill o">costs more</span></td></tr>
+    <tr><td><b>Priority service tier</b></td><td>Fastest response times; requests go ahead of Standard and Flex</td><td><span class="pill o">premium</span></td></tr>
+    <tr><td><b>Provisioned Throughput</b></td><td>Dedicated capacity in Model Units, so you don’t compete for the shared on-demand pool</td><td><span class="pill o">fixed cost</span></td></tr>
+    <tr><td><b>Closer Region</b></td><td>Less network distance</td><td><span class="pill b">neutral</span></td></tr>
+  </table>
+  <div class="tip">If a question says “reduce latency <b>and</b> cost”, look for prompt caching, shorter prompts or outputs, smaller models and prompt routing. Priority, latency-optimized and Provisioned Throughput all cost extra.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Improve Bedrock performance</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.1 · Response streaming</div>
+  <h2>Streaming: show the first words fast</h2>
+  <p><code>InvokeModel</code> and <code>Converse</code> wait until <b>all</b> tokens are generated. The streaming versions return the response as a stream while it is being generated.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Streaming APIs to know</h3>
+      <ul>
+        <li><b>Bedrock runtime:</b> <code>ConverseStream</code>, <code>InvokeModelWithResponseStream</code></li>
+        <li><b>Bedrock Knowledge Bases:</b> <code>RetrieveAndGenerateStream</code></li>
+        <li><b>SageMaker AI endpoints:</b> <code>InvokeEndpointWithResponseStream</code></li>
+        <li><b>AWS Lambda:</b> response streaming through function URLs (<code>RESPONSE_STREAM</code> invoke mode) or the API Gateway proxy integration</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Lambda response streaming facts</h3>
+      <ul>
+        <li>Improves <b>time to first byte</b> by sending partial responses as soon as they are ready</li>
+        <li>Streamed payloads up to <b>200 MB</b> (buffered responses max out at 6 MB)</li>
+        <li>Natively supported on <b>Node.js</b> managed runtimes. Other languages need a custom runtime or the Lambda Web Adapter</li>
+        <li>If the client disconnects, streaming continues and you are billed for the full duration</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Streaming does not make the model finish sooner. It makes the app <i>feel</i> faster because the user starts reading straight away. Total latency stays about the same. Perceived latency (TTFT) drops.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Use streaming APIs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configurations – Streaming</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/amazon-sage-maker-ai-inference-endpoints.html">SageMaker AI inference endpoints</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html">Lambda response streaming</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/config-rs-invoke-furls.html">Invoke via function URLs</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.1 · Latency-optimized models</div>
+  <h2>Latency-optimized inference &amp; service tiers</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Latency-optimized inference <span class="pill o">preview</span></h3>
+      <ul>
+        <li>Set <code>"performanceConfig": {"latency": "optimized"}</code>. The default is <code>standard</code>.</li>
+        <li>No extra setup or fine-tuning, and accuracy is not reduced.</li>
+        <li>Models: <b>Amazon Nova Pro</b>, <b>Claude 3.5 Haiku</b>, <b>Llama 3.1 70B &amp; 405B</b>, through <b>cross-Region inference</b> profiles in specific US Regions.</li>
+        <li>When you reach the latency-optimization usage quota, Bedrock falls back to <b>Standard</b> latency and charges Standard rates.</li>
+        <li>Metrics appear in CloudWatch under <code>model-id+latency-optimized</code>.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Service tiers (<code>service_tier</code>)</h3>
+      <table>
+        <tr><td><b>Reserved</b></td><td>Reserved prioritized capacity (TPM). Targets 99.5% uptime. 1- or 3-month term. Overflows to Standard.</td></tr>
+        <tr><td><b>Priority</b></td><td>Fastest responses at a premium, with no reservation needed</td></tr>
+        <tr><td><b>Standard</b> (<code>default</code>)</td><td>Used when the parameter is missing</td></tr>
+        <tr><td><b>Flex</b></td><td>Discounted, for workloads that tolerate longer processing</td></tr>
+      </table>
+      <p class="muted">Priority, Standard and Flex share your on-demand quota. Not every model supports every tier.</p>
+    </div>
+  </div>
+  <div class="tip">“Customer-facing, time-sensitive, no 24×7 reservation” → <b>Priority tier</b> or latency-optimized inference. “Evaluations / summarization that can wait, cut cost” → <b>Flex</b> (or batch).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html">Optimize model inference for latency</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers for optimizing performance and cost</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Use service tiers</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.1 · Pre-computation</div>
+  <h2>Don’t compute twice: pre-compute and cache</h2>
+  <div class="grid3">
+    <div class="card o"><h3>1. Pre-compute predictable answers</h3>
+      If you know the queries ahead of time, generate answers offline. AWS example: instead of generating product descriptions when users view them, <b>pre-generate them in a nightly batch job and store the results</b>.
+    </div>
+    <div class="card b"><h3>2. Prompt caching (Bedrock)</h3>
+      Caches a repeated <b>prompt prefix</b> (system prompt, long document) to reduce latency and input-token cost.
+      <ul>
+        <li><b>Implicit</b>: automatic, best effort</li>
+        <li><b>Explicit</b>: you add <b>cache checkpoints</b> (min 512–4,096 tokens per checkpoint, depending on the model)</li>
+        <li>TTL resets on every hit. Many models use 5 min, some allow up to 1 h</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>3. Semantic caching</h3>
+      Reuse full responses for <b>identical or semantically similar</b> requests by matching vector embeddings. For example, use vector search on <b>Amazon ElastiCache for Valkey</b> (microsecond latency). This skips the LLM call entirely on a cache hit.
+    </div>
+  </div>
+  <div class="tip">For prompt caching, put <b>static content first</b> (system prompt, documents) and <b>dynamic content last</b> (the user’s question). Any change to the prefix causes a cache miss.</div>
+  <div class="trap">A cache hit is never guaranteed. Check the cache-usage fields in the response. Cache <i>reads</i> are cheaper and don’t count toward your TPM quota. Cache <i>writes</i> do count and can cost more than normal input tokens.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/">Effective cost optimization strategies for Bedrock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics (cache tokens)</a> · <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html">ElastiCache for Valkey semantic caching</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.1 · Parallel requests</div>
+  <h2>Parallel requests for complex workflows</h2>
+  <p>Split a big task into independent sub-tasks and run them <b>at the same time</b>. In an AWS example, a parallel prompt-chaining workflow cut total time from <b>30.8 s to 19.2 s</b> (about 38%) compared with running the same steps in sequence.</p>
+  <div class="flow">
+    <div class="step">User input</div><div class="arrow">→</div>
+    <div class="step">Parallel state<br><span class="muted" style="font-weight:400">Bedrock call A ‖ call B ‖ call C</span></div><div class="arrow">→</div>
+    <div class="step">Combine outputs</div><div class="arrow">→</div>
+    <div class="step">Final response</div>
+  </div>
+  <table>
+    <tr><th>Step Functions construct</th><th>Use it when…</th></tr>
+    <tr><td><b>Parallel state</b></td><td>You run <b>different</b> branches at once (e.g. summarize + classify + extract)</td></tr>
+    <tr><td><b>Inline Map state</b></td><td>The <b>same</b> step runs on each array item, up to 40 concurrent iterations</td></tr>
+    <tr><td><b>Distributed Map state</b></td><td>Large scale, up to 10,000 concurrent executions, with S3 as a data source</td></tr>
+  </table>
+  <div class="tip">Step Functions has an <b>optimized integration</b> with Amazon Bedrock, so you can call <code>InvokeModel</code> without writing a Lambda function.</div>
+  <div class="trap">Parallel calls multiply your <b>RPM/TPM</b> use at the same moment. Combine them with concurrency limits and retries (Skill 4.2.3).</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/designing-serverless-integration-patterns-for-large-language-models-llms/">Designing serverless integration patterns for LLMs</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-step-functions.html">Orchestrating Lambda with Step Functions – Parallel processing</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock integration</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.1 · Performance benchmarking</div>
+  <h2>Benchmark with real numbers</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock (CloudWatch <code>AWS/Bedrock</code>)</h3>
+      <ul>
+        <li><code>InvocationLatency</code>, <code>TimeToFirstToken</code>, <code>InputTokenCount</code>, <code>OutputTokenCount</code>, <code>InvocationThrottles</code></li>
+        <li>Compare models with the <b>ModelId</b> dimension</li>
+        <li><b>OTPS</b> metric math: <code>OutputTokenCount / (InvocationLatency − TimeToFirstToken) × 1000</code></li>
+        <li>OTPS tells you if slower responses come from <b>longer outputs</b> or from <b>slower generation</b></li>
+        <li>Alarm on <b>p90 / p99</b> latency, not the average</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>SageMaker AI (self-hosted FMs)</h3>
+      <ul>
+        <li><b>Optimized generative AI inference recommendations</b> benchmark instance types (up to 3 at a time), containers, parallelism and optimization techniques against a goal (cost, latency or throughput)</li>
+        <li>Returns <b>TTFT</b>, <b>inter-token latency</b>, <b>P50/P90/P99</b> latency, throughput and cost</li>
+        <li>Can also benchmark existing endpoints to right-size them</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Benchmark with <i>your</i> token distributions and concurrency. A model that wins on short prompts can lose on 20-page documents.</div>
+  <div class="trap"><code>TimeToFirstToken</code> exists only for <b>streaming</b> calls. For non-streaming calls, use <code>InvocationLatency</code>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-otps.html">Diagnose latency with OTPS</a> · <a href="https://repost.aws/articles/ARCG49PlILSo27MyrbR2nWRQ/validating-amazon-bedrock-failover-for-generative-ai-workloads">re:Post – Alarms on p90/p99</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/amazon-sage-maker-ai-inference-endpoints.html">SageMaker AI inference endpoints</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.2 · Retrieval performance</div>
+  <h2>The retrieval pipeline: where to tune</h2>
+  <div class="flow">
+    <div class="step">Ingest &amp; chunk</div><div class="arrow">→</div>
+    <div class="step">Embed &amp; index</div><div class="arrow">→</div>
+    <div class="step">Preprocess query</div><div class="arrow">→</div>
+    <div class="step">Search<br><span class="muted" style="font-weight:400">semantic / hybrid + filters</span></div><div class="arrow">→</div>
+    <div class="step">Rerank</div><div class="arrow">→</div>
+    <div class="step">Generate</div>
+  </div>
+  <div class="grid3">
+    <div class="card o"><h3>Index optimization</h3>Chunking strategy, embedding size, vector index type and parameters, quantization.</div>
+    <div class="card b"><h3>Query preprocessing</h3>Query decomposition, metadata filters (manual or implicit).</div>
+    <div class="card g"><h3>Hybrid + custom scoring</h3>Keyword + vector search, weighted score combination, reranker models.</div>
+  </div>
+  <div class="analogy">A library: index optimization is how the books are shelved. Query preprocessing is the librarian clarifying your question. Hybrid search checks both the catalog keywords and the topic. Reranking puts the best few books on the desk.</div>
+  <div class="tip">A reranker lets you send <b>fewer but more relevant</b> chunks to the FM. AWS notes this can also <b>decrease cost and latency</b> of generation.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure and customize queries and response generation</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Reranker models in Bedrock</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.2 · Index optimization</div>
+  <h2>Index optimization levers</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Chunking (Bedrock Knowledge Bases)</h3>
+      <ul>
+        <li><code>FIXED_SIZE</code>: chunks of an approximate size you set</li>
+        <li><code>HIERARCHICAL</code>: large parent chunks plus smaller child chunks. Search hits children, and parents are returned</li>
+        <li><code>SEMANTIC</code>: groups similar content using NLP</li>
+        <li><code>NONE</code>: each file is one chunk (pre-split it yourself)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Embedding size (Titan Text Embeddings V2)</h3>
+      Choose <b>256, 512 or 1024</b> dimensions. Smaller vectors mean <b>lower storage and faster search</b>. AWS measured that 512 dims keep about 99% and 256 dims about 97% of the accuracy of 1024 dims (75% less storage at 256).
+    </div>
+    <div class="card g"><h3>HNSW graph parameters (OpenSearch)</h3>
+      <ul>
+        <li><code>m</code>: edges per node. Higher means better recall and more memory</li>
+        <li><code>ef_construction</code>: build-time candidate queue. Higher means a better graph and slower indexing</li>
+        <li><code>ef_search</code>: query-time queue. Higher means better recall and <b>higher search latency</b></li>
+      </ul>
+    </div>
+    <div class="card p"><h3>Quantization / disk mode</h3>
+      OpenSearch <code>on_disk</code> mode keeps compressed vectors in RAM and full-precision vectors on disk for rescoring. The default 32x binary quantization uses about <b>97% less memory</b>, with P90 latency around <b>100–200 ms</b>. Changing this needs a <b>re-index</b>.
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_ChunkingConfiguration.html">ChunkingConfiguration API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB number of source chunks (hierarchical)</a> · <a href="https://aws.amazon.com/blogs/aws/amazon-titan-text-v2-now-available-in-amazon-bedrock-optimized-for-improving-rag/">Titan Text Embeddings V2</a> · <a href="https://aws.amazon.com/blogs/big-data/choose-the-k-nn-algorithm-for-your-billion-scale-use-case-with-opensearch/">Choose the k-NN algorithm (HNSW params)</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cost-optimization.html">OpenSearch cost optimization – disk-optimized vector search</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.2 · Query preprocessing</div>
+  <h2>Fix the question before you search</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Query decomposition</h3>
+      Breaks a complex or broad query into <b>smaller sub-queries</b>, which may run multiple searches against the knowledge base.<br><br>
+      <i>“Who scored higher in the 2022 World Cup final, Argentina or France?”</i> → “How many goals did Argentina score…?” + “How many goals did France score…?”<br><br>
+      API: <code>orchestrationConfiguration.queryTransformationConfiguration.type = QUERY_DECOMPOSITION</code> (RetrieveAndGenerate)
+    </div>
+    <div class="card b"><h3>Metadata filtering</h3>
+      <ul>
+        <li><b>Manual filters</b>: e.g. only documents where <code>epoch_modification_time</code> is greater than a date. For S3 sources, add a <code>&lt;file&gt;.metadata.json</code> file per document.</li>
+        <li><b>Implicit filtering</b>: Bedrock <b>generates the filter from the user query</b> using a metadata schema you describe (<code>implicitFilterConfiguration</code>). Supported with Anthropic Claude models.</li>
+        <li>OpenSearch Serverless indexes need the <code>faiss</code> engine for filtering.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card g" style="margin-top:14px"><h3>Number of results</h3>By default a knowledge base query returns up to <b>5</b> source chunks. Tune <code>numberOfResults</code>: too few can miss context, too many adds tokens, latency and cost.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Configure and customize queries and response generation (query decomposition, manual &amp; implicit metadata filtering, number of source chunks)</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.2 · Hybrid search with custom scoring</div>
+  <h2>Hybrid search, custom scoring &amp; reranking</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock Knowledge Bases</h3>
+      <code>vectorSearchConfiguration.overrideSearchType</code>:
+      <ul>
+        <li><b>HYBRID</b>: vector embeddings <b>+ raw text</b> (keyword)</li>
+        <li><b>SEMANTIC</b>: vector embeddings only</li>
+        <li>Not set: Bedrock chooses</li>
+      </ul>
+      Hybrid needs <b>Amazon RDS, OpenSearch Serverless or MongoDB</b> with a filterable text field. Otherwise the query falls back to semantic.
+    </div>
+    <div class="card b"><h3>OpenSearch custom scoring</h3>
+      Use a <b>hybrid query</b> plus a search pipeline with the <b>normalization processor</b>:
+      <ul>
+        <li>Normalization: <code>min_max</code> or <code>l2</code></li>
+        <li>Combination: <code>arithmetic_mean</code>, <code>geometric_mean</code>, <code>harmonic_mean</code></li>
+        <li><b>Weights</b> set how much keyword vs. semantic counts (e.g. 0.3 / 0.7)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card g" style="margin-top:14px"><h3>Reranking</h3>A reranker model scores each chunk’s relevance to the query and reorders the results. Use it inside <code>Retrieve</code> / <code>RetrieveAndGenerate</code>, or on its own with the <b><code>Rerank</code> API</b> (Amazon Rerank 1.0 or Cohere Rerank 3.5). Text only. Reranking results <b>override</b> the default knowledge base ranking.</div>
+  <div class="tip">Exact terms such as product codes, IDs, dates and names get missed by pure semantic search → <b>hybrid search</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB search type</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-configure-neural-search.html">Neural &amp; hybrid search on OpenSearch Serverless</a> · <a href="https://aws.amazon.com/blogs/machine-learning/combine-keyword-and-semantic-search-for-text-and-images-using-amazon-bedrock-and-amazon-opensearch-service/">Combine keyword and semantic search</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Reranker models</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html">Supported reranker models</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.3 · Token processing optimization</div>
+  <h2>How Bedrock counts tokens against your quota</h2>
+  <p>On-demand models have <b>tokens-per-minute (TPM)</b>, tokens-per-day and <b>requests-per-minute (RPM)</b> quotas. Throttling is based on an <b>upfront reservation</b>, but billing is based on actual use.</p>
+  <table>
+    <tr><th>Stage</th><th>Quota calculation</th></tr>
+    <tr><td>1. Request starts</td><td><code>total input tokens + max_tokens</code> is reserved. If it exceeds the quota, the request is <b>throttled</b></td></tr>
+    <tr><td>2. During processing</td><td>Adjusted toward the actual output tokens</td></tr>
+    <tr><td>3. Request ends</td><td><code>InputTokenCount + CacheWriteInputTokenCount + (OutputTokenCount × burndown rate)</code>. The unused reservation is returned</td></tr>
+  </table>
+  <ul>
+    <li><b>Burndown rate</b>: 1:1 unless the model card says otherwise. Anthropic Claude output-token burndown <b>varies by model</b> (e.g. 5x: 1 output token uses 5 quota tokens). It is listed on each model card.</li>
+    <li>Example from AWS docs: <code>max_tokens</code> = 32,000 reserves 36,000 up front, but only 9,000 is finally used. With <code>max_tokens</code> = 1,250, only 5,250 is reserved up front.</li>
+    <li>Cache-read tokens <b>don’t</b> count toward the quota.</li>
+  </ul>
+  <div class="tip">“Throttled even though actual token use is low” → <b>right-size <code>max_tokens</code></b> close to the real completion length. Use the CloudWatch <b>Bedrock automatic dashboard</b> (Token Counts by Model) to find it.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted in Amazon Bedrock</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Optimize your applications for scale and reliability on Bedrock</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.3 · Batch inference strategies</div>
+  <h2>Batch inference: throughput without real-time pressure</h2>
+  <div class="flow">
+    <div class="step">JSONL records in S3<br><span class="muted" style="font-weight:400">InvokeModel or Converse format</span></div><div class="arrow">→</div>
+    <div class="step"><code>CreateModelInvocationJob</code></div><div class="arrow">→</div>
+    <div class="step">Async processing</div><div class="arrow">→</div>
+    <div class="step">Outputs in S3</div><div class="arrow">→</div>
+    <div class="step">EventBridge state-change event</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Why use it</h3>
+      <ul>
+        <li>Select models cost <b>50% less</b> than on-demand</li>
+        <li>Processes large datasets efficiently, with no real-time timeout constraints</li>
+        <li>Separate batch quotas, including a <b>minimum number of records per job</b></li>
+        <li>Use <b>EventBridge</b> notifications instead of polling job status</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Limits to remember</h3>
+      <ul>
+        <li><b>Not supported for provisioned models</b></li>
+        <li>Tool calling is <b>not</b> supported with the <code>Converse</code> invocation type (use the <code>InvokeModel</code> type with the native format)</li>
+        <li>Completion time is not real-time</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Typical batch candidates: bulk embeddings, classification, nightly summaries and pre-generated content (see pre-computation on slide 6).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Process multiple prompts with batch inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-example.html">Batch inference code example</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Batch inference</a> · <a href="https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/">Cost optimization strategies (50%)</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.3 · Concurrent model invocation management</div>
+  <h2>Managing many concurrent calls</h2>
+  <div class="grid2">
+    <div class="card o"><h3>429 <code>ThrottlingException</code></h3>
+      <ul>
+        <li>Caused by your <b>RPM/TPM quotas</b>, which are shared by <b>all apps in the account</b> for that model and Region. The shared on-demand pool can also throttle during high demand.</li>
+        <li>Retry with <b>exponential backoff and jitter</b>. Boto3 <code>mode: 'adaptive'</code> adds client-side rate limiting.</li>
+        <li>Make backoff last a full minute to match the <b>60-second quota refresh</b>, and spread requests across the minute.</li>
+        <li>Use a <b>token-aware rate limiter</b> with a sliding 60-second window.</li>
+        <li>Request higher quotas in <b>Service Quotas</b>, sized on the <b>summed peak</b> across apps plus headroom.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>503 <code>ServiceUnavailableException</code></h3>
+      <ul>
+        <li>A temporary service problem, <b>not</b> related to your quota</li>
+        <li>Retry with backoff. Consider a <b>circuit breaker</b> or fallback</li>
+      </ul>
+      <h3>Spread the load</h3>
+      <ul>
+        <li><b>Cross-Region inference</b> reduces throttling when you hit regional capacity limits (it can add some cross-Region latency)</li>
+        <li><b>Provisioned Throughput</b> avoids the shared on-demand pool</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Throttled requests are <b>not</b> counted in <code>Invocations</code>. Throttle rate = <code>InvocationThrottles / (Invocations + InvocationThrottles)</code>. Requests rejected for exceeding <i>other</i> service quotas are counted as <code>InvocationClientErrors</code>, not throttles.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-throttling-error">re:Post – Troubleshoot ThrottlingException</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Optimize for scale and reliability on Bedrock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Cross-Region inference</a> · <a href="https://repost.aws/articles/ARCG49PlILSo27MyrbR2nWRQ/validating-amazon-bedrock-failover-for-generative-ai-workloads">re:Post – Throttle-rate metric math</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.4 · Temperature, top-k, top-p</div>
+  <h2>Sampling parameters in plain words</h2>
+  <p>For each next token, the model has a probability distribution. These parameters reshape or cut that distribution.</p>
+  <table>
+    <tr><th>Parameter</th><th>Lower value</th><th>Higher value</th></tr>
+    <tr><td><b>Temperature</b></td><td>Steeper distribution, so output is <b>more deterministic</b></td><td>Flatter distribution, so output is <b>more random</b></td></tr>
+    <tr><td><b>Top K</b></td><td>Consider fewer candidate tokens (a fixed count)</td><td>Consider more candidates, allowing less likely tokens</td></tr>
+    <tr><td><b>Top P</b></td><td>Consider a smaller share of cumulative probability</td><td>Consider a larger share, allowing less likely tokens</td></tr>
+  </table>
+  <div class="card b" style="margin-top:14px"><h3>AWS example: <i>I hear the hoof beats of “…</i></h3>
+    Candidates: horses 0.7, zebras 0.2, unicorns 0.1.
+    <ul>
+      <li><b>Top K = 2</b> → horses, zebras</li>
+      <li><b>Top P = 0.7</b> → horses only. <b>Top P = 0.9</b> → horses, zebras</li>
+      <li><b>High temperature</b> → “unicorns” becomes more likely, “horses” less likely</li>
+    </ul>
+  </div>
+  <div class="analogy">Temperature is how adventurous the chef is. Top K is “choose from the K best dishes”. Top P is “choose from the dishes that together make up P% of orders”.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Influence response generation with inference parameters</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.4 · Model-specific parameter configuration</div>
+  <h2>Choosing parameters for the use case</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Converse API</h3>
+      <ul>
+        <li><code>inferenceConfig</code> base set: <code>maxTokens</code>, <code>stopSequences</code>, <code>temperature</code>, <code>topP</code></li>
+        <li>Model-specific extras go in <code>additionalModelRequestFields</code>, e.g. <code>{"top_k": 200}</code> for Anthropic Claude (<code>top_k</code> is <b>not</b> a base Converse parameter)</li>
+        <li>Defaults and ranges <b>differ per model</b>. Check the model’s parameter page</li>
+        <li>If <code>maxTokens</code> is reached, <code>stopReason</code> = <code>max_tokens</code></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Requirement → setting (rule of thumb)</h3>
+      <table>
+        <tr><td>Extraction, classification, SQL/JSON, factual RAG</td><td>Low temperature / low top-p, so output is more deterministic</td></tr>
+        <tr><td>Brainstorming, marketing copy, creative variety</td><td>Higher temperature / top-p</td></tr>
+        <tr><td>Short, fast, cheap answers</td><td>Small <code>maxTokens</code> + stop sequences</td></tr>
+        <tr><td>Avoid repetition</td><td>Penalties (if the model supports them)</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="tip">The randomness parameters and their ranges differ by model, so the same value can behave differently across models. Re-tune them when you switch models, and verify with an evaluation.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Inference using Converse API (inferenceConfig, additionalModelRequestFields)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Inference parameters (randomness, length, penalties, stop sequences)</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.4 · A/B testing</div>
+  <h2>A/B testing improvements</h2>
+  <div class="grid2">
+    <div class="card o"><h3>SageMaker AI production variants</h3>
+      <ul>
+        <li>Several models or versions behind <b>one endpoint</b></li>
+        <li>Split traffic by <b>variant weights</b>, or force a variant with the <code>TargetVariant</code> header (which overrides weights)</li>
+        <li>Shift traffic gradually with <code>UpdateEndpointWeightsAndCapacities</code> (e.g. 50/50 → 25/75 → 0/100) <b>without updating the endpoint</b></li>
+        <li>Each response says which variant served it. Compare per-variant CloudWatch metrics</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>SageMaker AI shadow variants</h3>
+      A copy of production requests goes to the shadow variant. Its responses are <b>logged, not returned</b> to callers. Use it to test a new model with zero user impact.
+    </div>
+    <div class="card g"><h3>Bedrock Prompt management</h3>
+      Create up to <b>3 prompt variants</b> and compare them side by side (models, parameters, messages). Compare <b>prompt versions</b> and run them with test variables.
+    </div>
+    <div class="card p"><h3>Measure, don’t guess</h3>
+      Use Amazon Bedrock Evaluations (programmatic, LLM-as-a-judge, human) on the same dataset for each variant, and watch latency and token metrics too.
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-validation.html">SageMaker – Validation of models in production</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-ab-testing.html">Testing models with production variants</a> · <a href="https://aws.amazon.com/blogs/machine-learning/a-b-testing-ml-models-in-production-using-amazon-sagemaker/">A/B testing with SageMaker</a> · <a href="https://aws.amazon.com/bedrock/prompt-management/">Bedrock Prompt Management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html">Bedrock Evaluations</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.5 · Capacity planning for tokens</div>
+  <h2>Capacity planning: how many tokens per minute do you need?</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Measure first</h3>
+      <ul>
+        <li><code>InputTokenCount</code> + <code>CacheWriteInputTokenCount</code> = input tokens that count toward quota</li>
+        <li><code>OutputTokenCount</code> × burndown rate</li>
+        <li>Use <b>peak</b> per-minute values, not daily averages. Sum the peaks of all apps that share the model</li>
+        <li><code>EstimatedTPMQuotaUsage</code> is only an <b>approximation</b>. Don’t use it alone for capacity planning</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Then choose the capacity model</h3>
+      <table>
+        <tr><td><b>On-demand + quota increase</b></td><td>Variable traffic; request a TPM/RPM increase in Service Quotas</td></tr>
+        <tr><td><b>Provisioned Throughput</b></td><td>Buy <b>Model Units</b>, each a fixed input+output tokens per minute. Dedicated capacity, no shared-pool contention. Commitment-based MUs must be requested through Support</td></tr>
+        <tr><td><b>Reserved tier</b></td><td>Reserve input and output TPM (min 100K in / 10K out). Overflows to Standard</td></tr>
+        <tr><td><b>Batch</b></td><td>Offline volume, separate quotas</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="tip">AWS suggests analyzing <code>InputTokenCount</code> / <code>OutputTokenCount</code> to size a Provisioned Throughput purchase. Total input use against quota = <code>InputTokenCount + CacheWriteInputTokenCount</code>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics (EstimatedTPMQuotaUsage)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a href="https://docs.aws.amazon.com/cli/latest/reference/bedrock/create-provisioned-model-throughput.html">create-provisioned-model-throughput</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers – Reserved</a> · <a href="https://aws.amazon.com/blogs/mt/monitoring-generative-ai-applications-using-amazon-bedrock-and-amazon-cloudwatch-integration/">Monitoring GenAI apps with CloudWatch</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Scale and reliability on Bedrock</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.5 · Utilization monitoring &amp; auto scaling</div>
+  <h2>Auto scaling tuned for GenAI traffic (SageMaker AI)</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Scale on concurrency, fast</h3>
+      <ul>
+        <li>High-resolution metrics <code>ConcurrentRequestsPerModel</code> / <code>ConcurrentRequestsPerCopy</code> are emitted <b>every 10 seconds</b> (standard metrics such as <code>InvocationsPerInstance</code> are emitted every minute)</li>
+        <li>They count queued requests too. For streaming, a request counts until its <b>last token</b></li>
+        <li>Scale-out reacts <b>much faster</b>. Scale-in happens at normal speed</li>
+        <li>Target tracking: <code>SageMakerVariantConcurrentRequestsPerModelHighResolution</code> (or <code>…InferenceComponentConcurrentRequestsPerCopyHighResolution</code>)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Efficient allocation</h3>
+      <ul>
+        <li><b>Inference components</b>: several FMs on one endpoint, each with its own accelerators, CPU and memory</li>
+        <li><b>Scale to zero</b>: possible only with inference components and <code>MinInstanceCount = 0</code>. Cold start takes <b>several minutes</b>, and calls fail until an instance is ready</li>
+        <li>Scale on schedules, utilization or framework metrics such as <b>TTFT</b></li>
+        <li><b>Container caching</b> speeds up scaling. <b>Instance pools</b> fall back to another instance type if capacity is short</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Scaling an LLM endpoint on CPU or invocations-per-minute alone reacts slowly to bursts of long, streaming generations. <b>Concurrent requests</b> is the GenAI-friendly signal.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">Define a scaling policy (high-resolution metrics)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html">Scale an endpoint to zero instances</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/amazon-sage-maker-ai-inference-endpoints.html">SageMaker AI inference endpoints (prescriptive guidance)</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.6 · API call profiling</div>
+  <h2>Profile prompt-completion patterns</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Model invocation logging</h3>
+      <ul>
+        <li>Collects the <b>full request, response and metadata</b> for <code>Converse</code>, <code>ConverseStream</code>, <code>InvokeModel</code> and <code>InvokeModelWithResponseStream</code></li>
+        <li>Destinations: <b>CloudWatch Logs</b> and/or <b>S3</b> (same account and Region)</li>
+        <li><b>Disabled by default</b></li>
+        <li>Large bodies (over 100 KB) go to S3. Query with <b>Athena</b> (S3) or <b>CloudWatch Logs Insights</b></li>
+        <li>Lets you see <code>max_tokens</code> vs. actual output, prompt sizes and which callers use the most tokens</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Metrics for profiling</h3>
+      <ul>
+        <li>Input vs. output token ratio per model (<code>InputTokenCount</code>, <code>OutputTokenCount</code>)</li>
+        <li>Cache effectiveness (<code>CacheReadInputTokenCount</code> vs. <code>CacheWriteInputTokenCount</code>)</li>
+        <li>Latency split: TTFT vs. generation time (OTPS)</li>
+        <li>Service tier actually used: <code>ResolvedServiceTier</code> dimension</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Metrics come with and without the <code>ModelId</code> dimension. Requests that fail before the model is resolved have <b>no ModelId</b>, so filtering by ModelId can <b>undercount errors</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Monitor model invocation using CloudWatch Logs and S3</a> · <a href="https://repost.aws/articles/ARw0WsGGWpSxavYym89kjUWQ/responding-to-guardduty-ai-protection-findings">re:Post – Querying invocation logs (Athena, 100 KB)</a> · <a href="https://docs.aws.amazon.com/guidance/latest/cloud-intelligence-dashboards/bedrock-unified-insights-lens-dashboard.html">Bedrock Unified Insights Lens (Athena queries)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers (ResolvedServiceTier)</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Scale and reliability (max_tokens via logs)</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.6 · LLM inference latency reduction</div>
+  <h2>Latency reduction techniques specific to LLM inference</h2>
+  <div class="grid2">
+    <div class="card o"><h3>When you self-host (SageMaker AI)</h3>
+      <ul>
+        <li><b>Quantization</b> (e.g. FP8, AWQ): lower precision means smaller hardware needs</li>
+        <li><b>Speculative decoding</b>: faster text generation without losing output quality</li>
+        <li><b>Model sharding / tensor parallelism</b> across multiple GPUs or Trainium NeuronCores</li>
+        <li><b>Prefix caching</b> (an engine-specific strategy)</li>
+        <li>Pre-optimized <b>JumpStart</b> models can be deployed directly</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>When you use Amazon Bedrock</h3>
+      <ul>
+        <li><b>Prompt caching</b> (the managed equivalent of prefix reuse)</li>
+        <li><b>Latency-optimized inference</b> / <b>Priority</b> tier</li>
+        <li><b>Intelligent prompt routing</b>: one serverless endpoint that predicts response quality per request and routes between models <b>in the same family</b></li>
+        <li><b>Smaller models</b>, shorter prompts, lower <code>maxTokens</code></li>
+        <li><b>Streaming</b> for perceived latency</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Intelligent prompt routing routes between models of the <b>same family</b>. It is optimized for <b>English</b> prompts, can’t adapt to application-specific performance data, and may not route optimally for specialized use cases.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/amazon-sage-maker-ai-inference-endpoints.html">SageMaker AI inference endpoints – inference optimizations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://aws.amazon.com/blogs/machine-learning/use-amazon-bedrock-intelligent-prompt-routing-for-cost-and-latency-benefits/">Prompt routing caveats</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Improve Bedrock performance</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Skill 4.2.6 · Vector DB queries &amp; service communication</div>
+  <h2>Vector database query optimization &amp; efficient communication</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Vector DB query optimization</h3>
+      <ul>
+        <li><b>Approximate k-NN</b> (HNSW / IVF) trades a little accuracy for big speed gains on large datasets</li>
+        <li>Tune <code>ef_search</code> for the recall vs. latency balance</li>
+        <li><b>Aurora PostgreSQL pgvector</b>: HNSW and IVFFlat approximate indexes. HNSW is the default choice for most production RAG workloads. Tiered caching can raise vector-search QPS up to 8x when data exceeds memory</li>
+        <li>Smaller embeddings and quantization mean less memory and faster search</li>
+        <li><b>Filter</b> by metadata, and return only the chunks you need (<code>numberOfResults</code>)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Efficient service communication</h3>
+      <ul>
+        <li><b>Same / closer Region</b>: deploy the app where the model (or latency-optimized profile) runs to cut network overhead</li>
+        <li><b>Interface VPC endpoints (AWS PrivateLink)</b> for <code>bedrock-runtime</code>, <code>bedrock-agent-runtime</code> and others: private connectivity from your VPC</li>
+        <li><b>Streaming end to end</b>: Bedrock stream → Lambda response streaming → client</li>
+        <li><b>Async</b> for long jobs: batch + EventBridge events instead of polling</li>
+        <li>Orchestrate fan-out with <b>Step Functions</b> instead of chaining synchronous calls</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.opensearch.org/latest/vector-search/vector-search-techniques/approximate-knn/">OpenSearch approximate k-NN</a> · <a href="https://aws.amazon.com/blogs/big-data/choose-the-k-nn-algorithm-for-your-billion-scale-use-case-with-opensearch/">Choose the k-NN algorithm</a> · <a href="https://aws.amazon.com/blogs/database/running-pgvector-in-production-on-amazon-aurora-postgresql/">Running pgvector in production on Aurora</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/retrieval-augmented-generation-options/rag-custom-retrievers.html">Retrievers for RAG (pgvector)</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Region choice</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html">Bedrock interface VPC endpoints</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Batch inference (EventBridge)</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Requirement / symptom in the question</th><th>Likely answer</th></tr>
+    <tr><td>Users stare at a blank screen until the whole answer appears</td><td><code>ConverseStream</code> / <code>InvokeModelWithResponseStream</code> (+ Lambda response streaming)</td></tr>
+    <tr><td>Time-sensitive app, supported model (e.g. Claude 3.5 Haiku, Nova Pro)</td><td>Latency-optimized inference (<code>performanceConfig</code>) or Priority tier</td></tr>
+    <tr><td>Same long system prompt / document on every call</td><td>Prompt caching (static prefix first)</td></tr>
+    <tr><td>Many users ask near-identical questions</td><td>Semantic cache (e.g. ElastiCache for Valkey vector search)</td></tr>
+    <tr><td>Predictable content needed later</td><td>Pre-compute with batch inference, store results</td></tr>
+    <tr><td>Multi-part task, independent sub-prompts</td><td>Step Functions Parallel / Map state</td></tr>
+    <tr><td>Throttled despite low actual token use</td><td>Right-size <code>max_tokens</code></td></tr>
+    <tr><td>429s at peak; several apps share a model</td><td>Backoff + jitter, token-aware rate limiting, quota increase, cross-Region inference</td></tr>
+    <tr><td>Exact IDs / product codes missed by RAG</td><td>Hybrid search (<code>overrideSearchType=HYBRID</code>)</td></tr>
+    <tr><td>Complex comparison question retrieves poor chunks</td><td>Query decomposition</td></tr>
+    <tr><td>Right chunks retrieved but ranked low</td><td>Reranker model</td></tr>
+    <tr><td>Deterministic JSON / SQL output</td><td>Low temperature (and top-p)</td></tr>
+    <tr><td>Compare a new model on live traffic safely</td><td>SageMaker production variants (weights) or shadow variants</td></tr>
+    <tr><td>SageMaker LLM endpoint scales too slowly on bursts</td><td>ConcurrentRequestsPerModel high-resolution target tracking</td></tr>
+    <tr><td>Intermittent self-hosted FM, cut idle cost</td><td>Inference components + scale to zero (accept cold start)</td></tr>
+  </table>
+  <div class="src">Sources: see the individual slides — <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Improve Bedrock performance</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configurations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">SageMaker scaling policy</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 4.2 questions</h2>
+  <div class="trap">Thinking streaming reduces <b>total</b> generation time. It reduces <b>perceived</b> latency (time to first token).</div>
+  <div class="trap">Choosing Provisioned Throughput for a <b>batch</b> job. Batch inference doesn’t support provisioned models.</div>
+  <div class="trap">Assuming latency-optimized inference works for any model or Region. It covers a few models via cross-Region profiles, is in preview, and falls back to Standard when its quota is used up.</div>
+  <div class="trap">Expecting hybrid search on any vector store. Knowledge Bases support it only on RDS, OpenSearch Serverless and MongoDB with a filterable text field.</div>
+  <div class="trap">Leaving <code>max_tokens</code> huge “to be safe”. The reservation counts against TPM and reduces concurrency.</div>
+  <div class="trap">Retrying 429s immediately in a tight loop. Use exponential backoff with jitter, aligned to the 60-second quota window.</div>
+  <div class="trap">Raising temperature to “improve accuracy”. Higher temperature means <b>more randomness</b>.</div>
+  <div class="trap">Expecting a scaled-to-zero SageMaker endpoint to answer instantly. Provisioning takes minutes and calls fail meanwhile.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Batch inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html">Latency-optimized inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB search type</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://repost.aws/knowledge-center/bedrock-throttling-error">Throttling</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Inference parameters</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html">Scale to zero</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="2">
+    <b>1.</b> A support chatbot on Amazon Bedrock produces long answers. Users complain they see nothing for 8–10 seconds and then the full answer appears at once. What improves the experience with the least change?
+    <ul class="opts">
+      <li>A. Buy Provisioned Throughput</li>
+      <li>B. Move to batch inference</li>
+      <li>C. Switch from <code>Converse</code> to <code>ConverseStream</code> and stream tokens to the UI</li>
+      <li>D. Increase <code>maxTokens</code></li>
+    </ul>
+    <div class="why">✅ <b>C</b>. <code>Converse</code> waits until all tokens are generated, while <code>ConverseStream</code> returns them as they are produced, so time to first token drops. Batch inference isn’t real-time. A larger <code>maxTokens</code> doesn’t help. Provisioned Throughput doesn’t change the wait-for-everything behavior.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>2.</b> An app gets <code>ThrottlingException: Too many tokens</code>, yet CloudWatch shows only about 1,000 output tokens per request. Each request sets <code>max_tokens</code> to 32,000. What should the team do first?
+    <ul class="opts">
+      <li>A. Switch to a larger model</li>
+      <li>B. Lower <code>max_tokens</code> to roughly the expected completion size</li>
+      <li>C. Disable prompt caching</li>
+      <li>D. Retry immediately without delay</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Bedrock reserves <code>input + max_tokens</code> against TPM when a request starts, so an oversized <code>max_tokens</code> reduces how many requests can run at once. Cache reads don’t count toward quota, so disabling caching makes things worse. Immediate retries make throttling worse.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A RAG app built on Bedrock Knowledge Bases with an OpenSearch Serverless vector store (with a filterable text field) often misses documents when users search for exact part numbers like “XR-4471”.
+    <ul class="opts">
+      <li>A. Set <code>overrideSearchType</code> to <code>HYBRID</code></li>
+      <li>B. Increase the temperature of the generator model</li>
+      <li>C. Switch the chunking strategy to <code>NONE</code></li>
+      <li>D. Use a larger embedding dimension only</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Hybrid search combines vector search with raw-text search, which catches exact tokens such as part numbers. It is supported on OpenSearch Serverless with a filterable text field. Temperature only affects generation, not retrieval.</div>
+  </div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Streaming APIs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB search type</a></div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> A pipeline uses an FM to extract invoice fields into strict JSON. Outputs vary between runs and sometimes include creative wording. Which setting helps most?
+    <ul class="opts">
+      <li>A. Raise temperature and top-p</li>
+      <li>B. Raise top-k to consider more candidates</li>
+      <li>C. Remove stop sequences</li>
+      <li>D. Lower temperature (and top-p)</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. A lower temperature steepens the probability distribution so the model picks higher-probability tokens, which gives more deterministic output. A higher temperature, top-p or top-k allows less likely tokens.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>5.</b> An open-weight LLM on a SageMaker AI real-time endpoint gets sudden bursts of streaming requests. The current policy scales on <code>InvocationsPerInstance</code> and reacts too slowly. What should the team change?
+    <ul class="opts">
+      <li>A. Move to SageMaker Serverless Inference with GPUs</li>
+      <li>B. Scale on CPU utilization with a longer cooldown</li>
+      <li>C. Use target tracking on the high-resolution <code>ConcurrentRequestsPerModel</code> metric</li>
+      <li>D. Disable auto scaling and over-provision permanently</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. High-resolution concurrency metrics are emitted every 10 seconds (vs. 1 minute) and track streaming requests until the last token, so scale-out happens much faster. SageMaker Serverless Inference doesn’t support GPUs.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>6.</b> Every request to a Bedrock-based legal assistant includes the same 20,000-token policy manual followed by a short user question. The team wants lower latency and lower input-token cost.
+    <ul class="opts">
+      <li>A. Put the user question first and the manual last</li>
+      <li>B. Enable prompt caching with a cache checkpoint after the static manual</li>
+      <li>C. Use the Flex service tier</li>
+      <li>D. Raise <code>max_tokens</code></li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Prompt caching reuses a static prompt prefix, which reduces latency and input-token cost. Static content must come first so the prefix matches. Flex lowers price but can add latency.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Inference parameters</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">SageMaker high-resolution scaling</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html">Serverless Inference exclusions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a></div>
+</section>
+
+<!-- 28 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>4.2.1 Responsive</h3>
+      <ul>
+        <li>Streaming improves TTFT</li>
+        <li>Latency-optimized / Priority for time-critical work</li>
+        <li>Pre-compute, prompt caching, semantic caching</li>
+        <li>Step Functions Parallel / Map</li>
+        <li>Benchmark TTFT, OTPS, p90/p99</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>4.2.2 Retrieval</h3>
+      <ul>
+        <li>Chunking, embedding size, HNSW params, quantization</li>
+        <li>Query decomposition, metadata filters</li>
+        <li>Hybrid search + weighted normalization</li>
+        <li>Reranking: fewer, better chunks</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>4.2.3 Throughput</h3>
+      <ul>
+        <li>Reservation = input + <code>max_tokens</code></li>
+        <li>Batch: 50% cheaper, async, S3</li>
+        <li>Backoff + jitter, 60 s window, rate limiter</li>
+        <li>Cross-Region inference, Provisioned Throughput</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>4.2.4 FM performance</h3>
+      <ul>
+        <li>Temperature / top-k / top-p</li>
+        <li><code>inferenceConfig</code> + <code>additionalModelRequestFields</code></li>
+        <li>Production and shadow variants, prompt variants</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>4.2.5 Resources</h3>
+      <ul>
+        <li>Size on peak tokens × burndown</li>
+        <li>Provisioned Throughput (MUs) / Reserved tier</li>
+        <li>Concurrency-based high-resolution scaling, scale to zero</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>4.2.6 System</h3>
+      <ul>
+        <li>Invocation logging + runtime metrics</li>
+        <li>Quantization, speculative decoding, tensor parallelism</li>
+        <li>Prompt routing, Region choice, PrivateLink, async</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Improve Amazon Bedrock performance and response times</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html">Latency-optimized inference</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Knowledge Bases query configuration</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Inference parameters</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">SageMaker scaling policies</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-inference-architecture-and-best-practices-on-aws/amazon-sage-maker-ai-inference-endpoints.html">GenAI inference on SageMaker AI (prescriptive guidance)</a></li>
+  </ul>
+  <div class="src">All facts verified against AWS documentation via the AWS MCP server; see per-slide sources.</div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

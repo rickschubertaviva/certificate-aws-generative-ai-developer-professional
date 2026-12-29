@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 4 · Task 4.3 — Implement monitoring systems for GenAI applications</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 4</div>
+  <h1>Task 4.3: Implement monitoring systems for GenAI applications</h1>
+  <p class="big muted">How to see what your models, agents, tools and vector stores are really doing — so you can catch problems with cost, speed and quality early, and prove later what happened.</p>
+  <div class="grid3" style="margin-top:24px">
+    <div class="card o"><h3>4.3.1 Holistic observability</h3>Operational metrics, performance tracing, FM interaction tracing, business-impact metrics, custom dashboards.</div>
+    <div class="card b"><h3>4.3.2 GenAI monitoring</h3>Token usage, prompt effectiveness, hallucination rate, response quality, anomaly detection, invocation logs, cost anomalies.</div>
+    <div class="card g"><h3>4.3.3 Integrated observability</h3>Operational + business dashboards, compliance monitoring, forensic traceability, audit logging, user and model-behaviour tracking.</div>
+    <div class="card p"><h3>4.3.4 Tool performance</h3>Tool-call patterns and metrics, multi-agent coordination tracking, usage baselines for anomaly detection.</div>
+    <div class="card o"><h3>4.3.5 Vector store operations</h3>Vector database performance monitoring, automated index optimization, data-quality validation.</div>
+    <div class="card b"><h3>4.3.6 FM troubleshooting</h3>Golden datasets to detect hallucinations, output diffing, reasoning-path tracing, specialized observability pipelines.</div>
+  </div>
+  <p class="muted" style="margin-top:20px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html">AWS Certified Generative AI Developer – Professional exam guide</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Monitor every layer, not just the model</h2>
+  <p>The Generative AI Lens (GENOPS02-BP01) says to monitor <b>all application layers</b>. If you only watch one layer, you will miss problems in the others.</p>
+  <div class="flow">
+    <div class="step">Application layer</div><div class="arrow">→</div>
+    <div class="step">Service layer (gateway, guardrails, prompt catalog)</div><div class="arrow">→</div>
+    <div class="step">Vector store / knowledge graph</div><div class="arrow">→</div>
+    <div class="step">Foundation model</div>
+  </div>
+  <div class="grid3">
+    <div class="card o"><h3>Metrics</h3>Numbers over time, e.g. invocations, latency, tokens, errors. Use them for <b>CloudWatch alarms and dashboards</b>.</div>
+    <div class="card b"><h3>Logs</h3>Detailed records, e.g. the full prompt and response in <b>model invocation logs</b>. Query them with Logs Insights or Athena.</div>
+    <div class="card g"><h3>Traces</h3>The path of one request across services. Use <b>AWS X-Ray</b>, Bedrock Agents trace, or OpenTelemetry spans.</div>
+  </div>
+  <div class="analogy">Think of a hospital patient. Metrics are the heart-rate monitor, logs are the doctor’s notes, and traces are the record of which ward the patient went to and when.</div>
+  <p class="muted">The GENOPS02-BP01 steps also include CloudWatch alarms and dashboards, CloudTrail for API activity, GuardDuty for threat detection, Firehose for log ingestion, and Athena for querying logs in S3.</p>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops02-bp01.html">GenAI Lens – GENOPS02-BP01 Monitor all application layers</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.1 · Operational metrics</div>
+  <h2>Amazon Bedrock runtime metrics in CloudWatch</h2>
+  <p>Bedrock publishes these metrics automatically in the <code>AWS/Bedrock</code> namespace. You don’t need to set anything up.</p>
+  <table>
+    <tr><th>Metric</th><th>What it tells you</th></tr>
+    <tr><td><b>Invocations</b></td><td>Accepted requests to Converse, ConverseStream, InvokeModel and InvokeModelWithResponseStream. It includes requests that later fail, but <b>not throttled</b> ones.</td></tr>
+    <tr><td><b>InvocationLatency</b></td><td>Time from sending the request until the <b>last token</b> arrives.</td></tr>
+    <tr><td><b>TimeToFirstToken</b></td><td>Time until the first token arrives. <b>Streaming APIs only.</b></td></tr>
+    <tr><td><b>InvocationClientErrors / ServerErrors / Throttles</b></td><td>Client-side errors, server-side errors and throttled requests. These are separate counts.</td></tr>
+    <tr><td><b>InputTokenCount / OutputTokenCount</b></td><td>Token usage, which drives on-demand cost.</td></tr>
+    <tr><td><b>CacheReadInputTokenCount / CacheWriteInputTokenCount</b></td><td>Tokens read from or written to the prompt cache. Cache reads are charged at a reduced rate and don’t count toward the TPM quota.</td></tr>
+    <tr><td><b>EstimatedTPMQuotaUsage</b></td><td>Approximate tokens-per-minute quota consumption.</td></tr>
+  </table>
+  <div class="tip">Main dimension is <code>ModelId</code>. Metrics are published both with and without ModelId, so filtering by ModelId can <b>undercount errors</b>. Check the overall metric too.</div>
+  <div class="trap">Throttled requests are <b>not</b> counted in Invocations or in the error metrics. Requests rejected for exceeding a service quota count as <b>client errors</b>, not throttles.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock – Runtime metrics</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.1 · Performance</div>
+  <h2>Diagnosing “it’s slow”: TTFT vs total latency vs OTPS</h2>
+  <div class="grid3">
+    <div class="card o"><h3>TimeToFirstToken</h3>How long the user waits before text starts to appear. This is the main measure of <b>perceived responsiveness</b> in streaming chat.</div>
+    <div class="card b"><h3>InvocationLatency</h3>The whole request, up to the last token. It goes up naturally when answers are <b>longer</b>.</div>
+    <div class="card g"><h3>Output tokens per second (OTPS)</h3>Metric math: <code>OutputTokenCount / (InvocationLatency − TimeToFirstToken) × 1000</code>. AWS suggests using <b>p50 over 5 minutes</b>.</div>
+  </div>
+  <div class="analogy">A restaurant: TTFT is how long until the first dish arrives, and total latency is when the last dish arrives. OTPS is how fast the kitchen cooks once it has started. A longer menu takes longer, but the kitchen isn’t slower.</div>
+  <div class="tip">If InvocationLatency rose but OTPS is unchanged, the responses probably just got longer. If OTPS dropped, the model is generating more slowly (a <b>service-side slowdown</b>).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-otps.html">Bedrock – Monitor output tokens per second</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.1 · Tracing</div>
+  <h2>FM interaction tracing: CloudWatch generative AI observability</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Pre-built dashboards</h3><b>Model Invocations</b> shows usage, tokens and an invocation-log table with inputs and outputs. <b>Bedrock AgentCore agents</b> covers Agents, Memory, Built-in Tools, Gateways and Identity.</div>
+    <div class="card b"><h3>End-to-end prompt tracing</h3>Follows one prompt across <b>knowledge bases, tools and models</b>. Works with Strands, LangChain and LangGraph, and with <b>ADOT</b> (AWS Distro for OpenTelemetry) for third-party models.</div>
+    <div class="card g"><h3>Transaction Search</h3>Spans are ingested into the <code>aws/spans</code> log group, and 1% are indexed as trace summaries at no extra cost. You can search all spans and correlate transactions with business events.</div>
+    <div class="card p"><h3>AgentCore Observability</h3>OpenTelemetry-compatible telemetry: session count, latency, duration, token usage and error rates. You must enable <b>Transaction Search once per account</b>. Runtime-hosted agents are instrumented automatically; other agents need the ADOT SDK.</div>
+  </div>
+  <div class="tip">“Trace a single user prompt through retrieval, tool calls and the model, in CloudWatch, with minimal custom code” → <b>CloudWatch generative AI observability</b> with ADOT/OpenTelemetry.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch – Generative AI observability</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Transaction-Search.html">Transaction Search</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html">AgentCore Observability</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-get-started.html">Get started with AgentCore Observability</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.1 · Business impact</div>
+  <h2>Business-impact metrics and custom dashboards</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Request metadata</h3>Key-value tags on InvokeModel, InvokeModelWithResponseStream, Converse and ConverseStream calls. They are recorded in <b>invocation logs</b>, so you can attribute usage to a team, app, environment or experiment.</div>
+    <div class="card b"><h3>Application inference profiles</h3>Inference profiles that you create and tag. Use the profile ARN as the model ID. Their <b>tags appear in cost allocation</b> (Cost Explorer / CUR), so you can show cost per app or tenant.</div>
+    <div class="card g"><h3>Custom metrics</h3>Embedded metric format (EMF) writes metrics inside log events and keeps the detailed logs behind them. It suits Lambda. AWS now recommends <b>OTLP metrics</b> for new workloads.</div>
+    <div class="card p"><h3>Metric filters</h3>Turn values in log events into CloudWatch metrics, e.g. publish <code>$.latency</code> from JSON logs. You can then alarm and dashboard on them.</div>
+  </div>
+  <div class="analogy">Ops metrics say whether the engine is running. Business metrics say whether the trip is worth it: cost per conversation, resolved tickets, user ratings. Put both on one CloudWatch dashboard.</div>
+  <div class="trap">Request metadata is great for <b>log-based</b> attribution, but it is <b>not</b> a cost allocation tag. For Cost Explorer or CUR breakdowns, use <b>tagged application inference profiles</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-request-metadata.html">Bedrock – Request metadata</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-create.html">Create an application inference profile</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html">Embedded metric format</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntaxForMetricFilters.html">Metric filter syntax</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.2 · Invocation logs</div>
+  <h2>Bedrock model invocation logging: the “black box recorder”</h2>
+  <ul>
+    <li><b>Disabled by default.</b> Turn it on with <code>PutModelInvocationLoggingConfiguration</code> or in the console.</li>
+    <li>Records the full <b>request data, response data and metadata</b> for Converse, ConverseStream, InvokeModel and InvokeModelWithResponseStream.</li>
+    <li>Destinations: <b>CloudWatch Logs and/or S3</b>, in the <b>same account and Region</b>.</li>
+    <li>Bodies up to 100 KB are stored inline. Larger or binary data goes to S3. With a CloudWatch Logs destination, large data is delivered only if you configure an <b>S3 large-data location</b>.</li>
+    <li>Useful fields include <code>requestId</code>, <code>modelId</code>, <code>identity.arn</code>, <code>requestMetadata</code>, <code>input.inputTokenCount</code> and <code>output.outputTokenCount</code>.</li>
+  </ul>
+  <div class="grid2">
+    <div class="card o"><h3>Query in CloudWatch Logs</h3>Use <b>Logs Insights</b>, e.g. top users by tokens or slowest prompts.</div>
+    <div class="card b"><h3>Query in S3</h3>Records are gzipped JSON. Query them with <b>Athena</b> and catalog them with <b>AWS Glue</b>.</div>
+  </div>
+  <div class="trap">Only calls through the <code>bedrock-runtime</code> endpoint are logged. Also watch the <code>ModelInvocationLogs*DeliveryFailure</code> metrics, because silent delivery failures mean gaps in your audit trail.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Bedrock – Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics (logging delivery metrics)</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.2 · Anomaly detection</div>
+  <h2>Catching token bursts and response drift</h2>
+  <div class="grid3">
+    <div class="card o"><h3>CloudWatch anomaly detection</h3>A statistical / ML model learns a <b>band of expected values</b>, including hourly, daily and weekly seasonality and trends. You can alarm when a metric goes above, below or outside the band (<code>ANOMALY_DETECTION_BAND</code>). This works for vended and custom metrics, e.g. <b>InputTokenCount</b>.</div>
+    <div class="card b"><h3>Logs anomaly detection</h3>A log anomaly detector learns <b>patterns</b> from up to the past 2 weeks of a log group and flags new or unusual patterns. Logs Insights also has an anomaly command.</div>
+    <div class="card g"><h3>Contributor Insights</h3>Real-time <b>top-N contributors</b> from logs, even with high-cardinality keys. Example: which user or API key is causing the token burst.</div>
+  </div>
+  <div class="analogy">A static threshold is a fixed speed limit. Anomaly detection is a driving coach who knows you always drive faster on the motorway on Monday mornings and only warns you when something is unusual for <i>that</i> time.</div>
+  <div class="tip">“Traffic has strong daily or weekly patterns and static thresholds cause false alarms” → <b>CloudWatch anomaly detection alarm</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html">CloudWatch anomaly detection</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/LogsAnomalyDetection.html">Log anomaly detection</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContributorInsights.html">Contributor Insights</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.2 · Quality KPIs</div>
+  <h2>Tracking hallucination rate and response quality</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Guardrails metrics</h3>In the <code>AWS/Bedrock/Guardrails</code> namespace: <b>Invocations, InvocationsIntervened</b>, latency, errors, TextUnitCount. Dimensions include <code>GuardrailPolicyType</code> (Content, Topic, Word, SensitiveInformation, <b>ContextualGrounding</b>) and <code>GuardrailContentSource</code> (Input/Output).</div>
+    <div class="card b"><h3>Contextual grounding check</h3>Detects and filters <b>hallucinations</b> when you provide a reference source and the user query. It scores <b>grounding</b> (is the answer factually supported by the source?) and <b>relevance</b> (does it answer the question?) against thresholds you set.</div>
+    <div class="card g"><h3>Online evaluation (AgentCore)</h3>Samples live sessions and scores them with built-in evaluators such as Correctness, Faithfulness and Helpfulness. Results go to CloudWatch, where you can put them on dashboards and alarms.</div>
+    <div class="card p"><h3>RAG evaluation</h3>Bedrock knowledge base evaluation scores <b>Faithfulness</b> (hallucination against retrieved text), Correctness, Completeness, citation precision and coverage, and more.</div>
+  </div>
+  <div class="tip">A rising rate of <b>InvocationsIntervened</b> with GuardrailPolicyType = ContextualGroundingPolicy is a near-real-time <b>hallucination-rate signal</b> you can alarm on.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-guardrails-cw-metrics.html">Guardrails CloudWatch metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding check</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-metrics.html">KB evaluation metrics</a> · <a href="https://aws.amazon.com/blogs/machine-learning/evaluate-any-agent-framework-with-amazon-bedrock-agentcore-evaluations/">AgentCore Evaluations blog</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.2 · Cost &amp; benchmarks</div>
+  <h2>Cost anomaly detection and performance benchmarks</h2>
+  <div class="grid2">
+    <div class="card o"><h3>AWS Cost Anomaly Detection</h3>Uses <b>machine learning</b> on net unblended cost. Monitor by AWS service, linked account, <b>cost allocation tag</b> or cost category. Alerts go to SNS individually or as daily or weekly email summaries, with $ and/or % thresholds. It accounts for seasonality and natural growth.</div>
+    <div class="card b"><h3>Timing limits</h3>Runs about <b>3 times a day</b>. It relies on Cost Explorer data, which can be up to <b>24 hours</b> late, so detection can take up to 24 hours. A new service needs <b>10 days</b> of history first. It covers third-party FMs on Bedrock even though they are billed through Marketplace.</div>
+  </div>
+  <div class="card g" style="margin-top:12px"><h3>Performance benchmarks</h3>Record baselines for TTFT, latency, OTPS, tokens per request and error rate per model. Re-run the same <b>ground-truth prompt set</b> on each model or prompt change (GENPERF01) to see whether performance got better or worse.</div>
+  <div class="trap">Cost Anomaly Detection is <b>not real time</b>. If you need minute-level detection of a token burst, use a <b>CloudWatch anomaly detection alarm on token metrics</b>. Use Cost Anomaly Detection as the billing safety net.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html">Detecting unusual spend with Cost Anomaly Detection</a> · <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/getting-started-ad.html">Getting started with Cost Anomaly Detection</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01-bp01.html">GENPERF01-BP01 Ground truth data set</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.3 · Audit &amp; forensics</div>
+  <h2>Who called what (CloudTrail) vs what was said (invocation logs)</h2>
+  <table>
+    <tr><th></th><th>AWS CloudTrail</th><th>Model invocation logging</th></tr>
+    <tr><td><b>Answers</b></td><td>Who called which API, when, and from where</td><td>The exact prompt, the response and the token counts</td></tr>
+    <tr><td><b>InvokeModel / Converse (+Stream)</b></td><td><span class="pill o">Management event</span> logged by default</td><td>Logged when enabled</td></tr>
+    <tr><td><b>InvokeAgent, Retrieve, RetrieveAndGenerate, InvokeFlow, ApplyGuardrail</b></td><td><span class="pill b">Data events</span>, which you must enable with <b>advanced event selectors</b></td><td>—</td></tr>
+    <tr><td><b>Default</b></td><td>Management events on</td><td>Off</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card o"><h3>Forensic traceability</h3>Join on <code>requestId</code>, <code>identity.arn</code> and <code>requestMetadata</code> to link a business transaction to the exact prompt and response.</div>
+    <div class="card b"><h3>Agent API audit</h3>AgentCore Observability notes CloudTrail auditing for <b>Gateway</b> and <b>Agent Registry</b> API calls.</div>
+  </div>
+  <div class="trap">CloudTrail alone does <b>not</b> contain prompt or response text. For “reconstruct what the model told the customer”, you need <b>invocation logging</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock – Logging API calls with CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html">AgentCore Observability</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.3 · Compliance &amp; users</div>
+  <h2>Compliance monitoring and user-interaction tracking</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Logs data protection</h3>Masks <b>PII, PHI and financial data</b> in CloudWatch Logs <b>at ingestion</b>. Seeing unmasked data needs the <code>logs:Unmask</code> permission. Emits a <code>LogEventsWithFindings</code> metric you can alarm on. Policies are account-level or per log group.</div>
+    <div class="card b"><h3>CloudWatch RUM</h3>Real user monitoring of <b>actual user sessions</b> in web and mobile apps: page load times, client errors and user behaviour. Integrates with Application Signals and X-Ray. Data is retained 30 days unless you copy it to CloudWatch Logs.</div>
+    <div class="card g"><h3>Model-behaviour patterns</h3>Use Logs Insights and Contributor Insights on invocation logs to see top prompts, users and models, refusals, and guardrail interventions by policy type over time.</div>
+    <div class="card p"><h3>Integrated view</h3>Put operational metrics (latency, errors), quality (evaluation scores, interventions) and business KPIs (cost per app via inference profiles) on <b>one CloudWatch dashboard</b>.</div>
+  </div>
+  <div class="trap">Masking applies only to log events ingested <b>after</b> the data protection policy is created. Older events are not masked retroactively.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html">Protect sensitive log data with masking</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-RUM.html">CloudWatch RUM</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContributorInsights.html">Contributor Insights</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">GenAI observability</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.4 · Agents</div>
+  <h2>Bedrock Agents metrics and multi-agent coordination</h2>
+  <div class="grid2">
+    <div class="card o"><h3>CloudWatch metrics for agents</h3>InvocationCount, TotalTime, TTFT, InvocationThrottles, Client/ServerErrors, <b>ModelLatency, ModelInvocationCount</b>, ModelInvocation errors and throttles, Input/OutputTokenCount. Dimension <code>Operation</code> = InvokeAgent or InvokeInlineAgent.</div>
+    <div class="card b"><h3>Trace for coordination</h3>With <code>enableTrace</code>, each trace part carries <code>collaboratorName</code> and a <code>callerChain</code>, the alias ARNs of every agent that forwarded the request. This lets you see <b>which agent handed off to which</b> in multi-agent collaboration.</div>
+  </div>
+  <div class="analogy">ModelInvocationCount per InvokeAgent call tells you how many “thinking steps” the agent took. If it suddenly doubles, the agent may be looping or struggling to pick a tool.</div>
+  <div class="tip">Comparing <b>TotalTime</b> with <b>ModelLatency</b> separates time spent in the model from time spent elsewhere (tools, knowledge bases, orchestration).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-agents-cw-metrics.html">Bedrock Agents CloudWatch metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Track agent reasoning using trace</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.4 · Tool-calling observability</div>
+  <h2>AgentCore Gateway: per-tool metrics</h2>
+  <table>
+    <tr><th>Metric</th><th>Meaning</th></tr>
+    <tr><td><b>Invocations</b></td><td>Requests to the gateway (tool calls, tools/list, …)</td></tr>
+    <tr><td><b>Throttles / SystemErrors / UserErrors</b></td><td>429s, 5xx and 4xx (other than 429)</td></tr>
+    <tr><td><b>Latency</b></td><td>Time until the first response token</td></tr>
+    <tr><td><b>Duration</b></td><td>End-to-end time</td></tr>
+    <tr><td><b>TargetExecutionTime</b></td><td>Time spent inside the <b>target</b> (Lambda / OpenAPI / …), i.e. the tool’s own contribution</td></tr>
+  </table>
+  <p>Dimensions: <code>Operation</code>, <code>Protocol</code> (MCP), <code>Method</code> (e.g. <code>tools/list</code>, <code>tools/call</code>), <code>Resource</code> and <b><code>Name</code> (the tool name)</b>.</p>
+  <div class="tip">“Which tool is slow?” → TargetExecutionTime by <code>Name</code>. “Is a tool suddenly called far more than usual?” → <b>anomaly detection band on Invocations by tool name</b>, which uses learned usage baselines.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-gateway-metrics.html">AgentCore Gateway observability metrics</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html">CloudWatch anomaly detection</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.4 · Tool quality</div>
+  <h2>Did the agent use the <i>right</i> tool correctly?</h2>
+  <p>Metrics show that a tool was called. <b>AgentCore Evaluations</b> judges whether it <i>should</i> have been called.</p>
+  <div class="grid3">
+    <div class="card o"><h3>Session level</h3><code>GoalSuccessRate</code>: was the user’s goal met?</div>
+    <div class="card b"><h3>Trace level</h3>Correctness, Faithfulness, Helpfulness, ResponseRelevance, Conciseness, Coherence, InstructionFollowing, Refusal, Harmfulness, Stereotyping.</div>
+    <div class="card g"><h3>Tool-call (span) level</h3><code>ToolSelectionAccuracy</code> and <code>ToolParameterAccuracy</code>. Trajectory match evaluators (exact order, in order, any order) compare the actual tool path with an expected one.</div>
+  </div>
+  <div class="grid3" style="margin-top:12px">
+    <div class="card p"><h3>On-demand</h3>Score sessions in CI/CD, with ground truth if you have it.</div>
+    <div class="card o"><h3>Online</h3>Sample live traffic. Results go to a CloudWatch log group, ready for <b>dashboards and alarms</b>. Only evaluators that don’t need ground truth.</div>
+    <div class="card b"><h3>Batch</h3>Run against a fixed set of sessions, i.e. your <b>golden dataset</b>, for regression testing.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html">AgentCore – Getting started with on-demand evaluation</a> · <a href="https://aws.amazon.com/blogs/machine-learning/evaluate-any-agent-framework-with-amazon-bedrock-agentcore-evaluations/">Evaluate any agent framework with AgentCore Evaluations</a> · <a href="https://aws.amazon.com/blogs/machine-learning/the-agent-evaluation-playbook-built-in-deepeval-and-autoeval-on-agentcore/">Agent evaluation playbook</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.5 · Vector DB performance</div>
+  <h2>Monitoring the vector store</h2>
+  <div class="grid2">
+    <div class="card o"><h3>OpenSearch Serverless (<code>AWS/AOSS</code>)</h3>
+      <ul>
+        <li><b>SearchRequestLatency</b>, SearchRequestErrors, SearchRequestRate</li>
+        <li><b>IngestionRequestLatency</b>, IngestionDocumentErrors, IngestionRequestErrors</li>
+        <li><b>SearchOCU / IndexingOCU</b>: capacity and cost</li>
+        <li>SearchableDocuments, StorageUsedInS3</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>OpenSearch Service domains: k-NN</h3>
+      <ul>
+        <li><b>KNNGraphMemoryUsagePercentage</b>: at 100% the <b>circuit breaker</b> trips and new indexing is rejected</li>
+        <li>KNNCircuitBreakerTriggered, KNNEvictionCount, KNNCacheCapacityReached</li>
+        <li>KNNGraphQueryErrors, KNNHitCount</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">k-NN graphs live in off-heap memory. About half of RAM goes to the JVM heap (up to 32 GiB), and k-NN can use up to 50% of the rest. So a 32 GiB node holds roughly 8 GiB of graphs. When that “shelf” is full, old graphs are evicted or new indexing is refused.</div>
+  <div class="trap">AWS says performance can suffer when graph memory exceeds the k-NN limit. A high <b>KNNEvictionCount</b> together with rising search latency is a sign the graphs don’t fit. Check <code>KNNGraphMemoryUsage</code> against the circuit-breaker limit and the instance RAM, then add memory or nodes, or shrink the vectors (e.g. quantization).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/monitoring-cloudwatch.html">Monitoring OpenSearch Serverless with CloudWatch</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/managedomains-cloudwatchmetrics.html">OpenSearch Service domain metrics (k-NN)</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/knn.html">k-NN search</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.5 · Automated index optimization</div>
+  <h2>Let AWS tune and maintain your indexes</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Auto-optimize (vector indexes)</h3>You set <b>latency and recall</b> targets, and it searches HNSW parameters (<code>ef_construction</code>, <code>m</code>, <code>ef_search</code>) and <b>quantization</b> for the best trade-off. Input is your vectors in Parquet or JSONL in S3. Runs on AWS-managed infrastructure, not your domain or collection. Recommendations usually take <b>30–60 minutes</b>.</div>
+    <div class="card b"><h3>Index State Management (ISM)</h3>Policies of <b>states, actions and transitions</b> automate routine index tasks, e.g. rollover, force merge, snapshot, or moving to warm/cold. ISM templates attach policies automatically to new indexes that match a pattern. The ISM job checks every 5–8 minutes.</div>
+  </div>
+  <div class="analogy">Auto-optimize is a mechanic who test-drives many engine settings and tells you which one meets your speed and accuracy goals for the least fuel. ISM is the service schedule that does the routine maintenance automatically.</div>
+  <div class="tip">“Find the best HNSW and quantization settings to meet a recall target at lower cost, without manual experiments” → <b>OpenSearch auto-optimize</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-auto-optimize.html">OpenSearch – Auto-optimize</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/ism.html">Index State Management</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/ism-tutorial.html">ISM tutorial</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.5 · Data quality</div>
+  <h2>Validating what goes into the knowledge base</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Knowledge base logging</h3>Vended logs (<code>APPLICATION_LOGS</code>) go to CloudWatch Logs, S3 or Firehose. <b>Ingestion-job</b> events report status (STARTED, COMPLETE, FAILED, …) with resource statistics. <b>Per-document</b> events include status and chunk statistics. Query them with Logs Insights to find failed or skipped files.</div>
+    <div class="card b"><h3>Incremental sync</h3>A sync processes only documents that were <b>added, modified or deleted</b>. Changed documents are re-parsed, re-chunked, re-embedded and re-indexed, and deleted ones are removed from the vector store. Unchanged documents are skipped.</div>
+    <div class="card g"><h3>AWS Glue Data Quality</h3>Rules in DQDL (e.g. Completeness, Uniqueness), recommended rules, and <b>Evaluate Data Quality</b> steps in ETL jobs. Use them to check source data <i>before</i> you embed it.</div>
+    <div class="card p"><h3>Retrieval quality</h3>KB evaluation scores <b>ContextRelevance</b> and <b>ContextCoverage</b> (needs ground truth) to show whether retrieval is returning the right chunks.</div>
+  </div>
+  <div class="trap">Knowledge base logging isn’t supported for structured data stores or Kendra GenAI Index knowledge bases.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-bases-logging.html">Knowledge bases logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync your data with your knowledge base</a> · <a href="https://docs.aws.amazon.com/whitepapers/latest/amazon-emr-migration-guide/testing-validation.html">Glue Data Quality (EMR migration guide)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-metrics.html">KB evaluation metrics</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.6 · Golden datasets</div>
+  <h2>Golden datasets: your ruler for hallucinations</h2>
+  <p>A <b>ground truth</b> (golden) dataset is a curated set of prompts and their <b>ideal responses</b>. Treat it as a living artifact and store it in S3.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock model evaluation</h3>Custom prompt dataset in JSONL with <code>prompt</code>, <code>referenceResponse</code> (ground truth) and optional <code>category</code>. Automatic jobs accept up to <b>1,000 prompts</b>. With LLM-as-a-judge, Correctness and Completeness use the reference response if you provide it.</div>
+    <div class="card b"><h3>Bring your own responses</h3>Judge jobs can score <code>modelResponses</code> you have already generated, e.g. from production logs or a self-hosted model.</div>
+  </div>
+  <div class="flow">
+    <div class="step">Curate golden set (diverse personas, stratified)</div><div class="arrow">→</div>
+    <div class="step">Evaluate periodically &amp; in CI/CD</div><div class="arrow">→</div>
+    <div class="step">Alert on score drift</div><div class="arrow">→</div>
+    <div class="step">Update the golden set</div><div class="arrow">↺</div>
+  </div>
+  <div class="tip">“Detect whether a new model or prompt version hallucinates more <b>before</b> it reaches production” → run the <b>golden dataset evaluation</b> as a CI/CD gate.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01-bp01.html">GENPERF01-BP01 Ground truth data set</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp01.html">GENOPS01-BP01</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-prompt-datasets.html">Prompt datasets for model evaluation</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-prompt-datasets-judge.html">Datasets for model-as-a-judge</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.6 · Output diffing</div>
+  <h2>Output diffing for consistency</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Logs Insights <code>diff</code></h3>Compares log <b>patterns</b> in the current time range with an equal-length earlier period (<code>previousDay</code>, <code>previousWeek</code>, <code>previousMonth</code>). Use it on invocation logs to spot new kinds of responses or errors after a change.</div>
+    <div class="card b"><h3>Re-run the golden set</h3>Run the same golden prompts against the old and new model or prompt version. Compare the evaluation scores <b>per category</b>, and investigate any prompts whose answers changed meaning.</div>
+  </div>
+  <div class="analogy">Like comparing two versions of a document with “track changes”. You don’t re-read everything; you look at what moved.</div>
+  <div class="tip">Store the <b>prompt template version and model ID</b> in request metadata so you can compare outputs by version in the invocation logs.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_AnalyzeLogData_Compare.html">Logs Insights – Compare (diff) with previous time ranges</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax-Diff.html">diff command</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-prompt-datasets.html">Model evaluation datasets</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-request-metadata.html">Request metadata</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.6 · Reasoning-path tracing</div>
+  <h2>Why did the agent say <i>that</i>? Follow its reasoning</h2>
+  <p>Set <code>enableTrace = TRUE</code> on <b>InvokeAgent</b>. It is off by default. Each response chunk then comes with a trace:</p>
+  <table>
+    <tr><th>Trace</th><th>What it shows</th></tr>
+    <tr><td><b>PreProcessingTrace</b></td><td>How the input was contextualized, categorized and validated</td></tr>
+    <tr><td><b>OrchestrationTrace</b></td><td>Rationale, action-group invocations and KB queries, and their outputs (observations)</td></tr>
+    <tr><td><b>PostProcessingTrace</b></td><td>How the final answer was shaped</td></tr>
+    <tr><td><b>RoutingClassifierTrace / CustomOrchestrationTrace</b></td><td>Multi-agent routing and custom orchestration steps</td></tr>
+    <tr><td><b>FailureTrace / GuardrailTrace</b></td><td>Why a step failed, and what the guardrail did</td></tr>
+  </table>
+  <div class="tip">Store traces in S3 or CloudWatch Logs and analyze the <b>timestamps</b> to find bottlenecks (GENOPS03-BP02). For non-Bedrock agents, use OpenTelemetry spans via ADOT, which you can view in CloudWatch GenAI observability.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Track agent reasoning using trace</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-view.html">View the trace</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops03-bp02.html">GENOPS03-BP02</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">GenAI observability</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 4.3.6 · Specialized pipelines</div>
+  <h2>A GenAI-specific observability pipeline</h2>
+  <div class="arch">
+    <div class="box">App / agent<br><span class="muted">request metadata, ADOT spans</span></div>
+    <div class="box">Bedrock + Guardrails<br><span class="muted">runtime &amp; guardrail metrics</span></div>
+    <div class="box">Invocation logs<br><span class="muted">CloudWatch Logs + S3</span></div>
+    <div class="box">Analysis<br><span class="muted">Logs Insights, Athena, evaluations</span></div>
+    <div class="box">Action<br><span class="muted">alarms, dashboards, SNS</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Real time</h3>CloudWatch metrics and anomaly alarms on tokens, latency, throttles and guardrail interventions. Online evaluation scores.</div>
+    <div class="card b"><h3>Deep dive</h3>Invocation logs in S3 (gzipped JSON) cataloged with Glue and queried with Athena. Firehose can deliver and transform log streams.</div>
+  </div>
+  <div class="analogy">Real-time alarms are the smoke detector; the S3/Athena log lake is the investigator’s evidence room.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops02-bp01.html">GENOPS02-BP01</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">GenAI observability</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Pick…</th></tr>
+    <tr><td>Users say the streaming chat is slow to <i>start</i></td><td><b>TimeToFirstToken</b></td></tr>
+    <tr><td>Latency up — longer answers or a slower model?</td><td><b>OTPS</b> metric math (OutputTokenCount ÷ (InvocationLatency − TTFT))</td></tr>
+    <tr><td>Need the exact prompt and response for analysis or audit</td><td><b>Model invocation logging</b> (CloudWatch Logs / S3 + Athena)</td></tr>
+    <tr><td>Who called InvokeModel, and from which role?</td><td><b>CloudTrail</b> (management event)</td></tr>
+    <tr><td>Audit Retrieve / InvokeAgent calls</td><td>CloudTrail <b>data events</b> with advanced event selectors</td></tr>
+    <tr><td>Token spikes; seasonal traffic; avoid static thresholds</td><td><b>CloudWatch anomaly detection</b> alarm</td></tr>
+    <tr><td>Unexpected Bedrock bill increase per team or tag</td><td><b>Cost Anomaly Detection</b> + tagged application inference profiles</td></tr>
+    <tr><td>Hallucination signal in production (RAG)</td><td>Guardrails <b>contextual grounding</b> + InvocationsIntervened metric</td></tr>
+    <tr><td>Hallucination regression before release</td><td><b>Golden dataset</b> evaluation in CI/CD</td></tr>
+    <tr><td>Which MCP tool is slow?</td><td>AgentCore Gateway <b>TargetExecutionTime</b> by tool Name</td></tr>
+    <tr><td>Did the agent choose the right tool?</td><td>AgentCore Evaluations <b>ToolSelectionAccuracy</b></td></tr>
+    <tr><td>k-NN indexing rejected</td><td><b>KNNGraphMemoryUsagePercentage</b> / circuit breaker</td></tr>
+    <tr><td>Tune HNSW and quantization to recall/latency targets</td><td><b>OpenSearch auto-optimize</b></td></tr>
+    <tr><td>Why did the Bedrock agent do that?</td><td><b>enableTrace</b> → OrchestrationTrace rationale</td></tr>
+    <tr><td>Mask PII in logs</td><td>CloudWatch Logs <b>data protection policy</b></td></tr>
+  </table>
+  <div class="src">Sources: see the individual slides — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-gateway-metrics.html">Gateway metrics</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Watch out</div>
+  <h2>Common traps</h2>
+  <div class="trap">“CloudTrail will show what the model answered.” No. CloudTrail records API activity, not prompt or response bodies. Use <b>invocation logging</b>.</div>
+  <div class="trap">“Invocation logging is on by default.” No. It is <b>disabled by default</b>, and its destination must be in the <b>same account and Region</b>.</div>
+  <div class="trap">“Throttles show up as errors / Invocations.” No. Throttled requests are counted only in <b>InvocationThrottles</b>.</div>
+  <div class="trap">“TimeToFirstToken is available for InvokeModel.” No. It applies only to <b>streaming</b> APIs.</div>
+  <div class="trap">“Cost Anomaly Detection catches a runaway loop within minutes.” No. It runs about 3× a day, with up to 24 h data delay. Use CloudWatch alarms on token metrics for fast detection.</div>
+  <div class="trap">“Request metadata shows up in Cost Explorer.” No. For cost allocation tags, use <b>application inference profiles</b>.</div>
+  <div class="trap">“AgentCore Observability works without setup.” You must enable <b>CloudWatch Transaction Search</b> once per account. Agents hosted outside the Runtime also need ADOT instrumentation.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html">Cost Anomaly Detection</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-request-metadata.html">Request metadata</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-get-started.html">AgentCore Observability – get started</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> Users of a streaming chat assistant on Amazon Bedrock complain it “takes ages before anything appears”, but complete answers arrive in normal time. Which metric should the team alarm on?
+    <ul class="opts">
+      <li>A. InvocationLatency</li>
+      <li>B. TimeToFirstToken</li>
+      <li>C. InvocationThrottles</li>
+      <li>D. OutputTokenCount</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. TimeToFirstToken measures how long until the first token arrives (streaming APIs). InvocationLatency runs until the last token. Throttles and token counts don’t measure the waiting time.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>2.</b> A regulator asks a bank to show the exact prompts and model responses behind specific customer decisions from last quarter, queried with SQL. What should have been enabled?
+    <ul class="opts">
+      <li>A. CloudTrail management events only</li>
+      <li>B. CloudWatch runtime metrics for AWS/Bedrock</li>
+      <li>C. Bedrock model invocation logging to S3, queried with Athena</li>
+      <li>D. AWS Cost Anomaly Detection</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Invocation logging captures full request and response data. S3 logs are JSON you can query with Athena. CloudTrail shows who called the API, not the content. Metrics are aggregates.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> Token usage has strong weekday and weekend patterns. A static threshold alarm on InputTokenCount fires every Monday morning. The team still wants to catch real token bursts quickly. What should they do?
+    <ul class="opts">
+      <li>A. Use a CloudWatch anomaly detection alarm on the token metric</li>
+      <li>B. Rely on AWS Cost Anomaly Detection alone</li>
+      <li>C. Raise the static threshold to the highest Monday value</li>
+      <li>D. Turn off the alarm on Mondays</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Anomaly detection learns hourly, daily and weekly seasonality and trends. Cost Anomaly Detection runs about 3× a day on data that can be up to 24 h old, which is too slow. Options C and D hide real bursts.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html">Anomaly detection</a> · <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html">Cost Anomaly Detection</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> An agent calls a dozen MCP tools through Amazon Bedrock AgentCore Gateway. End-to-end responses are slow. The team must find which tool’s backend is responsible.
+    <ul class="opts">
+      <li>A. Bedrock InvocationLatency by ModelId</li>
+      <li>B. CloudTrail management events</li>
+      <li>C. Cost Explorer grouped by service</li>
+      <li>D. Gateway TargetExecutionTime, grouped by the tool <code>Name</code> dimension</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. TargetExecutionTime isolates the time spent in the target (e.g. Lambda), and the Name dimension identifies the tool. Model latency and CloudTrail can’t attribute time to individual tools.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> On an Amazon OpenSearch Service domain used for RAG, new vector documents suddenly fail to index while searches still work. Which metric most directly explains this?
+    <ul class="opts">
+      <li>A. SearchRequestLatency</li>
+      <li>B. KNNGraphMemoryUsagePercentage reaching 100% (circuit breaker)</li>
+      <li>C. Bedrock InvocationThrottles</li>
+      <li>D. KNNHitCount</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. When k-NN graph memory hits 100%, the circuit breaker triggers and new indexing is rejected. Fix by adding memory or nodes, or by reducing the vector footprint (e.g. quantization, which auto-optimize can recommend).</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> A team will switch its RAG assistant to a new FM version and must prove it does <b>not hallucinate more</b> than the current one before go-live.
+    <ul class="opts">
+      <li>A. Compare CloudWatch InvocationLatency for both models</li>
+      <li>B. Enable CloudTrail data events for Retrieve</li>
+      <li>C. Run a golden-dataset evaluation (prompts + referenceResponse, RAG Faithfulness/Correctness) for both versions as a CI/CD gate</li>
+      <li>D. Wait for user complaints after release</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. A ground-truth (golden) dataset with Bedrock evaluations, e.g. Faithfulness for RAG, measures hallucination before release. Latency and CloudTrail say nothing about factual quality.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-gateway-metrics.html">Gateway metrics</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/managedomains-cloudwatchmetrics.html">OpenSearch k-NN metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-metrics.html">KB evaluation metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-prompt-datasets.html">Evaluation datasets</a></div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>4.3.1–4.3.2 Observe &amp; detect</h3>
+      <ul>
+        <li>AWS/Bedrock metrics: tokens, TTFT, latency, throttles</li>
+        <li>OTPS separates slow models from long answers</li>
+        <li>Invocation logs (off by default) give full prompts and responses</li>
+        <li>Anomaly bands for tokens; Cost Anomaly Detection for bills</li>
+        <li>Guardrail grounding + evaluations for quality</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>4.3.3–4.3.4 Integrate &amp; agents</h3>
+      <ul>
+        <li>CloudTrail = who; invocation logs = what</li>
+        <li>Data events need advanced selectors</li>
+        <li>Mask PII with Logs data protection</li>
+        <li>Agent metrics + callerChain for multi-agent</li>
+        <li>Gateway TargetExecutionTime per tool; ToolSelectionAccuracy</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>4.3.5–4.3.6 Vectors &amp; troubleshooting</h3>
+      <ul>
+        <li>AOSS latency/OCU; k-NN memory and circuit breaker</li>
+        <li>Auto-optimize + ISM to optimize indexes</li>
+        <li>KB logs + Glue Data Quality for data quality</li>
+        <li>Golden datasets, diffing, enableTrace</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">CloudTrail for Bedrock</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch generative AI observability</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html">AgentCore Observability</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-auto-optimize.html">OpenSearch auto-optimize</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops02-bp01.html">GenAI Lens GENOPS02-BP01</a></li>
+  </ul>
+  <div class="src">Sources: as listed above.</div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

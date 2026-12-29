@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 2 · Task 2.3 — Design and implement enterprise integration architectures</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 2</div>
+  <h1>Task 2.3: Design and implement enterprise integration architectures</h1>
+  <p class="big muted">How to plug foundation models (FMs) into a real company: legacy systems, events, identities, data-residency rules and release pipelines — securely and without breaking anything.</p>
+  <div class="grid3" style="margin-top:26px">
+    <div class="card o"><h3>Skill 2.3.1</h3>Enterprise connectivity: API-based integration with legacy systems, event-driven loose coupling, data synchronization.</div>
+    <div class="card b"><h3>Skill 2.3.2</h3>Add GenAI to existing apps: API Gateway microservices, Lambda webhook handlers, EventBridge event-driven integrations.</div>
+    <div class="card g"><h3>Skill 2.3.3</h3>Secure access: identity federation, role-based access to models and data, least-privilege API access to FMs.</div>
+    <div class="card p"><h3>Skill 2.3.4</h3>Cross-environment AI: Outposts (on-prem), Wavelength (edge), secure routing between cloud and on-premises.</div>
+    <div class="card r"><h3>Skill 2.3.5</h3>CI/CD + GenAI gateway: CodePipeline, CodeBuild, automated tests, security scans, rollback, central abstraction, observability &amp; control.</div>
+  </div>
+  <p class="muted" style="margin-top:26px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Source: exam guide outline, Domain 2 Task 2.3 (<code>course_prompts/teacher/content/domains/2_implementation_integration.md</code>)</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>The enterprise GenAI integration map</h2>
+  <p>Almost every Task 2.3 question is about one of these five layers. Learn which AWS service lives in which layer.</p>
+  <div class="arch">
+    <div class="box"><b>Who?</b>Identity &amp; access<br>IAM Identity Center, Cognito, IAM policies, SCPs</div>
+    <div class="box"><b>How in?</b>Front door<br>API Gateway, Lambda function URLs, AI gateway</div>
+    <div class="box"><b>How connected?</b>Integration<br>EventBridge, SQS, SNS, Pipes, Amazon MQ, VPC links</div>
+    <div class="box"><b>Where?</b>Location &amp; network<br>Region, Local Zones, Outposts, Wavelength, PrivateLink, Direct Connect</div>
+    <div class="box"><b>How shipped?</b>Delivery &amp; control<br>CodePipeline, CodeBuild, CodeDeploy, Inspector, invocation logs</div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card o"><h3>Synchronous (request / response)</h3>A client calls an API and waits. Simple, but caller and callee are tightly linked in time. Typical: API Gateway → Lambda → Amazon Bedrock.</div>
+    <div class="card b"><h3>Asynchronous (messages / events)</h3>Producers send messages or events and move on. AWS: this keeps services <b>loosely coupled</b> and helps with <b>load leveling and traffic bursts</b>.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/whitepapers/latest/microservices-on-aws/communication-mechanisms.html">Microservices on AWS – Communication mechanisms</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/serverless-applications-lens/event-driven-architectures.html">Serverless Lens – Event-driven architectures</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.1 · API-based integration with legacy systems</div>
+  <h2>Reaching legacy systems without exposing them</h2>
+  <div class="grid2">
+    <div class="card o"><h3>API Gateway private integrations (VPC link)</h3>
+      A <b>VPC link</b> lets API Gateway connect API routes to <b>private resources inside a VPC</b> (e.g. a legacy service behind a load balancer). Clients outside the VPC use a modern API; the backend stays private.
+      <ul>
+        <li>HTTP APIs: VPC link creates ENIs in your private subnets.</li>
+        <li>REST APIs: <b>VPC links V2</b> are recommended (ALB or NLB targets); V1 (NLB only) is legacy.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Amazon MQ for existing message brokers</h3>
+      Compatible with common messaging APIs (JMS, NMS) and protocols (AMQP, STOMP, MQTT, WebSocket, OpenWire). AWS: you can switch from a standards-based broker <b>without rewriting messaging code</b> — often just update endpoints.
+    </div>
+    <div class="card g"><h3>Hybrid network path</h3>
+      <b>AWS Direct Connect</b> gives a dedicated connection from your data center to AWS, bypassing the public internet. On-prem apps can reach Bedrock’s VPC endpoint through a Direct Connect gateway.
+    </div>
+    <div class="card p"><h3>Make the legacy call cheaper to wait on</h3>
+      If the legacy system is slow, don’t make the user wait synchronously: put a queue (SQS) or event bus between the GenAI app and the legacy backend.
+    </div>
+  </div>
+  <div class="analogy">A VPC link is a private corridor from the shop front (API Gateway) to the back office (your private VPC). Customers never walk into the back office.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/understanding-vpc-links-in-amazon-api-gateway-private-integrations/">Understanding VPC links</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/vpc-links-v1.html">VPC links V1 (legacy)</a> · <a href="https://docs.aws.amazon.com/help-panel/apigateway/latest/console/vpc-link.html">VPC links V2</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-private-integration.html">HTTP API private integration tutorial</a> · <a href="https://aws.amazon.com/amazon-mq/faqs/">Amazon MQ FAQs</a> · <a href="https://docs.aws.amazon.com/amazon-mq/latest/migration-guide/concept-chapter-about.html">Amazon MQ migration guide</a> · <a href="https://aws.amazon.com/blogs/security/build-secure-network-architectures-for-generative-ai-applications-using-aws-services/">Secure network architectures for GenAI</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.1 · Event-driven architectures for loose coupling</div>
+  <h2>SQS vs SNS vs EventBridge — pick by pattern</h2>
+  <table>
+    <tr><th>Service</th><th>Pattern</th><th>Use it when…</th></tr>
+    <tr><td><b>Amazon SQS</b></td><td>Message queue (buffer between producer and consumer)</td><td>Load leveling, bursts, consumer works at its own pace; reliable point-to-point delivery</td></tr>
+    <tr><td><b>Amazon SNS</b></td><td>Publish / subscribe topic</td><td>Fan-out: one message to many subscribers (SQS, Lambda, HTTP, email…)</td></tr>
+    <tr><td><b>Amazon EventBridge</b> (event bus)</td><td>Event router with rules</td><td>Content-based filtering &amp; routing; many-to-many between services; AWS, custom and <b>SaaS</b> sources</td></tr>
+    <tr><td><b>EventBridge Pipes</b></td><td>Point-to-point source → (filter, enrich) → target</td><td>Connect e.g. SQS / DynamoDB stream / Kinesis to a target <b>without writing glue Lambda code</b></td></tr>
+    <tr><td><b>Amazon MQ</b></td><td>Managed ActiveMQ / RabbitMQ</td><td>Pre-existing messaging that uses standard protocols</td></tr>
+  </table>
+  <div class="tip">GenAI angle: Bedrock has (soft) service quotas. AWS guidance: put <b>SQS in front of the Lambda that calls Bedrock</b> so spikes don’t become throttling errors, and adding <b>dead-letter queues</b> for messages that keep failing.</div>
+  <div class="analogy">Synchronous = a phone call (both must be free). A queue = a mailbox (drop the letter, the reader opens it later). An event bus = a newsroom wire (anyone interested subscribes to the topics they care about).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/whitepapers/latest/microservices-on-aws/communication-mechanisms.html">Communication mechanisms</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/modernization-integrating-microservices/eventbridge.html">Prescriptive Guidance – EventBridge</a> · <a href="https://aws.amazon.com/blogs/messaging-and-targeting/best-practices-for-building-high-performance-whatsapp-ai-assistant-using-aws/">WhatsApp AI assistant best practices</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf04-bp01.html">Agentic AI Lens – AGENTPERF04-BP01</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.1 · Data synchronization patterns</div>
+  <h2>Keeping the FM’s view of enterprise data fresh</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Bedrock Knowledge Bases sync</h3>
+      <ul>
+        <li>After you add, change or delete files in the data source you must <b>sync</b> (<code>StartIngestionJob</code> or console “Sync”).</li>
+        <li>Sync is <b>incremental</b>: only added / modified / deleted documents are processed (re-parsed, re-chunked, re-embedded, re-indexed). Deleted docs are removed from the vector store.</li>
+        <li>Common trigger idea: run the sync on a schedule or when an event says data changed.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Database change data capture (CDC)</h3>
+      <b>AWS DMS</b> ongoing replication reads the source database’s transaction logs and keeps a target in sync. AWS notes DMS CDC is <b>not real-time</b>; latency can be minutes or longer and has no SLA.
+    </div>
+    <div class="card g"><h3>Streams → targets without glue code</h3>
+      <b>EventBridge Pipes</b> sources include DynamoDB streams, Kinesis, SQS, Amazon MQ, Amazon MSK and self-managed Kafka. Optional enrichment (Lambda, Step Functions <i>Express</i>, API Gateway, API destination) runs synchronously; response limit 6 MB.
+    </div>
+    <div class="card p"><h3>SaaS systems (e.g. CRM)</h3>
+      <b>Salesforce → EventBridge</b>: real-time changes to individual records. <b>Amazon AppFlow</b>: large-volume / scheduled bulk transfers (e.g. into S3 or Redshift).
+    </div>
+  </div>
+  <div class="trap">Anything synced into a knowledge base is retrievable by <b>anyone with <code>bedrock:Retrieve</code></b> on it — including data that had controlled permissions at the source. Plan access control before you sync.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync your data with your knowledge base</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">S3 data source connector</a> · <a href="https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html">DMS ongoing replication</a> · <a href="https://repost.aws/knowledge-center/eventbridge-filter-events-with-pipes">re:Post – Pipes sources</a> · <a href="https://docs.aws.amazon.com/eventbridge/latest/userguide/pipes-enrichment.html">Pipes enrichment</a> · <a href="https://aws.amazon.com/blogs/compute/introducing-bidirectional-event-integrations-with-salesforce-and-amazon-eventbridge/">Salesforce + EventBridge</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.2 · API Gateway for microservice integrations</div>
+  <h2>API Gateway as the front door to GenAI microservices</h2>
+  <div class="grid2">
+    <div class="card o"><h3>What it gives you (vs a bare function)</h3>
+      <ul>
+        <li>Auth choices: IAM, <b>Lambda authorizers</b>, <b>Cognito user pools</b>, OAuth 2.0</li>
+        <li>Request validation (JSON Schema models), mapping templates, caching</li>
+        <li>Throttling at API / stage / method level; custom domains; OpenAPI</li>
+        <li>CloudWatch metrics &amp; logs, <b>AWS X-Ray</b> tracing</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Usage plans + API keys</h3>
+      Identify each client app with an API key, give it a <b>throttle</b> rate and a <b>quota</b> (requests per day/week/month).<br><br>
+      <span class="muted">AWS: usage-plan throttling and quotas are <b>best-effort, not hard limits</b> — don’t rely on them for cost control or blocking; use AWS Budgets and AWS WAF.</span>
+    </div>
+  </div>
+  <h3>The FM-latency gotcha: integration timeout</h3>
+  <p>Default integration timeout is <b>29 seconds</b> (configurable 50 ms – 29 s). For <b>Regional and private REST APIs</b> you can request a quota increase above 29 s — which may reduce your account-level throttle quota. AWS cites GenAI/LLM workloads as a reason for this change.</p>
+  <div class="tip">Long LLM generations + 504 errors → raise the REST API integration timeout (Regional/private), stream the response, or switch to an async pattern (queue + callback / polling).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/furls-http-invoke-decision.html">Function URLs vs API Gateway</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html">Usage plans and API keys</a> · <a href="https://docs.aws.amazon.com/help-panel/apigateway/latest/console/rest-timeout.html">Integration timeout</a> · <a href="https://repost.aws/knowledge-center/api-gateway-504-errors">re:Post – 504 timeouts</a> · <a href="https://aws.amazon.com/blogs/compute/serverless-icymi-q2-2024/">Serverless ICYMI Q2 2024</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.2 · Lambda functions for webhook handlers</div>
+  <h2>Webhooks: let other systems push events to your AI</h2>
+  <p>A <b>webhook</b> is lightweight, event-driven HTTP communication: another system (payments, CRM, ticketing…) calls your URL when something happens. Lambda can receive it through a <b>function URL</b> or <b>API Gateway</b>.</p>
+  <table>
+    <tr><th></th><th>Lambda function URL</th><th>API Gateway</th></tr>
+    <tr><td>Best for</td><td>Simple webhooks, prototypes; lowest cost &amp; complexity</td><td>Production APIs at scale; advanced auth, validation, transformation</td></tr>
+    <tr><td>Auth</td><td><code>AWS_IAM</code> or <code>NONE</code> (public)</td><td>IAM, Lambda authorizers, Cognito, OAuth 2.0</td></tr>
+    <tr><td>Traffic</td><td>Scales with function concurrency; <b>HTTP 429</b> once the limit is hit — no built-in queuing</td><td>Built-in throttling controls</td></tr>
+    <tr><td>Network</td><td>Public internet only (no PrivateLink)</td><td>REST endpoint types: edge-optimized, Regional or <b>private</b></td></tr>
+    <tr><td>Cost</td><td>No extra charge beyond Lambda</td><td>Per API call (free tier available)</td></tr>
+  </table>
+  <div class="tip">Webhook with auth type <code>NONE</code>? Verify it yourself: the most common method is <b>HMAC</b> — sender and receiver share a secret; the Lambda recomputes the signature and compares it with the signature header.</div>
+  <div class="analogy">Map the function URL to an <b>alias</b> rather than <code>$LATEST</code> so you can test a new version and shift traffic safely.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/urls-webhook-tutorial.html">Tutorial: webhook endpoint with a Lambda function URL</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/furls-http-invoke-decision.html">Select an HTTP invoke method</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html">Creating function URLs</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html">REST vs HTTP APIs</a> · <a href="https://aws.amazon.com/blogs/aws/announcing-aws-lambda-function-urls-built-in-https-endpoints-for-single-function-microservices/">Function URLs launch post</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.2 · Amazon EventBridge for event-driven integrations</div>
+  <h2>EventBridge building blocks for GenAI features</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Rules on an event bus</h3>Producers publish events; <b>rules</b> match on event content and deliver to one or more targets. Producers don’t know consumers → decoupled. Scheduled rules (cron / rate) also exist.</div>
+    <div class="card b"><h3>SaaS partner event sources</h3>Accept a partner event source (e.g. <b>Salesforce</b>) onto an event bus to react to changes in SaaS apps without custom polling.</div>
+    <div class="card g"><h3>API destinations</h3>Call an external HTTPS endpoint as a rule target. A <b>connection</b> holds auth (API key, OAuth client credentials, basic) stored in <b>Secrets Manager</b>. Optional invocation <b>rate limit</b> protects the downstream API.</div>
+    <div class="card p"><h3>Amazon Bedrock events</h3>Bedrock emits <b>state-change</b> events for <b>model customization jobs</b> and <b>batch inference jobs</b> (best-effort, near real time) → react without polling <code>Get*</code> APIs. Receiving AWS events is free.</div>
+  </div>
+  <h3>Example: async batch summarization</h3>
+  <div class="flow">
+    <div class="step">Lambda creates Bedrock batch job</div><div class="arrow">→</div>
+    <div class="step">“Batch Inference Job State Change” event (<code>aws.bedrock</code>)</div><div class="arrow">→</div>
+    <div class="step">EventBridge rule</div><div class="arrow">→</div>
+    <div class="step">Lambda records status / notifies users</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/modernization-integrating-microservices/eventbridge.html">Prescriptive Guidance – EventBridge</a> · <a href="https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-saas.html">Receiving events from a SaaS partner</a> · <a href="https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-api-destination-create.html">Create an API destination</a> · <a href="https://aws.amazon.com/eventbridge/faqs/">EventBridge FAQs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-eventbridge.html">Monitor Bedrock job state changes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-eventbridge-how-it-works.html">How EventBridge for Bedrock works</a> · <a href="https://aws.amazon.com/blogs/machine-learning/implement-automated-monitoring-for-amazon-bedrock-batch-inference/">Automated monitoring for batch inference</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.2 · Putting it together</div>
+  <h2>Adding GenAI to an existing CRM (illustrative)</h2>
+  <div class="arch">
+    <div class="box"><b>CRM (SaaS)</b>Record changes / webhook</div>
+    <div class="box"><b>EventBridge</b>Partner event source + rule filters “case created”</div>
+    <div class="box"><b>SQS</b>Buffers bursts, DLQ for failures</div>
+    <div class="box"><b>Lambda</b>Builds prompt, calls Bedrock (Converse), applies guardrail</div>
+    <div class="box"><b>Back to CRM</b>API destination writes the AI summary back</div>
+  </div>
+  <h3>Why it fits the exam’s keywords</h3>
+  <ul>
+    <li><b>Loose coupling</b>: the CRM doesn’t know about the AI service; new consumers can subscribe later.</li>
+    <li><b>Resilience to throttling</b>: SQS absorbs spikes; failed messages land in a DLQ instead of being lost.</li>
+    <li><b>No secrets in code</b>: the API destination connection stores credentials in Secrets Manager.</li>
+    <li><b>Existing app enhanced</b>: users see the summary inside the tool they already use.</li>
+  </ul>
+  <p class="muted">A composition of documented building blocks, not a single official AWS reference architecture.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-saas.html">EventBridge SaaS partners</a> · <a href="https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-api-destination-create.html">API destinations</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf04-bp01.html">Agentic AI Lens – DLQs &amp; backpressure</a> · <a href="https://aws.amazon.com/blogs/messaging-and-targeting/best-practices-for-building-high-performance-whatsapp-ai-assistant-using-aws/">SNS → SQS → Lambda for Bedrock</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.3 · Identity federation</div>
+  <h2>Use the identities the company already has</h2>
+  <table>
+    <tr><th>Who needs access?</th><th>Use</th><th>How it works</th></tr>
+    <tr><td><b>Employees / builders</b> (workforce) into AWS accounts</td><td><b>AWS IAM Identity Center</b></td><td>Federate with your IdP (SAML 2.0, Active Directory, or Identity Center directory). Users get <b>short-term credentials</b> through <b>permission sets</b> (which become IAM roles). Session 1–12 h (default 1 h).</td></tr>
+    <tr><td><b>End users of your app</b> calling AWS directly</td><td><b>Amazon Cognito identity pools</b></td><td>Exchange an IdP token (or Cognito user pool ID token) for <b>temporary AWS credentials</b> tied to an IAM role — a “token vending machine” backed by STS.</td></tr>
+    <tr><td><b>Users of agents / tools</b> on AgentCore Runtime</td><td><b>AgentCore Identity</b></td><td><b>Inbound</b>: IAM SigV4 or OAuth/JWT from IdPs like Cognito, Okta, Microsoft Entra ID. <b>Outbound</b>: OAuth or API keys to Slack, GitHub, Salesforce…, in <b>user-delegated</b> or <b>autonomous</b> mode.</td></tr>
+  </table>
+  <div class="tip">AWS recommends IAM Identity Center for centralized access management of <b>human users</b>. Session tags from the IdP enable <b>ABAC</b> (e.g. department = finance).</div>
+  <div class="trap">Long-lived IAM user access keys in app code are the wrong answer — every federation option here issues <b>temporary</b> credentials.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers.html">Identity providers and federation</a> · <a href="https://docs.aws.amazon.com/singlesignon/latest/userguide/howtogetcredentials.html">Identity Center credentials</a> · <a href="https://aws.amazon.com/blogs/security/access-control-with-iam-identity-center-session-tags/">Identity Center session tags</a> · <a href="https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-scenarios.html">Cognito scenarios</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html">AgentCore Runtime auth</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-idps.html">AgentCore Identity providers</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.3 · Least privilege API access to FMs</div>
+  <h2>Lock IAM down to specific models</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Allow only approved models</h3>
+<pre style="background:#0b1220;padding:10px;border-radius:8px;font-size:.82rem;overflow-x:auto;color:#ffd27a">{
+  "Effect": "Allow",
+  "Action": ["bedrock:InvokeModel",
+             "bedrock:InvokeModelWithResponseStream"],
+  "Resource": [
+    "arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0",
+    "arn:aws:bedrock:*::inference-profile/us.amazon.nova-lite-v1:0"
+  ]
+}</pre>
+      <span class="muted">Using a cross-Region profile? Grant both the profile and the model.</span>
+    </div>
+    <div class="card b"><h3>Facts to remember</h3>
+      <ul>
+        <li>Denying <code>bedrock:InvokeModel</code> also blocks <b>Converse</b> and <code>StartAsyncInvoke</code>. Use <code>bedrock:InvokeModel*</code> to deny every inference action explicitly.</li>
+        <li>The same deny policy can be used as an <b>SCP</b> to block models across an <b>organization / OU</b>.</li>
+        <li>Use <code>NotResource</code> to deny everything except an approved model family.</li>
+        <li>Each workload (Lambda, Step Functions…) gets its own role scoped to its model ARN.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card g" style="margin-top:14px"><h3>Force a guardrail on every call</h3>IAM condition key <code>bedrock:GuardrailIdentifier</code> works for <code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code>, <code>Converse</code>, <code>ConverseStream</code>. If the request’s guardrail doesn’t match the policy → <b>access denied</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_id-based-policy-examples.html">Bedrock identity-based policy examples</a> · <a href="https://aws.amazon.com/blogs/security/simplified-amazon-bedrock-model-access/">Simplified model access (Security Blog)</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock IAM</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce specific guardrails</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.3 · Role-based access control for model &amp; data access</div>
+  <h2>RBAC, ABAC and RAG data access</h2>
+  <div class="grid2">
+    <div class="card o"><h3>RBAC / ABAC with IAM</h3>
+      <ul>
+        <li><b>RBAC</b>: one IAM role (or permission set) per job function, e.g. “analyst” may invoke Nova Lite, “data-scientist” may also run customization jobs.</li>
+        <li><b>ABAC</b>: Amazon Bedrock <b>supports ABAC</b> (tags in policies) via <code>aws:ResourceTag</code>, <code>aws:RequestTag</code>, <code>aws:TagKeys</code>. Good for fast-growing orgs: new resources inherit access by tag.</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>RAG: metadata filtering ≠ security</h3>
+      AWS: metadata filtering <b>narrows results; it is not an authorization boundary</b>. Any caller who can query the KB can change or omit the filter.<br><br>
+      ✅ Build the filter in your backend from the user’s <b>verified identity</b> (e.g. check doctor→patient mapping first), never from user input — and don’t make it your only control.
+    </div>
+  </div>
+  <div class="card b" style="margin-top:14px"><h3>Gateway identity layer</h3>In a GenAI gateway, an <b>identity layer</b> uses RBAC so that only authorized users/roles can use specific FMs; the model policy store can apply geo-aware rules (e.g. CCPA).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_service-with-iam.html">How Amazon Bedrock works with IAM</a> · <a href="https://aws.amazon.com/iam/faqs/">IAM FAQs – ABAC</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-governance.html">RAG data governance for Knowledge Bases</a> · <a href="https://aws.amazon.com/blogs/machine-learning/access-control-for-vector-stores-using-metadata-filtering-with-knowledge-bases-for-amazon-bedrock/">Access control with metadata filtering</a> · <a href="https://aws.amazon.com/blogs/machine-learning/create-a-generative-ai-gateway-to-allow-secure-and-compliant-consumption-of-foundation-models/">Generative AI Gateway</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.3 / 2.3.4 · Network-level controls</div>
+  <h2>Private connectivity to Amazon Bedrock</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Interface VPC endpoint (AWS PrivateLink)</h3>
+      <ul>
+        <li>Reach Bedrock <b>as if it were in your VPC</b> — no internet gateway, NAT, VPN or Direct Connect needed; instances need no public IPs.</li>
+        <li>Endpoint service e.g. <code>com.amazonaws.&lt;region&gt;.bedrock-runtime</code>.</li>
+        <li><b>Endpoint policy</b> (default = full access) restricts which principals, actions and resources can be used through the endpoint — e.g. only one role, only <code>InvokeModel</code>, only one model.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>From the data center</h3>
+      On-prem apps can call the Bedrock VPC endpoint privately over <b>AWS Direct Connect</b> (via a Direct Connect gateway). Traffic to Bedrock endpoints is encrypted in transit with <b>TLS 1.2 or later</b>.
+    </div>
+  </div>
+  <div class="flow">
+    <div class="step">On-prem app</div><div class="arrow">→</div>
+    <div class="step">Direct Connect</div><div class="arrow">→</div>
+    <div class="step">VPC</div><div class="arrow">→</div>
+    <div class="step">Bedrock interface endpoint + endpoint policy</div><div class="arrow">→</div>
+    <div class="step">Amazon Bedrock</div>
+  </div>
+  <div class="analogy">IAM says <i>who</i> may do <i>what</i>. The endpoint policy is a second lock on the private door itself. Both must allow the call.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html">Bedrock interface VPC endpoints</a> · <a href="https://aws.amazon.com/blogs/machine-learning/use-aws-privatelink-to-set-up-private-access-to-amazon-bedrock/">PrivateLink for Bedrock</a> · <a href="https://aws.amazon.com/blogs/security/build-secure-network-architectures-for-generative-ai-applications-using-aws-services/">Secure network architectures for GenAI</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.4 · Cross-environment AI solutions</div>
+  <h2>Where can the AI workload run?</h2>
+  <table>
+    <tr><th>Option</th><th>What it is</th><th>Pick it when…</th></tr>
+    <tr><td><b>AWS Region</b> (Bedrock in-Region)</td><td>Fully managed FMs</td><td>No locality constraint, or strict single-Region residency where the model is offered</td></tr>
+    <tr><td><b>AWS Local Zones</b></td><td>Select AWS services close to large population / industry centers, connected to the parent Region</td><td>Low latency for users in a metro area, or data must stay in that locality</td></tr>
+    <tr><td><b>AWS Outposts</b></td><td>AWS infrastructure, services, APIs &amp; tools <b>in your data center</b> (1U/2U servers up to 42U racks), connected to the parent Region</td><td>Low-latency access to <b>on-prem systems</b>, <b>local data processing</b>, <b>data residency</b>, apps with local dependencies</td></tr>
+    <tr><td><b>AWS Wavelength</b></td><td>AWS compute &amp; storage at the edge of telecom (5G) networks; VPC extends to a Wavelength Zone</td><td>Ultra-low latency to <b>mobile devices</b> / connected devices (e.g. ML inference at the edge, AR/VR)</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card b"><h3>Wavelength details</h3>Opt in to the Zone, create a subnet there, launch EC2. A <b>carrier gateway</b> handles traffic to/from the carrier network. Zones are tied to a parent Region.</div>
+    <div class="card o"><h3>Outposts with GenAI</h3>On an Outpost you <b>self-host</b> the model (e.g. on a GPU EC2 instance such as G4dn) plus a local vector store; data can stay on S3 on Outposts / EBS.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/aws-outposts.html">AWS Outposts</a> · <a href="https://docs.aws.amazon.com/whitepapers/latest/aws-outposts-high-availability-design/conclusion.html">Outposts HA design</a> · <a href="https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/aws-local-zones.html">AWS Local Zones</a> · <a href="https://docs.aws.amazon.com/wavelength/latest/developerguide/what-is-wavelength.html">What is AWS Wavelength?</a> · <a href="https://docs.aws.amazon.com/vpc/latest/userguide/subnet-wavelength.html">Subnets in Wavelength</a> · <a href="https://docs.aws.amazon.com/whitepapers/latest/security-at-the-edge/examples-of-additional-security-related-edge-services.html">Security at the edge</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html">Bedrock Regional availability</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.4 · Data compliance across jurisdictions</div>
+  <h2>Two RAG patterns for data residency</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Fully local RAG (Outposts)</h3>
+      <ul>
+        <li>LLM/SLM self-hosted on the Outpost (GPU EC2, e.g. via Ollama or SageMaker ModelBuilder to a local endpoint).</li>
+        <li>Vector DB on the Outpost (e.g. on EC2, or RDS for PostgreSQL + pgvector).</li>
+        <li>Documents stay on EBS / S3 on Outposts — <b>never transferred to the Region</b>.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Hybrid RAG (Region + edge)</h3>
+      <ul>
+        <li>Orchestration stays managed in the Region (<b>Amazon Bedrock Agents</b> + Lambda).</li>
+        <li>An <b>action group</b> routes regulated questions to a Lambda that calls the <b>self-hosted FM + local KB</b> in a Local Zone or Outpost.</li>
+        <li>Only the regulated data and its model live at the edge.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Staying in Bedrock? Control where inference happens</h3>
+  <table>
+    <tr><th>Requirement</th><th>Choose</th></tr>
+    <tr><td>Exactly one Region</td><td>Call the model in that Region with its <b>model ID</b> (not an inference profile); Provisioned Throughput for dedicated capacity</td></tr>
+    <tr><td>Stay within a geography (e.g. EU)</td><td><b>Geographic</b> cross-Region inference profile</td></tr>
+    <tr><td>No residency constraint, best throughput / cost</td><td><b>Global</b> cross-Region inference profile</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/implement-rag-while-meeting-data-residency-requirements-using-aws-hybrid-and-edge-services/">RAG with data residency on hybrid &amp; edge</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html">Bedrock inference options at a glance</a> · <a href="https://repost.aws/knowledge-center/bedrock-cross-region-inference-routing">re:Post – Restrict CRIS routing</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/data-residency-hybrid-cloud-services-lens/prepare.html">Data Residency with Hybrid Cloud Lens</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.4 · Secure routing &amp; guardrails for residency</div>
+  <h2>Enforcing “where” with policy</h2>
+  <div class="grid2">
+    <div class="card o"><h3>SCPs and cross-Region inference</h3>
+      <ul>
+        <li>CRIS needs permission to invoke the model in <b>every destination Region</b> of the profile.</li>
+        <li>If an SCP (or Control Tower Region-deny) blocks <i>any</i> destination Region → the <b>whole request fails</b> with an authorization error.</li>
+        <li>To deny a Region for other services but still allow CRIS there: scope the deny with the <code>bedrock:InferenceProfileArn</code> condition key.</li>
+        <li>You <b>can’t pin</b> CRIS to a specific destination Region — choose the right profile instead.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Data handling facts</h3>
+      <ul>
+        <li>With CRIS, data is stored in the <b>source Region</b> by default; prompts/outputs may move between Regions of the profile, encrypted, on the AWS network.</li>
+        <li>Bedrock doesn’t share prompts or outputs with model providers, and they aren’t used to train Amazon or third-party models.</li>
+        <li>Data retention <b>mode</b> <code>none</code> = zero data retention (models that require retention are unavailable in this mode).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">“Regulated data must never leave the country, and the model isn’t available there” → self-host at the edge (Outposts / Local Zone) — possibly hybrid with Bedrock for non-regulated parts.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-cross-region-inference-routing">re:Post – Restrict CRIS routing</a> · <a href="https://repost.aws/knowledge-center/amazon-bedrock-model-data-use">re:Post – Bedrock data use</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html">Bedrock data retention</a> · <a href="https://aws.amazon.com/blogs/machine-learning/implement-rag-while-meeting-data-residency-requirements-using-aws-hybrid-and-edge-services/">Hybrid RAG for residency</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.5 · CI/CD for GenAI components</div>
+  <h2>A GenAI pipeline adds an <i>evaluation</i> gate</h2>
+  <div class="flow">
+    <div class="step">Trigger<br><span class="muted" style="font-weight:400">commit or new prompt version</span></div><div class="arrow">→</div>
+    <div class="step">Build<br><span class="muted" style="font-weight:400">containers</span></div><div class="arrow">→</div>
+    <div class="step">Unit tests<br><span class="muted" style="font-weight:400">deterministic parts</span></div><div class="arrow">→</div>
+    <div class="step">Evaluation<br><span class="muted" style="font-weight:400">LLM-as-a-judge vs threshold</span></div><div class="arrow">→</div>
+    <div class="step">Security scan<br><span class="muted" style="font-weight:400">red teaming</span></div><div class="arrow">→</div>
+    <div class="step">Deploy to staging<br><span class="muted" style="font-weight:400">canary / A/B</span></div><div class="arrow">→</div>
+    <div class="step">Human approval → prod</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>What’s GenAI-specific</h3>
+      <ul>
+        <li><b>Prompts are code</b>: promoting a new prompt version triggers the pipeline.</li>
+        <li><b>Quality gate</b>: run the versioned evaluation dataset; <b>fail the build</b> if scores (e.g. faithfulness, relevance) drop below a threshold.</li>
+        <li><b>Adversarial tests</b>: prompt injection, PII exposure, system-prompt extraction.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>AWS services</h3>
+      <ul>
+        <li><b>AWS CodePipeline</b> orchestrates stages.</li>
+        <li><b>AWS CodeBuild</b> runs builds and tests (unit, static analysis, integration) and can produce test reports.</li>
+        <li>AWS guidance shows a pipeline using <b>Promptfoo + Bedrock</b> models as generator and judge to test prompts before release.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-hardening.html">GenAIOps – Automating deployment through CI/CD</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/prod-monitoring-advanced-operations.html">CI/CD for GenAI in production</a> · <a href="https://aws.amazon.com/blogs/containers/create-a-ci-cd-pipeline-for-amazon-ecs-with-github-actions-and-aws-codebuild-tests/">Testing with CodeBuild</a> · <a href="https://aws.amazon.com/solutions/guidance/evaluating-generative-ai-applications-using-oss-on-aws/">Guidance – Evaluating GenAI apps with OSS</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.5 · Security scans &amp; rollback support</div>
+  <h2>Ship safely — and undo fast</h2>
+  <div class="grid3">
+    <div class="card r"><h3>Security scans</h3>
+      <b>Amazon Inspector</b> CI/CD integration: SBOM Generator + Scan API → vulnerability reports before deployment. In CodePipeline use the managed <code>InspectorScan</code> action (source code or container images).<br><br>Inspector code security also offers <b>SAST, SCA and IaC scanning</b> via your source-code manager.
+    </div>
+    <div class="card o"><h3>CodePipeline rollback</h3>
+      Stages can <b>roll back automatically on failure</b> (V2 pipelines; any stage except Source) to the <b>most recent successful execution</b>. Manual rollback also possible. Needs a prior successful run in the current pipeline structure.
+    </div>
+    <div class="card g"><h3>Gradual traffic shifting</h3>
+      <b>AWS CodeDeploy</b> shifts Lambda alias traffic (canary / linear, e.g. 10% then the rest). If an associated <b>CloudWatch alarm</b> fires during the shift, CodeDeploy <b>rolls back automatically</b>.
+    </div>
+  </div>
+  <div class="tip">“Deploy a new prompt/model version, automatically revert if error rate or quality alarms fire” → CodeDeploy canary on a Lambda alias with CloudWatch alarms (plus a CodePipeline evaluation gate before it).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/inspector/latest/user/scanning-cicd.html">Inspector in CI/CD</a> · <a href="https://docs.aws.amazon.com/inspector/latest/user/cicd-inspector-codepipeline-actions.html">InspectorScan with CodePipeline</a> · <a href="https://aws.amazon.com/blogs/security/shifting-vulnerability-detection-left-with-amazon-inspector-code-security-capabilities/">Inspector code security</a> · <a href="https://docs.aws.amazon.com/codepipeline/latest/userguide/stage-rollback.html">CodePipeline stage rollback</a> · <a href="https://docs.aws.amazon.com/codepipeline/latest/userguide/stage-rollback-auto.html">Automatic rollback</a> · <a href="https://aws.amazon.com/blogs/devops/de-risk-releases-with-aws-codepipeline-rollbacks/">De-risk releases with rollbacks</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-deployments.html">CodeDeploy canary for Lambda</a> · <a href="https://aws.amazon.com/blogs/compute/implementing-canary-deployments-of-aws-lambda-functions-with-alias-traffic-shifting/">Lambda alias traffic shifting</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.5 · GenAI gateway architectures</div>
+  <h2>The AI gateway: one governed door to all models</h2>
+  <p>AWS: without a gateway, teams use different models, scatter API keys in code and have no cost or security visibility. An <b>AI gateway</b> is a unified API that streamlines access to multiple LLMs with governance and security.</p>
+  <div class="grid3">
+    <div class="card o"><h3>Unified auth &amp; security</h3>Single hardened entry point (e.g. OAuth); backend API keys managed centrally, not in codebases.</div>
+    <div class="card b"><h3>Routing &amp; resilience</h3>Load-balance across Regions/deployments; fail over between providers; <b>spillover</b> from provisioned to pay-as-you-go capacity.</div>
+    <div class="card g"><h3>Quota &amp; cost</h3>TPM / RPM limits per consumer group; central token logging for <b>chargeback</b>.</div>
+    <div class="card p"><h3>Observability</h3>Log all prompts, responses, latencies in a standard format → central observability platform.</div>
+    <div class="card r"><h3>Model abstraction layer</h3>FM endpoint registry, model policy store (geo-aware rules), identity layer (RBAC), vendor registry integration.</div>
+    <div class="card o"><h3>AWS Guidance</h3><b>Multi-Provider Generative AI Gateway</b>: LiteLLM on ECS/EKS behind ALB + WAF; Bedrock, SageMaker AI and external providers; Secrets Manager; Bedrock Guardrails for any provider; budgets &amp; virtual keys.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-architecting.html">Centralizing control with AI gateways</a> · <a href="https://aws.amazon.com/blogs/machine-learning/create-a-generative-ai-gateway-to-allow-secure-and-compliant-consumption-of-foundation-models/">Create a Generative AI Gateway</a> · <a href="https://docs.aws.amazon.com/solutions/multi-provider-generative-ai-gateway-on-aws/">Guidance for Multi-Provider GenAI Gateway</a> · <a href="https://aws.amazon.com/blogs/machine-learning/streamline-ai-operations-with-the-multi-provider-generative-ai-gateway-reference-architecture/">Multi-Provider Gateway blog</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 2.3.5 · Observability &amp; control mechanisms</div>
+  <h2>See and steer every FM call</h2>
+  <table>
+    <tr><th>Mechanism</th><th>What it does</th></tr>
+    <tr><td><b>Bedrock model invocation logging</b></td><td>Turn on in the Bedrock console → <b>Settings</b> (or API). Applies to all models for the selected modalities. Logs metadata + input/output to <b>S3</b>, <b>CloudWatch Logs</b>, or both. Bodies &gt; 100 KB or binary go to S3 only. Query with CloudWatch Logs Insights or Athena.</td></tr>
+    <tr><td><b>CloudTrail</b></td><td>Records <i>who</i> called each API; invocation logs show <i>what</i> was asked and answered.</td></tr>
+    <tr><td><b>Application inference profiles</b></td><td>Your own profile (single-Region model or wrapping a cross-Region profile) with <b>cost allocation tags</b> (e.g. TenantID, business unit) → track usage &amp; cost per app/team/tenant.</td></tr>
+    <tr><td><b>API Gateway usage plans</b></td><td>Per-client throttling &amp; quotas via API keys (best-effort; pair with AWS Budgets / WAF).</td></tr>
+    <tr><td><b>Guardrail enforcement</b></td><td><code>bedrock:GuardrailIdentifier</code> condition key makes guardrails mandatory.</td></tr>
+    <tr><td><b>Model allow-lists</b></td><td>IAM policies / SCPs restricting which model ARNs may be invoked.</td></tr>
+  </table>
+  <div class="tip">“Charge back Bedrock spend to each business unit” → application inference profiles with cost allocation tags (or a gateway that logs tokens per consumer).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://repost.aws/articles/ARw0WsGGWpSxavYym89kjUWQ/responding-to-guardduty-ai-protection-findings">re:Post – invocation logs vs CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-create.html">Create an application inference profile</a> · <a href="https://aws.amazon.com/blogs/machine-learning/manage-multi-tenant-amazon-bedrock-costs-using-application-inference-profiles/">Multi-tenant costs with application inference profiles</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html">Usage plans</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce guardrails</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Requirement / constraint in the question</th><th>Likely answer</th></tr>
+    <tr><td>Expose a private legacy service through a modern API</td><td>API Gateway private integration via VPC link</td></tr>
+    <tr><td>Existing JMS/AMQP/MQTT apps, no code rewrite</td><td>Amazon MQ</td></tr>
+    <tr><td>Decouple producers/consumers, filter &amp; route by event content</td><td>Amazon EventBridge rules</td></tr>
+    <tr><td>Absorb bursts so Bedrock isn’t throttled</td><td>SQS queue (+ DLQ) in front of the Lambda caller</td></tr>
+    <tr><td>Stream/queue → target with filter/enrich, no glue code</td><td>EventBridge Pipes</td></tr>
+    <tr><td>Knowledge base must reflect changed documents</td><td>Incremental sync (<code>StartIngestionJob</code>)</td></tr>
+    <tr><td>Simple, cheap webhook receiver</td><td>Lambda function URL + HMAC signature check</td></tr>
+    <tr><td>Call a third-party HTTPS API from events, creds managed</td><td>EventBridge API destination + connection</td></tr>
+    <tr><td>React when a Bedrock batch / customization job finishes</td><td>EventBridge rule on <code>aws.bedrock</code> state-change event</td></tr>
+    <tr><td>Employees use corporate SSO to access Bedrock</td><td>IAM Identity Center + permission sets</td></tr>
+    <tr><td>App users need temporary AWS creds</td><td>Cognito identity pools</td></tr>
+    <tr><td>Only approved models org-wide</td><td>SCP / IAM deny on model ARNs</td></tr>
+    <tr><td>Every inference must use the corporate guardrail</td><td><code>bedrock:GuardrailIdentifier</code> condition</td></tr>
+    <tr><td>Call Bedrock without internet</td><td>Interface VPC endpoint (+ endpoint policy); Direct Connect from on-prem</td></tr>
+    <tr><td>Data must stay in own data center</td><td>AWS Outposts (self-hosted model)</td></tr>
+    <tr><td>Ultra-low latency to 5G mobile devices</td><td>AWS Wavelength</td></tr>
+    <tr><td>Block bad prompt/model releases automatically</td><td>CodePipeline evaluation gate + CodeDeploy alarms rollback</td></tr>
+    <tr><td>Central governance across many LLM providers</td><td>Generative AI gateway (Multi-Provider GenAI Gateway guidance)</td></tr>
+  </table>
+  <div class="src">Sources: all slides above — see per-slide citations.</div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 2.3 questions</h2>
+  <div class="trap">Treating KB <b>metadata filtering</b> as an authorization boundary — AWS says it is not; build filters from verified identity.</div>
+  <div class="trap">Expecting <b>Lambda function URLs</b> to be private (PrivateLink) or to queue traffic — they’re public-only and return 429 at the concurrency limit.</div>
+  <div class="trap">Relying on API Gateway <b>usage plans</b> as hard cost limits — they are best-effort.</div>
+  <div class="trap">Assuming the API Gateway 29 s timeout can be raised everywhere — only for <b>Regional and private REST APIs</b>, via a quota request.</div>
+  <div class="trap">Using an SCP Region-deny that blocks one CRIS destination Region and expecting the call to work elsewhere — the <b>whole request fails</b>.</div>
+  <div class="trap">Thinking you only need to deny <code>Converse</code> — denying <code>InvokeModel</code> already blocks Converse; denying only Converse leaves InvokeModel open.</div>
+  <div class="trap">Using DMS CDC when “real-time” is required — AWS states CDC is not real-time and has no latency SLA.</div>
+  <div class="trap">Picking Wavelength for “data must stay in our data center” — that’s Outposts. Wavelength is the telecom 5G edge.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-governance.html">KB data governance</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html">Function URLs</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/furls-http-invoke-decision.html">HTTP invoke methods</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html">Usage plans</a> · <a href="https://docs.aws.amazon.com/help-panel/apigateway/latest/console/rest-timeout.html">Integration timeout</a> · <a href="https://repost.aws/knowledge-center/bedrock-cross-region-inference-routing">Restrict CRIS routing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_id-based-policy-examples.html">Bedrock IAM examples</a> · <a href="https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html">DMS CDC</a> · <a href="https://docs.aws.amazon.com/wavelength/latest/developerguide/what-is-wavelength.html">Wavelength</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A bank wants to add GenAI summaries to an on-premises loan system. The system exposes an HTTP service reachable only inside a VPC (via Direct Connect). The GenAI web app must call it through a managed API without exposing it to the internet.
+    <ul class="opts">
+      <li>A. Lambda function URL in front of the legacy service</li>
+      <li>B. API Gateway private integration using a VPC link</li>
+      <li>C. Make the legacy service public and use an EventBridge API destination</li>
+      <li>D. Amazon SNS topic subscribed by the legacy service</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. A VPC link connects API Gateway routes to private resources in a VPC. Function URLs are public-only; making the service public violates the requirement; SNS is pub/sub, not request/response.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> Support tickets arrive in bursts. A Lambda function calls Amazon Bedrock for each ticket and often gets throttled during spikes; some tickets are lost. What is the best fix?
+    <ul class="opts">
+      <li>A. Increase the Lambda timeout</li>
+      <li>B. Use a Lambda function URL instead of API Gateway</li>
+      <li>C. Call Bedrock synchronously from the ticketing system</li>
+      <li>D. Put an SQS queue (with a dead-letter queue) between ticket events and the Lambda function</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. SQS decouples producers from the Bedrock caller and absorbs spikes; the DLQ keeps messages that fail after retries. The others don’t address bursts or loss.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> Security requires that every Bedrock inference call in an account applies the corporate guardrail, regardless of developer code.
+    <ul class="opts">
+      <li>A. IAM policy using the <code>bedrock:GuardrailIdentifier</code> condition key with an explicit deny when it doesn’t match</li>
+      <li>B. Metadata filtering in the knowledge base</li>
+      <li>C. API Gateway usage plan</li>
+      <li>D. A code-review checklist</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. The condition key denies Invoke/Converse requests that don’t carry the configured guardrail. The others don’t enforce guardrails.</div>
+  </div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/understanding-vpc-links-in-amazon-api-gateway-private-integrations/">VPC links</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html">Function URLs</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf04-bp01.html">SQS + DLQs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce guardrails</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> A hospital must keep patient documents inside its own data center by law, but wants a RAG chatbot using AWS APIs and tools.
+    <ul class="opts">
+      <li>A. Bedrock Knowledge Base with a global cross-Region inference profile</li>
+      <li>B. AWS Wavelength Zone</li>
+      <li>C. AWS Outposts with a self-hosted model and local vector store</li>
+      <li>D. Bedrock in the nearest Region with metadata filtering</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Outposts runs AWS infrastructure on-premises; a fully local RAG keeps documents on the Outpost. Wavelength is the 5G carrier edge; global CRIS routes worldwide; metadata filtering isn’t a residency control.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A team updates prompts weekly. They want each new prompt version automatically tested for quality and prompt-injection resistance, and production traffic shifted gradually with automatic rollback on errors.
+    <ul class="opts">
+      <li>A. Manual testing in the Bedrock playground, then update <code>$LATEST</code></li>
+      <li>B. CodePipeline with a CodeBuild evaluation stage (fail below threshold) and security tests, then CodeDeploy canary on a Lambda alias with CloudWatch alarms</li>
+      <li>C. Deploy straight to prod and watch dashboards</li>
+      <li>D. API Gateway usage plans</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. AWS GenAIOps guidance adds an evaluation gate and adversarial tests to CI/CD; CodeDeploy shifts traffic and rolls back automatically when an alarm fires.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> An enterprise uses Bedrock, a SageMaker AI endpoint and an external LLM provider. It needs one entry point with central auth, per-team budgets, standard logging and the same guardrails for all providers.
+    <ul class="opts">
+      <li>A. Give each team the provider API keys directly</li>
+      <li>B. One Lambda function URL per provider</li>
+      <li>C. Only enable Bedrock model invocation logging</li>
+      <li>D. A generative AI gateway (e.g. AWS Multi-Provider Generative AI Gateway guidance)</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. An AI gateway centralizes auth, keys, quotas/budgets, routing and logging, and the AWS guidance supports Bedrock Guardrails regardless of provider. Invocation logging alone covers only Bedrock calls.</div>
+  </div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/implement-rag-while-meeting-data-residency-requirements-using-aws-hybrid-and-edge-services/">RAG with data residency</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-hardening.html">GenAIOps CI/CD</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-deployments.html">CodeDeploy canary</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-architecting.html">AI gateways</a> · <a href="https://aws.amazon.com/blogs/machine-learning/streamline-ai-operations-with-the-multi-provider-generative-ai-gateway-reference-architecture/">Multi-Provider Gateway</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>2.3.1 Connect</h3>
+      <ul>
+        <li>VPC link for private/legacy backends</li>
+        <li>Amazon MQ for existing brokers</li>
+        <li>SQS buffer, SNS fan-out, EventBridge routing</li>
+        <li>KB incremental sync, DMS CDC, Pipes</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>2.3.2 Enhance apps</h3>
+      <ul>
+        <li>API Gateway: auth, validation, throttling, 29 s default timeout</li>
+        <li>Function URLs for simple webhooks (HMAC)</li>
+        <li>EventBridge rules, SaaS sources, API destinations, Bedrock job events</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>2.3.3 Secure</h3>
+      <ul>
+        <li>Identity Center, Cognito identity pools, AgentCore Identity</li>
+        <li>Model-ARN least privilege, SCPs, guardrail condition key</li>
+        <li>ABAC supported; metadata filters ≠ authz</li>
+        <li>PrivateLink + endpoint policies</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>2.3.4 Cross-environment</h3>
+      <ul>
+        <li>Outposts = on-prem; Local Zones = metro; Wavelength = 5G edge</li>
+        <li>Fully local vs hybrid RAG</li>
+        <li>In-Region / geo / global inference</li>
+        <li>SCPs + <code>bedrock:InferenceProfileArn</code></li>
+      </ul>
+    </div>
+    <div class="card r"><h3>2.3.5 Deliver &amp; govern</h3>
+      <ul>
+        <li>CodePipeline + CodeBuild with evaluation &amp; red-team gates</li>
+        <li>Inspector scans; automatic rollback</li>
+        <li>AI gateway for central control</li>
+        <li>Invocation logs, app inference profiles</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src" style="margin-top:12px">Main sources:</div>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-architecting.html">Prescriptive Guidance – GenAI lifecycle operational excellence</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_id-based-policy-examples.html">Bedrock IAM policy examples</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html">Bedrock VPC endpoints</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/lambda/latest/dg/furls-http-invoke-decision.html">Function URLs vs API Gateway</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/eventbridge/latest/userguide/pipes-enrichment.html">EventBridge Pipes</a></li>
+    <li><a style="color:var(--blue)" href="https://aws.amazon.com/blogs/machine-learning/implement-rag-while-meeting-data-residency-requirements-using-aws-hybrid-and-edge-services/">RAG with data residency on hybrid &amp; edge</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

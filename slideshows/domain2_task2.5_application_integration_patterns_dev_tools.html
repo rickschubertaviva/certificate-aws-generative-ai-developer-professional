@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 2 · Task 2.5 — Implement application integration patterns and development tools</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 2</div>
+  <h1>Task 2.5: Implement application integration patterns and development tools</h1>
+  <p class="big muted">How to put a foundation model (FM) behind good APIs and user interfaces, connect it to business systems and workflows, build faster with AI coding tools, and fix problems when they appear.</p>
+  <div class="grid3" style="margin-top:24px">
+    <div class="card o"><h3>Skill 2.5.1</h3>FM API interfaces: API Gateway streaming, token limits, retries for timeouts.</div>
+    <div class="card b"><h3>Skill 2.5.2</h3>Accessible AI interfaces: Amplify AI kit, OpenAPI-first APIs, Bedrock Flows (no-code).</div>
+    <div class="card g"><h3>Skill 2.5.3</h3>Business systems: Lambda for CRM, Step Functions orchestration, Bedrock Data Automation.</div>
+    <div class="card p"><h3>Skill 2.5.4</h3>Developer productivity: Amazon Q Developer for code, refactoring, tests, optimization.</div>
+    <div class="card o"><h3>Skill 2.5.5</h3>Advanced GenAI apps: Strands Agents, Agent Squad, Step Functions orchestration, prompt chaining.</div>
+    <div class="card r"><h3>Skill 2.5.6</h3>Troubleshooting: CloudWatch Logs Insights, X-Ray / OpenTelemetry, AI-assisted error diagnosis.</div>
+  </div>
+  <p class="muted" style="margin-top:20px">Use ← / → keys (or the buttons below) to navigate.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.amplify.aws/react/ai/concepts/architecture/">Amplify AI kit architecture</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Where Task 2.5 fits: the layers around the model</h2>
+  <p>The model is only one box. Task 2.5 covers everything you build <b>around</b> it.</p>
+  <div class="arch">
+    <div class="box"><b>Front end</b>Amplify AI kit (chat UI, conversation and generation routes)</div>
+    <div class="box"><b>API layer</b>API Gateway REST (streaming) or WebSocket, OpenAPI specs</div>
+    <div class="box"><b>Logic &amp; orchestration</b>Lambda, Step Functions, Bedrock Flows, Strands / Agent Squad</div>
+    <div class="box"><b>Model &amp; data</b>Bedrock Converse / InvokeModel, Bedrock Data Automation</div>
+    <div class="box"><b>Operations</b>Invocation logs, CloudWatch metrics &amp; Logs Insights, X-Ray / ADOT</div>
+  </div>
+  <div class="analogy">The FM is a very clever chef. Task 2.5 is the restaurant: the waiters (APIs), the menu (OpenAPI), the kitchen workflow (Step Functions), the suppliers (CRM, documents), and the manager watching the cameras (logs and traces).</div>
+  <div class="tip">Exam questions in this task are usually “which integration service or pattern?” questions. Read the constraint words: <i>streaming</i>, <i>no code</i>, <i>human approval</i>, <i>multi-agent</i>, <i>trace</i>, <i>documents</i>.</div>
+  <div class="src">Sources: <a href="https://docs.amplify.aws/react/ai/concepts/architecture/">Amplify AI kit architecture</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Amazon Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch generative AI observability</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.1 · FM API interfaces</div>
+  <h2>Streaming tokens to the user: three options</h2>
+  <p>LLMs produce text token by token. Streaming sends partial output as soon as it exists, so users see the first words quickly (better <b>time to first byte</b>, TTFB).</p>
+  <table>
+    <tr><th>Option</th><th>How it works</th><th>Good for</th><th>Watch out</th></tr>
+    <tr><td><b>API Gateway REST API response streaming</b></td><td>Set the integration’s <code>responseTransferMode</code> to <code>STREAM</code> (default is <code>BUFFERED</code>). Works with <code>HTTP_PROXY</code> and <code>AWS_PROXY</code> (Lambda proxy) integrations.</td><td>LLM chat, server-sent events (SSE), large payloads, keeping API Gateway features (auth, usage plans, WAF)</td><td>Response streaming only, no request streaming. Some features turned off (see next slide).</td></tr>
+    <tr><td><b>API Gateway WebSocket API</b></td><td>Persistent two-way connection. Backend pushes chunks with <code>POST @connections/{connection_id}</code> (ApiGatewayManagementApi, SigV4-signed).</td><td>Two-way, multi-turn chat on one connection</td><td>More complex. No built-in Cognito user pool authorizer (use a Lambda authorizer). 29 s integration timeout.</td></tr>
+    <tr><td><b>Lambda function URL with <code>RESPONSE_STREAM</code></b></td><td>Invoke mode <code>RESPONSE_STREAM</code> uses <code>InvokeWithResponseStream</code>. Payload up to 200 MB (6 MB when buffered).</td><td>Simple direct HTTPS endpoint</td><td>Node.js managed runtimes natively. For Python use a custom runtime or Lambda Web Adapter.</td></tr>
+  </table>
+  <div class="analogy">Buffered is waiting for the whole letter before you can read it. Streaming is reading each line as it is written.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway – Stream the integration response</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-how-to-call-websocket-api-connections.html">WebSocket @connections</a> · <a href="https://aws.amazon.com/blogs/compute/serverless-strategies-for-streaming-llm-responses/">Serverless strategies for streaming LLM responses</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html">Lambda response streaming</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/config-rs-invoke-furls.html">Function URL invoke modes</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.1 · FM API interfaces</div>
+  <h2>API Gateway response streaming: the rules</h2>
+  <div class="grid2">
+    <div class="card o"><h3>What you get</h3>
+      <ul>
+        <li><b>REST APIs</b> only, with <b>proxy</b> integrations (<code>HTTP_PROXY</code>, <code>AWS_PROXY</code>)</li>
+        <li>Streams can last up to <b>15 minutes</b></li>
+        <li>Idle timeout: <b>5 min</b> (Regional / private endpoints), <b>30 s</b> (edge-optimized)</li>
+        <li>First <b>10 MB</b> is not bandwidth-limited; after that, limited to <b>2 MB/s</b></li>
+      </ul>
+    </div>
+    <div class="card r"><h3>What you lose</h3>
+      <ul>
+        <li>Endpoint caching</li>
+        <li>Content encoding</li>
+        <li>VTL response transformation (mapping templates on the response)</li>
+        <li>No <b>request</b> streaming – only the response streams</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">If the client disconnects, the backend Lambda function can keep running (and keep costing money). Set sensible function timeouts. Streaming also has its own cost.</div>
+  <div class="tip">“Chat app on API Gateway, users wait too long for the first word, answers take longer than 29 seconds” → REST API + Lambda proxy + <code>responseTransferMode: STREAM</code>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway – Stream the integration response</a> · <a href="https://aws.amazon.com/blogs/compute/building-responsive-apis-with-amazon-api-gateway-response-streaming/">Building responsive APIs with API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html">Lambda response streaming</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.1 · FM API interfaces</div>
+  <h2>Timeouts: why LLM calls hit them</h2>
+  <p>Long prompts, long answers and extended reasoning can take more than a minute. Several timeouts sit in the path.</p>
+  <table>
+    <tr><th>Layer</th><th>Default / limit</th><th>What to do</th></tr>
+    <tr><td>API Gateway integration timeout (REST)</td><td>29 s default; configurable 50 ms – 29,000 ms</td><td>Can be raised above 29 s by a quota request, <b>only for Regional and private REST APIs</b> (may lower account throttle quota). Or stream the response.</td></tr>
+    <tr><td>API Gateway WebSocket integration</td><td>29 s</td><td>Return quickly; push chunks back later via <code>@connections</code>.</td></tr>
+    <tr><td>SDK client read timeout (e.g. botocore <code>read_timeout</code>)</td><td>SDK default may be shorter than the model’s answer time</td><td>Set it above the slowest response you see in the <code>InvocationLatency</code> metric. Example: <code>Config(read_timeout=1000)</code>.</td></tr>
+  </table>
+  <div class="card b" style="margin-top:14px"><h3>Diagnose before you raise the timeout</h3>
+    If a request still fails at the same elapsed time after increasing <code>read_timeout</code>: check <code>InvocationThrottles</code> (silent SDK retries make a call longer), check <code>InvocationServerErrors</code> and the AWS Health Dashboard. For user-facing apps, <b>stream</b> the response.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/help-panel/apigateway/latest/console/rest-timeout.html">API Gateway REST timeout</a> · <a href="https://repost.aws/knowledge-center/api-gateway-timeout-limit">Increase the API Gateway integration timeout</a> · <a href="https://repost.aws/knowledge-center/bedrock-large-model-read-timeouts">Prevent read timeouts with Bedrock LLMs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.1 · FM API interfaces</div>
+  <h2>Retries: exponential backoff with jitter</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Retry these Bedrock errors</h3>
+      <ul>
+        <li><code>ThrottlingException</code> (HTTP 429)</li>
+        <li><code>ModelNotReadyException</code></li>
+        <li><code>ModelTimeoutException</code></li>
+        <li><code>ServiceUnavailableException</code></li>
+        <li><code>InternalServerException</code></li>
+      </ul>
+      Do <b>not</b> blindly retry validation or access-denied errors: the same request fails again.
+    </div>
+    <div class="card b"><h3>How to retry</h3>
+      <ul>
+        <li><b>Exponential backoff + full jitter</b>: wait longer after each failure, with randomness so clients don’t retry together</li>
+        <li>On-demand Bedrock uses a <b>shared capacity pool</b> – you can be throttled even below your quota</li>
+        <li>For per-minute quotas, let backoff grow to about <b>1 minute</b></li>
+        <li>AWS SDK retry modes: <code>standard</code> (backoff + jitter + retry quota; default in most SDKs) and <code>adaptive</code> (adds client-side rate limiting)</li>
+      </ul>
+      <code>Config(retries={'max_attempts': 10, 'mode': 'adaptive'})</code>
+    </div>
+  </div>
+  <div class="analogy">A busy shop door: if everyone tries again at exactly the same second, the crowd never gets in. Waiting a random, growing time spreads people out.</div>
+  <div class="trap"><b>Retry ≠ fallback.</b> Retry sends the same request to the same model again. Fallback switches to a different model (or Region) when retries are exhausted.</div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-retry-exponential-backoff-api">Resolve Bedrock API errors with backoff</a> · <a href="https://repost.aws/knowledge-center/bedrock-throttling-error">Bedrock ThrottlingException</a> · <a href="https://aws.amazon.com/blogs/developer/updated-default-retry-behavior-for-aws-sdks-and-tools/">Updated default SDK retry behavior</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf02-bp02.html">Agentic AI Lens – fallback</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.1 · FM API interfaces</div>
+  <h2>Token limits: <code>maxTokens</code> and quota “reservation”</h2>
+  <p><code>inferenceConfig.maxTokens</code> (Converse) caps the answer length. If you don’t set it, Bedrock uses the <b>model’s maximum</b>. <code>stopSequences</code> can also end generation early.</p>
+  <div class="flow">
+    <div class="step">Request starts:<br>reserve input + max_tokens<br>from TPM &amp; TPD quota</div><div class="arrow">→</div>
+    <div class="step">Over quota?<br>→ throttled</div><div class="arrow">→</div>
+    <div class="step">During processing:<br>adjusted toward real output</div><div class="arrow">→</div>
+    <div class="step">End: Input + CacheWrite<br>+ (Output × burndown rate)<br>unused returned</div>
+  </div>
+  <div class="grid2">
+    <div class="card g"><h3>Billing vs quota</h3>You are <b>billed</b> for actual tokens. But <b>quota</b> is reserved up front, and some models burn output tokens faster (burndown rate, e.g. 5× in the AWS doc example: 1,000 in + 100 out uses 1,500 quota tokens, billed 1,100). Prompt-cache reads don’t count toward quota.</div>
+    <div class="card o"><h3>What to do</h3>
+      <ul>
+        <li>Right-size <code>maxTokens</code> (e.g. P95/P99 of real output + headroom)</li>
+        <li>Watch for the <code>max_tokens</code> stop reason (answers being cut off)</li>
+        <li>Use the free <code>CountTokens</code> API to estimate input tokens before inference</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">A huge default <code>maxTokens</code> causes throttling even when actual usage is small – the reservation, not the bill, hits the quota.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InferenceConfiguration.html">InferenceConfiguration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted in Bedrock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html">CountTokens</a> · <a href="https://aws.amazon.com/blogs/machine-learning/four-amazon-bedrock-inference-choices-that-affect-cost/">Four Bedrock inference choices that affect cost</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.2 · Accessible AI interfaces</div>
+  <h2>AWS Amplify AI kit: AI features for web apps, fast</h2>
+  <p>You declare <b>AI routes</b> in <code>amplify/data/resource.ts</code>. Amplify builds the backend for you using <b>AppSync, Lambda, DynamoDB and Bedrock</b>.</p>
+  <div class="grid2">
+    <div class="card o"><h3><code>a.conversation()</code> – conversation route</h3>
+      <ul>
+        <li>Multi-turn chat with <b>streaming</b> responses</li>
+        <li>History stored in <b>DynamoDB</b></li>
+        <li>Requires a logged-in user</li>
+        <li>React UI: <code>&lt;AIConversation&gt;</code> + <code>useAIConversation</code> hook (<code>@aws-amplify/ui-react-ai</code>)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3><code>a.generation()</code> – generation route</h3>
+      <ul>
+        <li>Single, synchronous request → response</li>
+        <li>Returns <b>structured data</b> (an AppSync query)</li>
+        <li>Example: generate a recipe or summary as typed fields</li>
+      </ul>
+    </div>
+  </div>
+  <p>Each route defines its <b>model</b>, <b>system prompt / inference config</b> and <b>authorization rules</b>.</p>
+  <div class="analogy">Amplify AI kit is a ready-made “chat window + backend” kit. You choose the model and rules; Amplify wires the plumbing.</div>
+  <div class="tip">“Front-end team, React app, wants a chat UI with history and streaming, minimal backend code” → Amplify AI kit conversation route.</div>
+  <div class="src">Sources: <a href="https://docs.amplify.aws/react/ai/concepts/architecture/">Amplify AI kit – Architecture</a> · <a href="https://docs.amplify.aws/react/ai/conversation/">Conversation</a> · <a href="https://docs.amplify.aws/react/ai/conversation/ai-conversation/">&lt;AIConversation&gt; component</a> · <a href="https://docs.amplify.aws/react/ai/set-up-ai/">Set up AI</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.2 · Accessible AI interfaces</div>
+  <h2>API-first with OpenAPI</h2>
+  <p>Write the API contract (OpenAPI) first, then build from it. Front end, back end and even AI agents share one description.</p>
+  <div class="grid2">
+    <div class="card o"><h3>API Gateway + OpenAPI</h3>
+      <ul>
+        <li>REST APIs: import <b>OpenAPI 2.0 and 3.0</b> definitions</li>
+        <li>HTTP APIs: import OpenAPI 3</li>
+        <li>Import modes: <b>overwrite</b> or <b>merge</b> an existing API</li>
+        <li><code>x-amazon-apigateway-integration</code> extension wires each path to Lambda/HTTP</li>
+        <li>You can also <b>export</b> an API as OpenAPI</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bedrock Agents action groups</h3>
+      <ul>
+        <li>Describe what the agent can call with an <b>OpenAPI schema</b> (JSON/YAML, <code>openapi: "3.0.0"</code>, in S3 or the console editor) – or with simpler <b>function details</b></li>
+        <li>A <b>Lambda function</b> runs the action</li>
+        <li><code>enum</code> isn’t supported – list allowed values in the description</li>
+        <li><code>x-requireConfirmation</code> asks the user before acting</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">The model reads the descriptions in the schema to decide which operation to call – clear descriptions = better tool use.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-import-api.html">API Gateway – Import a REST API (OpenAPI)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-api-schema.html">Bedrock Agents – OpenAPI schemas for action groups</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-lambda.html">Action group Lambda functions</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.2 · Accessible AI interfaces</div>
+  <h2>Amazon Bedrock Flows: no-code / low-code workflows</h2>
+  <p>A visual builder that links <b>prompts, FMs, knowledge bases, agents, Lambda and other AWS services</b> into a workflow. (Previously called “Prompt Flows”.)</p>
+  <div class="grid2">
+    <div class="card o"><h3>Node types (examples)</h3>
+      <ul>
+        <li><b>Flow input</b> (exactly one) and <b>Flow output</b> (one or more)</li>
+        <li><b>Prompt</b>, <b>Agent</b>, <b>Knowledge base</b></li>
+        <li><b>Condition</b> – checked in order, first match wins</li>
+        <li><b>Iterator / Collector</b>, <b>DoWhile loop</b></li>
+        <li><b>Lambda function</b>, <b>Inline code</b>, <b>Lex</b>, <b>S3 storage / retrieval</b></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Lifecycle</h3>
+      <div class="flow">
+        <div class="step">Working draft<br>(prepare &amp; test)</div><div class="arrow">→</div>
+        <div class="step">Version<br>(immutable)</div><div class="arrow">→</div>
+        <div class="step">Alias</div><div class="arrow">→</div>
+        <div class="step">App calls<br><code>InvokeFlow</code></div>
+      </div>
+      Switch versions by changing the <b>alias</b> – no app change. Also supports guardrails, async executions and multi-turn “converse with a flow”. You pay for resources used (e.g. model calls).
+    </div>
+  </div>
+  <div class="tip">“Business analysts, no code, chain a prompt + knowledge base + condition” → Bedrock Flows. “Deploy a new version without changing the app” → update the flow alias.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Amazon Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Node types</a> · <a href="https://aws.amazon.com/blogs/machine-learning/streamline-generative-ai-development-in-amazon-bedrock-with-prompt-management-and-prompt-flows-preview/">Prompt Management and Prompt Flows (preview) blog</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.3 · Business system enhancements</div>
+  <h2>Lambda as the bridge to CRM and other business systems</h2>
+  <p>Lambda functions look up or write data in outside systems, so the AI (or contact flow) can use real customer data.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Amazon Connect example</h3>A Lambda function finds an inbound caller in <b>Salesforce</b> by phone number and returns name, membership level and recent orders, so the call is routed correctly. Connect AI features such as <b>contact summarization</b> use Amazon Bedrock.</div>
+    <div class="card b"><h3>Bedrock agent example</h3>An action group Lambda receives the operation and parameters chosen by the agent (e.g. <code>updateCustomerRecord</code>), calls the CRM API, and returns a response. One Lambda per action group; it needs a <b>resource-based policy</b> allowing Bedrock to invoke it.</div>
+  </div>
+  <div class="flow">
+    <div class="step">User / call</div><div class="arrow">→</div>
+    <div class="step">FM or agent decides action</div><div class="arrow">→</div>
+    <div class="step">Lambda</div><div class="arrow">→</div>
+    <div class="step">CRM API</div><div class="arrow">→</div>
+    <div class="step">Result back to FM</div>
+  </div>
+  <div class="analogy">The FM is a smart assistant with no keys to the filing cabinet. Lambda is the clerk with the keys who fetches and updates the files.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/connect/latest/adminguide/related-services-amazon-connect.html">Amazon Connect related services (Lambda + Salesforce)</a> · <a href="https://docs.aws.amazon.com/connect/latest/adminguide/ai-in-connect.html">AI in Amazon Connect</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-lambda.html">Agents action group Lambda</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.3 · Business system enhancements</div>
+  <h2>Step Functions + Bedrock: optimized integration</h2>
+  <p>Step Functions can call Bedrock <b>directly</b> – no Lambda glue code needed.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Optimized Bedrock APIs</h3>
+      <ul>
+        <li><code>InvokeModel</code> (<code>arn:aws:states:::bedrock:invokeModel</code>) – text, image, embedding models</li>
+        <li><code>CreateModelCustomizationJob</code> – Request Response or <code>.sync</code> (wait for the job)</li>
+        <li>Other Bedrock APIs via <b>AWS SDK integrations</b></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Payload rules for InvokeModel</h3>
+      <ul>
+        <li><code>Body</code> up to <b>256 KiB</b></li>
+        <li>Bigger input → <code>Input</code> with an S3 URI (can’t combine <code>Body</code> and <code>Input</code>)</li>
+        <li><code>Output</code> S3 URI writes the result to S3</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Three integration patterns</h3>
+  <table>
+    <tr><th>Pattern</th><th>Suffix</th><th>Use</th></tr>
+    <tr><td>Request Response</td><td>(none)</td><td>Call and move on</td></tr>
+    <tr><td>Run a Job</td><td><code>.sync</code></td><td>Wait until a job (e.g. model customization) finishes</td></tr>
+    <tr><td>Wait for Callback</td><td><code>.waitForTaskToken</code></td><td>Pause until <code>SendTaskSuccess</code>/<code>SendTaskFailure</code> – e.g. <b>human approval</b> (up to the 1-year execution limit)</td></tr>
+  </table>
+  <div class="tip">Retries in Step Functions are declarative: a <code>Retry</code> block with <code>ErrorEquals</code>, <code>IntervalSeconds</code>, <code>BackoffRate</code>, <code>MaxAttempts</code>, <code>MaxDelaySeconds</code>, <code>JitterStrategy: "FULL"</code>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions – Invoke and customize Bedrock models</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Service integration patterns</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Handling errors (Retry)</a> · <a href="https://aws.amazon.com/blogs/aws/build-generative-ai-apps-using-aws-step-functions-and-amazon-bedrock/">Step Functions + Bedrock launch blog</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.3 · Business system enhancements</div>
+  <h2>Document processing at scale with Step Functions</h2>
+  <div class="flow">
+    <div class="step">Documents in S3</div><div class="arrow">→</div>
+    <div class="step">Distributed Map<br>(parallel child workflows)</div><div class="arrow">→</div>
+    <div class="step">Textract (OCR)</div><div class="arrow">→</div>
+    <div class="step">Bedrock batch inference<br>(extract / summarize)</div><div class="arrow">→</div>
+    <div class="step">Load into Knowledge Base / DB</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Distributed Map</h3>Iterates over large S3 datasets (millions of objects) and runs each item as a <b>child workflow execution</b>, up to 10,000 in parallel. Set <b>maximum concurrency</b> so you don’t overload downstream services (e.g. Lambda or Bedrock quotas).</div>
+    <div class="card b"><h3>Human in the loop</h3>Use <code>.waitForTaskToken</code>: Step Functions sends a task token to a reviewer (e.g. via email or a queue) and pauses. The reviewer’s app calls <code>SendTaskSuccess</code> or <code>SendTaskFailure</code> with that token.</div>
+  </div>
+  <div class="trap">Don’t build polling loops in Lambda to wait for a person. Task tokens pause the workflow without paying for idle compute.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/orchestrating-large-scale-document-processing-with-aws-step-functions-and-amazon-bedrock-batch-inference/">Large-scale document processing with Step Functions + Bedrock batch inference</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/tutorial-map-distributed.html">Distributed Map tutorial</a> · <a href="https://aws.amazon.com/blogs/aws/step-functions-distributed-map-a-serverless-solution-for-large-scale-parallel-data-processing/">Distributed Map launch blog</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Wait for callback</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.3 · Business system enhancements</div>
+  <h2>Amazon Bedrock Data Automation (BDA)</h2>
+  <p>Uses generative AI to turn <b>unstructured</b> documents, images, video and audio into <b>structured</b> output through one unified API.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Key ideas</h3>
+      <ul>
+        <li><b>Standard output</b>: text, summaries, layout elements (ready for Knowledge Bases)</li>
+        <li><b>Custom output</b> via <b>blueprints</b>: list the fields you want and their formats</li>
+        <li><b>Project</b>: stores output config; up to 40 document blueprints + 1 image, 1 audio, 1 video blueprint. BDA picks the best-matching document blueprint (automatic classification)</li>
+        <li>Safeguards: <b>confidence scores</b> and visual grounding (bounding boxes) → route low-confidence fields to humans</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>How you call it</h3>
+      <div class="flow">
+        <div class="step"><code>InvokeDataAutomationAsync</code></div><div class="arrow">→</div>
+        <div class="step">Poll <code>GetDataAutomationStatus</code></div><div class="arrow">→</div>
+        <div class="step">Read results in S3</div>
+      </div>
+      Use cases: intelligent document processing (IDP) without building classification, extraction, normalization and validation yourself; media analysis; RAG enrichment.
+    </div>
+  </div>
+  <div class="tip">“Extract fields from many document types (invoices, IDs, forms) with least custom code” → BDA with blueprints. The Agentic AI Lens notes BDA is typically faster and more accurate for document-heavy tasks than a general vision model.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda.html">Bedrock Data Automation</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda-custom-output-idp.html">Custom output and blueprints</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda-idp.html">BDA for IDP</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_data-automation-runtime_InvokeDataAutomationAsync.html">InvokeDataAutomationAsync</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf02-bp02.html">Agentic AI Lens</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.4 · Developer productivity</div>
+  <h2>Amazon Q Developer: an AI assistant for builders</h2>
+  <p>Built on Amazon Bedrock. In the IDE it chats about your code, gives <b>inline suggestions</b>, generates code, scans for security vulnerabilities, and helps with upgrades, debugging and optimization.</p>
+  <div class="grid3">
+    <div class="card o"><h3>Inline suggestions</h3>Real-time, from one line to whole functions; on by default. <b>Customizations</b> tailor suggestions to your internal libraries and style. <b>Code references</b> flag matches with public code. Trigger manually with Option+C / Alt+C.</div>
+    <div class="card b"><h3>Chat &amp; agentic coding</h3>Generate features, unit tests, documentation and code reviews from chat (these used to be the <code>/dev</code>, <code>/test</code>, <code>/doc</code>, <code>/review</code> commands). Agentic mode reads files, proposes diffs and runs shell commands.</div>
+    <div class="card g"><h3>Transformation</h3>Upgrades language and OS versions (code transformation) to modernize apps faster.</div>
+  </div>
+  <div class="card r" style="margin-top:14px"><h3>⏳ Current status (check before the exam)</h3>
+    <ul>
+      <li>Tiers: <b>Free</b> (AWS Builder ID) and <b>Pro</b> (IAM Identity Center)</li>
+      <li>In the AWS console and Console Mobile App, Amazon Q Developer is now called the <b>AWS assistant</b>; in the IDE and CLI the name is unchanged</li>
+      <li>AWS has announced <b>end of support for the Q Developer IDE plugins on April 30, 2027</b> and points to <b>Kiro</b> for similar capabilities</li>
+    </ul>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/what-is.html">What is Amazon Q Developer?</a> · <a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/q-in-IDE-chat.html">Chat in the IDE</a> · <a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/inline-suggestions.html">Inline suggestions</a> · <a href="https://aws.amazon.com/q/developer/faqs/">Q Developer FAQs</a> · <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/q-developer-renamed-aws-assistant/">What’s New: renamed AWS assistant</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.4 · Developer productivity</div>
+  <h2>Using Q Developer well: code, refactor, test, optimize</h2>
+  <table>
+    <tr><th>Goal</th><th>How AWS guidance says to use it</th></tr>
+    <tr><td>Generate code</td><td>Write a clear comment or prompt describing intent; accept, edit or cycle through suggestions</td></tr>
+    <tr><td>Understand code</td><td>Select code → <b>Explain</b></td></tr>
+    <tr><td>Refactor</td><td>Select code → <b>Refactor</b> / improve readability and structure</td></tr>
+    <tr><td>Debug</td><td>Select code or error → <b>Fix</b> / <b>Explain</b>; paste the error message into chat</td></tr>
+    <tr><td>Test</td><td>Ask it to <b>generate unit tests</b>, including edge cases</td></tr>
+    <tr><td>Performance</td><td>Ask it to <b>optimize</b> code, and to add <b>profiling statements</b> to find slow parts</td></tr>
+    <tr><td>Security</td><td>Run <b>security scans</b> and apply suggested fixes</td></tr>
+  </table>
+  <div class="analogy">Q Developer is a pair programmer sitting next to you. It is fast, but you are still the reviewer: test and check what it writes.</div>
+  <div class="tip">“Speed up development / generate unit tests / explain unfamiliar legacy code in the IDE” → Amazon Q Developer. “Tailor suggestions to our internal libraries” → Q Developer <b>customizations</b> (your code repo via S3 or AWS CodeConnections).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/best-practices-code-generation/code-recommendations.html">Best practices – code recommendations</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/best-practices-code-generation/developer-workflows.html">Developer workflows</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/best-practices-code-generation/code-generation.html">Code generation</a> · <a href="https://aws.amazon.com/blogs/devops/five-ways-to-optimize-code-with-amazon-q-developer/">Five ways to optimize code with Q Developer</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.5 · Advanced GenAI apps</div>
+  <h2>Strands Agents SDK</h2>
+  <p>An <b>open source</b> SDK from AWS for building agents with a <b>model-driven</b> approach: you give the model a prompt and tools, and the model plans and decides which tools to call.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Features</h3>
+      <ul>
+        <li>Native <b>MCP</b> (Model Context Protocol) support for tools</li>
+        <li>Works with Bedrock and other model providers</li>
+        <li>Multimodal; extensible with custom tools</li>
+        <li><b>OpenTelemetry</b> observability built in</li>
+        <li>Deploy to Lambda, Fargate, EKS, EC2 or Amazon Bedrock AgentCore Runtime</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Multi-agent patterns</h3>
+      <ul>
+        <li><b>Agents as tools</b> – an orchestrator agent calls specialist agents</li>
+        <li><b>Swarm</b> – agents collaborate and hand off</li>
+        <li><b>Graph</b> – agents as nodes with defined edges</li>
+        <li><b>Workflow</b> – structured, ordered tasks</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Older agent frameworks are like a detailed recipe. Strands is like hiring a capable cook: give the goal and the tools, and let the model work out the steps.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html">Prescriptive Guidance – Strands Agents</a> · <a href="https://strandsagents.com/blog/strands-agents-model-driven-approach/index.md">Strands – model-driven approach</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/deploy/deploy_to_bedrock_agentcore/index.md">Strands deploy guides</a> · <a href="https://aws.amazon.com/blogs/machine-learning/build-dynamic-web-research-agents-with-the-strands-agents-sdk-and-tavily/">Strands + Tavily blog (observability)</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.5 · Advanced GenAI apps</div>
+  <h2>Agent Squad and Bedrock multi-agent collaboration</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Agent Squad (AWS Labs, open source)</h3>
+      <ul>
+        <li>Framework for managing <b>multiple agents</b></li>
+        <li>A <b>classifier</b> (often an LLM) routes each request to the best agent and keeps conversation context</li>
+        <li><b>SupervisorAgent</b> coordinates a team using an agents-as-tools approach</li>
+        <li>Python and TypeScript</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Bedrock Agents multi-agent collaboration</h3>
+      <ul>
+        <li>Managed in Bedrock; set <code>agentCollaboration</code> on the supervisor</li>
+        <li><code>SUPERVISOR</code> – coordinates collaborators and combines their answers</li>
+        <li><code>SUPERVISOR_ROUTER</code> – routes to one collaborator, which answers directly</li>
+        <li>Default: <code>DISABLED</code></li>
+      </ul>
+    </div>
+  </div>
+  <table>
+    <tr><th>If the question says…</th><th>Think…</th></tr>
+    <tr><td>Open source, code-first, MCP tools, model-driven</td><td>Strands Agents</td></tr>
+    <tr><td>Route user requests among many specialized agents, open source framework</td><td>Agent Squad</td></tr>
+    <tr><td>Fully managed agents with a supervisor</td><td>Bedrock multi-agent collaboration</td></tr>
+    <tr><td>Deterministic steps, retries, human approval, auditing</td><td>Step Functions</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://aws.amazon.com/smart-business/resources-for-smb/ai-agent-framework/">AWS – Agent Squad AI agent framework</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/create-multi-agent-collaboration.html">Bedrock multi-agent collaboration</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html">Strands Agents</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.5 · Advanced GenAI apps</div>
+  <h2>Agentic workflow patterns (AWS Prescriptive Guidance)</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Prompt chaining</h3>Sequential LLM calls; each output feeds the next step. Orchestrate with Step Functions or Lambda.</div>
+    <div class="card b"><h3>Routing</h3>An LLM classifier reads the request and dispatches it to the right specialist prompt, model or agent.</div>
+    <div class="card g"><h3>Parallelization</h3>Run independent sub-tasks at the same time (Lambda, Fargate, Step Functions <b>Map</b> / <b>Parallel</b>), then combine.</div>
+    <div class="card p"><h3>Evaluator / reflect-refine loop</h3>A generator produces output; an evaluator (can be a different model) critiques it; loop until good enough.</div>
+  </div>
+  <div class="card r" style="margin-top:14px"><h3>Prompt chaining as a saga</h3>Each prompt-response step becomes an event handled by a dedicated agent (event-driven choreography, no central coordinator). Like a saga, the chain allows partial progress and rollback: if a step is flawed, <b>retry</b> with a different approach, <b>revert</b> to an earlier prompt and replan, or use an <b>evaluator loop</b>.</div>
+  <div class="tip">Step Functions is the AWS answer when you need <b>visible, auditable, retryable</b> orchestration of model calls, tools and humans.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/workflow-for-prompt-chaining.html">Prompt chaining</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/workflow-for-routing.html">Routing</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/workflow-for-parallelization.html">Parallelization</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/workflow-for-evaluators-and-reflect-refine-loops.html">Evaluators &amp; reflect-refine</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/prompt-chaining-saga-patterns.html">Prompt chaining saga</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.5 · Advanced GenAI apps</div>
+  <h2>Prompt chaining with Step Functions + Bedrock</h2>
+  <p>Break a big task into small prompts. Each prompt is simpler, easier to test and easier to debug.</p>
+  <div class="flow">
+    <div class="step">InvokeModel:<br>outline</div><div class="arrow">→</div>
+    <div class="step">InvokeModel:<br>draft each section<br>(Map)</div><div class="arrow">→</div>
+    <div class="step">InvokeModel:<br>review &amp; fix</div><div class="arrow">→</div>
+    <div class="step">Human approval<br>(.waitForTaskToken)</div><div class="arrow">→</div>
+    <div class="step">Publish</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Example chains AWS shows</h3>
+      <ul>
+        <li>Simple sequential chain</li>
+        <li>Iterate over a list of items</li>
+        <li>Parallel prompts, then combine</li>
+        <li>Backtracking with human input</li>
+        <li>Two AI “personas” debating</li>
+        <li>Chaining agents</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Why Step Functions?</h3>
+      <ul>
+        <li>Direct Bedrock call – no Lambda glue</li>
+        <li>Built-in <code>Retry</code>/<code>Catch</code> per step</li>
+        <li>Visual execution history = easier debugging</li>
+        <li>Sample project: “Perform AI prompt-chaining with Amazon Bedrock”</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/sample-bedrock-prompt-chaining.html">Step Functions – Prompt chaining sample</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-runtime_example_cross_ServerlessPromptChaining_section.html">Bedrock – Serverless prompt chaining examples</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.6 · Troubleshooting</div>
+  <h2>See what the model saw: invocation logging + Logs Insights</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Model invocation logging</h3>
+      <ul>
+        <li>Turn on in Bedrock console <b>Settings</b> (off by default)</li>
+        <li>Pick data types: Text, Image, Embedding, Video</li>
+        <li>Destination: <b>S3</b>, <b>CloudWatch Logs</b>, or both</li>
+        <li>Logs include metadata + input/output JSON up to <b>100 KB</b>; larger or binary data goes to S3 only</li>
+        <li>Query S3 logs with Athena</li>
+        <li>Delivery metrics, e.g. <code>ModelInvocationLogsCloudWatchDeliveryFailure</code></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>CloudWatch Logs Insights query</h3>
+      <p style="font-size:.92rem"><code>fields @timestamp, identity.arn, input.inputTokenCount, output.outputTokenCount<br>| stats sum(input.inputTokenCount) as totalInputTokens, sum(output.outputTokenCount) as totalOutputTokens, count(*) as invocationCount by identity.arn</code></p>
+      Finds who uses the most tokens. Add results to a dashboard.
+    </div>
+  </div>
+  <h3>Key <code>AWS/Bedrock</code> metrics</h3>
+  <p><code>Invocations</code> · <code>InvocationLatency</code> · <code>TimeToFirstToken</code> (streaming) · <code>InvocationClientErrors</code> · <code>InvocationServerErrors</code> · <code>InvocationThrottles</code> · <code>InputTokenCount</code> / <code>OutputTokenCount</code> · <code>EstimatedTPMQuotaUsage</code></p>
+  <div class="trap">Metrics tell you <i>that</i> something is wrong (latency up, throttles up). Invocation logs tell you <i>what</i> the prompt and response were. Prompt problems need logs, not just metrics.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a> · <a href="https://aws.amazon.com/blogs/machine-learning/improve-visibility-into-amazon-bedrock-usage-and-performance-with-amazon-cloudwatch/">Bedrock visibility with CloudWatch</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.6 · Troubleshooting</div>
+  <h2>Tracing: X-Ray, OpenTelemetry and GenAI observability</h2>
+  <div class="grid2">
+    <div class="card o"><h3>AWS X-Ray with Lambda</h3>
+      <ul>
+        <li>Active tracing records 2 segments: <code>AWS::Lambda</code> (the service) and <code>AWS::Lambda::Function</code> (your code). Errors in the function segment = your code failed</li>
+        <li>Lambda sampling: 1 request/second + 5% of extra requests (not configurable)</li>
+        <li>Needs <code>AWSXRayDaemonWriteAccess</code></li>
+        <li>X-Ray SDKs/Daemon are in <b>maintenance mode</b> (since Feb 25, 2026); AWS recommends <b>OpenTelemetry / ADOT</b>. The X-Ray service itself is fully supported</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>CloudWatch generative AI observability</h3>
+      <ul>
+        <li><b>Model Invocations</b> dashboard and <b>AgentCore agents</b> dashboard</li>
+        <li><b>End-to-end prompt tracing</b> across model calls, tools and knowledge bases</li>
+        <li>Works with Strands, LangChain, LangGraph; ADOT SDK for instrumentation</li>
+        <li>Drill into logs with Logs Insights</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">A trace is a parcel’s tracking history: you see every stop (API Gateway → Lambda → Bedrock → knowledge base) and which one was slow or failed.</div>
+  <div class="tip">“Which step in a multi-service GenAI request is slow?” → distributed tracing (X-Ray / ADOT, CloudWatch GenAI observability). “What did users ask and what did the model answer?” → invocation logs.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html">Migrating from X-Ray SDK to OpenTelemetry</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/python-tracing.html">Lambda tracing with X-Ray</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch generative AI observability</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Skill 2.5.6 · Troubleshooting</div>
+  <h2>AI-assisted troubleshooting with Amazon Q</h2>
+  <div class="grid2">
+    <div class="card o"><h3>In the AWS console</h3>
+      <ul>
+        <li>Lambda console: <b>“Diagnose with Amazon Q”</b> analyzes a function error and suggests fix steps</li>
+        <li>Console error diagnosis is now part of the <b>AWS assistant</b> (the renamed Q Developer console experience)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>In the IDE</h3>
+      <ul>
+        <li>Paste an error or stack trace into chat → explanation and fix</li>
+        <li>Select code → <b>Fix</b> or <b>Explain</b></li>
+        <li>Ask it to add logging or profiling statements</li>
+      </ul>
+    </div>
+  </div>
+  <h3>A practical troubleshooting flow</h3>
+  <div class="flow">
+    <div class="step">Alarm on metric<br>(errors, latency, throttles)</div><div class="arrow">→</div>
+    <div class="step">Trace: which hop?<br>(X-Ray / ADOT)</div><div class="arrow">→</div>
+    <div class="step">Logs Insights:<br>error + prompt</div><div class="arrow">→</div>
+    <div class="step">AI diagnosis<br>(Amazon Q)</div><div class="arrow">→</div>
+    <div class="step">Fix: retry, maxTokens,<br>timeout, prompt</div>
+  </div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/devops/introducing-the-new-amazon-q-developer-experience-in-aws-lambda/">Amazon Q Developer in AWS Lambda</a> · <a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/diagnose-console-errors.html">Diagnosing console errors</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/best-practices-code-generation/developer-workflows.html">Developer workflows (Fix / Explain)</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Pick…</th></tr>
+    <tr><td>Show tokens as they arrive; REST API with Lambda; answer &gt; 29 s</td><td>API Gateway REST <b>response streaming</b> (<code>STREAM</code>) with Lambda proxy</td></tr>
+    <tr><td>Two-way, persistent chat connection</td><td>API Gateway <b>WebSocket API</b> + <code>@connections</code></td></tr>
+    <tr><td>Intermittent <code>ThrottlingException</code> / <code>ServiceUnavailableException</code></td><td>Exponential backoff with jitter (SDK <code>standard</code>/<code>adaptive</code> retries)</td></tr>
+    <tr><td>Throttled though actual token usage is low</td><td>Right-size <code>maxTokens</code> (quota reservation)</td></tr>
+    <tr><td>React chat UI with history, minimal backend code</td><td><b>Amplify AI kit</b> conversation route</td></tr>
+    <tr><td>Business users build GenAI workflows visually</td><td><b>Bedrock Flows</b> (alias for versioned deployment)</td></tr>
+    <tr><td>Agent must call a company API</td><td>Bedrock Agents <b>action group</b> (OpenAPI schema + Lambda)</td></tr>
+    <tr><td>Look up / update CRM records from an AI flow</td><td><b>Lambda</b> integration</td></tr>
+    <tr><td>Multi-step workflow, retries, human approval</td><td><b>Step Functions</b> + <code>.waitForTaskToken</code></td></tr>
+    <tr><td>Structured fields from many document types</td><td><b>Bedrock Data Automation</b> blueprints</td></tr>
+    <tr><td>Speed up coding, tests, refactoring in IDE</td><td><b>Amazon Q Developer</b></td></tr>
+    <tr><td>Open source, model-driven agents with MCP</td><td><b>Strands Agents</b></td></tr>
+    <tr><td>Route among many specialist agents (open source)</td><td><b>Agent Squad</b></td></tr>
+    <tr><td>Inspect prompts/responses, token use per user</td><td><b>Invocation logging</b> + <b>Logs Insights</b></td></tr>
+    <tr><td>Find the slow hop across services</td><td><b>X-Ray / ADOT</b> tracing, CloudWatch GenAI observability</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway streaming</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions patterns</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda.html">BDA</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Common traps</div>
+  <h2>Don’t fall for these</h2>
+  <div class="grid2">
+    <div class="trap">“Enable streaming on an HTTP API or with a non-proxy integration.” Response streaming is for <b>REST APIs</b> with <b>proxy</b> integrations.</div>
+    <div class="trap">“Just raise the integration timeout for an edge-optimized API.” The above-29 s increase is only for <b>Regional and private</b> REST APIs.</div>
+    <div class="trap">“Retry immediately in a tight loop.” Use <b>exponential backoff with jitter</b>; tight loops make throttling worse.</div>
+    <div class="trap">“Leave <code>maxTokens</code> unset for safety.” It defaults to the model maximum and reserves lots of quota → throttling.</div>
+    <div class="trap">“Use a Lambda function to call Bedrock from Step Functions.” Step Functions has an <b>optimized</b> Bedrock <code>InvokeModel</code> integration.</div>
+    <div class="trap">“Wait for human approval with a polling Lambda.” Use <b>.waitForTaskToken</b> callbacks.</div>
+    <div class="trap">“CloudWatch metrics show the prompt text.” Only <b>invocation logs</b> contain prompts/responses – and logging is off until you enable it.</div>
+    <div class="trap">“Use the X-Ray SDK for new instrumentation.” It is in maintenance mode; AWS recommends <b>OpenTelemetry / ADOT</b>.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway streaming</a> · <a href="https://repost.aws/knowledge-center/api-gateway-timeout-limit">API Gateway timeout</a> · <a href="https://repost.aws/knowledge-center/bedrock-retry-exponential-backoff-api">Bedrock backoff</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html">X-Ray SDK migration</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A chat app uses API Gateway REST API → Lambda (proxy) → Bedrock. Users wait 20+ seconds for anything to appear, and long answers fail at 29 seconds. What is the best fix with the least change?
+    <ul class="opts">
+      <li>A. Enable API Gateway endpoint caching</li>
+      <li>B. Set the integration’s <code>responseTransferMode</code> to <code>STREAM</code> and stream tokens from Lambda</li>
+      <li>C. Move to an HTTP API with a mapping template</li>
+      <li>D. Increase Lambda memory</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. REST API response streaming works with Lambda proxy, improves time to first byte, and streams can last up to 15 minutes. Caching is not supported with streaming; memory doesn’t fix the timeout.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> An app gets <code>ThrottlingException</code> from Bedrock even though CloudWatch shows actual token usage well under the TPM quota. Requests don’t set <code>maxTokens</code>.
+    <ul class="opts">
+      <li>A. Disable SDK retries</li>
+      <li>B. Switch from Converse to InvokeModel</li>
+      <li>C. Enable model invocation logging</li>
+      <li>D. Set <code>maxTokens</code> to a realistic value, and use backoff with jitter</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Bedrock reserves input + max_tokens up front; unset, it uses the model’s maximum, so the reservation causes throttling. Backoff with jitter handles remaining bursts.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A claims workflow must extract fields from uploaded forms, ask a model to assess the claim, and pause for an adjuster’s approval before paying – with retries and an audit trail.
+    <ul class="opts">
+      <li>A. Step Functions: BDA for extraction, Bedrock <code>InvokeModel</code> optimized integration, and a <code>.waitForTaskToken</code> approval step</li>
+      <li>B. One Lambda function that polls a database every minute for approval</li>
+      <li>C. Bedrock Flows with an Iterator node waiting for the adjuster</li>
+      <li>D. A WebSocket API that keeps the connection open until approval</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Step Functions gives retries and execution history; task tokens pause for humans without idle compute; BDA extracts structured fields from documents.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway streaming</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions patterns</a></div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> Product managers with no coding skills want to build and iterate on a workflow that classifies a request, queries a knowledge base, and formats an answer. Developers want to release new versions without changing the calling app.
+    <ul class="opts">
+      <li>A. Write a Strands agent and redeploy for each change</li>
+      <li>B. Amazon Q Developer inline suggestions</li>
+      <li>C. Amazon Bedrock Flows, publishing versions and pointing the app at a flow alias</li>
+      <li>D. API Gateway OpenAPI import</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Flows is a visual builder (condition, knowledge base, prompt nodes). Apps call <code>InvokeFlow</code> on an alias; you switch versions by updating the alias.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A team builds a code-first, open source agent that must use tools exposed by MCP servers and be observable with OpenTelemetry.
+    <ul class="opts">
+      <li>A. Amplify AI kit generation route</li>
+      <li>B. Strands Agents SDK</li>
+      <li>C. Bedrock Data Automation</li>
+      <li>D. Step Functions Distributed Map</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Strands is AWS’s open source, model-driven agent SDK with native MCP support and OpenTelemetry observability.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> Users say some answers are wrong. The team needs to see the exact prompts and model responses, and total tokens per IAM caller, with the least effort.
+    <ul class="opts">
+      <li>A. Look at the <code>InvocationLatency</code> metric</li>
+      <li>B. Turn on X-Ray active tracing only</li>
+      <li>C. Ask Amazon Q Developer to generate unit tests</li>
+      <li>D. Enable Bedrock model invocation logging to CloudWatch Logs and query with Logs Insights</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Invocation logs hold input/output bodies and token counts with the caller identity; Logs Insights can <code>stats sum(...) by identity.arn</code>. Metrics and traces don’t show prompt text.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html">Strands Agents</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://aws.amazon.com/blogs/machine-learning/improve-visibility-into-amazon-bedrock-usage-and-performance-with-amazon-cloudwatch/">Bedrock + CloudWatch blog</a></div>
+</section>
+
+<!-- 28 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>2.5.1 FM APIs</h3>
+      <ul>
+        <li>Stream: REST + proxy + <code>STREAM</code>, or WebSocket</li>
+        <li>29 s default integration timeout</li>
+        <li>Backoff + jitter for throttles/5xx</li>
+        <li>Right-size <code>maxTokens</code></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>2.5.2 Interfaces</h3>
+      <ul>
+        <li>Amplify AI kit: conversation &amp; generation routes</li>
+        <li>OpenAPI for API Gateway &amp; agent action groups</li>
+        <li>Bedrock Flows: visual, versions + aliases</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>2.5.3 Business systems</h3>
+      <ul>
+        <li>Lambda bridges to CRM</li>
+        <li>Step Functions: optimized Bedrock, <code>.sync</code>, task tokens</li>
+        <li>BDA: documents → structured data</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>2.5.4 Productivity</h3>
+      <ul>
+        <li>Q Developer: inline, chat, tests, refactor, optimize, security scans</li>
+        <li>Console experience is now “AWS assistant”</li>
+      </ul>
+    </div>
+    <div class="card o"><h3>2.5.5 Advanced apps</h3>
+      <ul>
+        <li>Strands (model-driven, MCP)</li>
+        <li>Agent Squad (routing classifier)</li>
+        <li>Chaining, routing, parallel, evaluator loops</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>2.5.6 Troubleshooting</h3>
+      <ul>
+        <li>Invocation logs + Logs Insights</li>
+        <li><code>AWS/Bedrock</code> metrics</li>
+        <li>X-Ray / ADOT traces, GenAI observability</li>
+        <li>Amazon Q error diagnosis</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway streaming</a> · <a href="https://docs.amplify.aws/react/ai/concepts/architecture/">Amplify AI kit</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Bedrock</a> · <a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/what-is.html">Amazon Q Developer</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html">Strands</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">GenAI observability</a></div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

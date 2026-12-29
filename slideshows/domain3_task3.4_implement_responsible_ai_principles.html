@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 3 · Task 3.4 — Implement responsible AI principles</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 3</div>
+  <h1>Task 3.4: Implement responsible AI principles</h1>
+  <p class="big muted">How to make FM outputs explainable, check them for unfair bias, and prove they follow your organization’s responsible AI policies — with Amazon Bedrock, CloudWatch, Lambda and model cards.</p>
+  <div class="grid3" style="margin-top:30px">
+    <div class="card o"><h3>Skill 3.4.1</h3>Develop <b>transparent</b> AI systems: reasoning displays, CloudWatch confidence metrics, evidence / source attribution, Bedrock agent tracing.</div>
+    <div class="card b"><h3>Skill 3.4.2</h3>Apply <b>fairness evaluations</b>: pre-defined fairness metrics in CloudWatch, A/B testing with Prompt Management &amp; Flows, LLM-as-a-judge evaluations.</div>
+    <div class="card g"><h3>Skill 3.4.3</h3>Build <b>policy-compliant</b> AI systems: Bedrock Guardrails from policy requirements, model cards for FM limitations, Lambda automated compliance checks.</div>
+  </div>
+  <p class="muted" style="margin-top:30px">Use ← / → keys (or the buttons below) to navigate.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>AWS’s 8 dimensions of responsible AI</h2>
+  <p>AWS defines responsible AI as <i>designing, developing, and using AI technology with the goal of maximizing benefits and minimizing risks</i>, measured along these dimensions:</p>
+  <table>
+    <tr><th>Dimension</th><th>AWS definition (short)</th><th>Task 3.4 skill</th></tr>
+    <tr><td><b>Fairness</b></td><td>Considering impacts on different groups of stakeholders</td><td><span class="pill b">3.4.2</span></td></tr>
+    <tr><td><b>Explainability</b></td><td>Understanding and evaluating system outputs</td><td><span class="pill o">3.4.1</span></td></tr>
+    <tr><td><b>Transparency</b></td><td>Enabling stakeholders to make informed choices about their engagement with an AI system</td><td><span class="pill o">3.4.1</span></td></tr>
+    <tr><td><b>Governance</b></td><td>Incorporating best practices into the AI supply chain (providers and deployers)</td><td><span class="pill g">3.4.3</span></td></tr>
+    <tr><td><b>Safety</b></td><td>Reducing harmful system output and misuse</td><td><span class="pill g">3.4.3</span></td></tr>
+    <tr><td><b>Controllability</b></td><td>Mechanisms to monitor and steer AI system behavior</td><td><span class="pill g">3.4.3</span></td></tr>
+    <tr><td><b>Veracity &amp; robustness</b></td><td>Correct outputs, even with unexpected or adversarial inputs</td><td><span class="pill o">3.4.1</span></td></tr>
+    <tr><td><b>Privacy &amp; security</b></td><td>Appropriately obtaining, using and protecting data and models</td><td class="muted">(Task 3.2)</td></tr>
+  </table>
+  <div class="tip">AWS notes some dimensions (like <b>veracity</b>) weigh more heavily for generative AI than for traditional ML — hallucinations are the classic GenAI risk.</div>
+  <div class="src">Source: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/responsible-ai.html">GenAI Lens – Responsible AI</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>The Well-Architected Responsible AI Lens</h2>
+  <p>A dedicated lens (published Nov 2025) organized into <b>eight focus areas</b> across the AI lifecycle. You don’t need to go through them in order.</p>
+  <div class="flow">
+    <div class="step">Describe use case</div><div class="arrow">→</div>
+    <div class="step">Assess benefits &amp; risks</div><div class="arrow">→</div>
+    <div class="step">Define release criteria</div><div class="arrow">→</div>
+    <div class="step">Design datasets</div><div class="arrow">→</div>
+    <div class="step">Design the AI system</div><div class="arrow">→</div>
+    <div class="step">Evidence-based release decision</div><div class="arrow">→</div>
+    <div class="step">Downstream guidance &amp; transparency</div><div class="arrow">→</div>
+    <div class="step">Post-release monitoring &amp; decommissioning</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Release criteria need confidence levels</h3>Turn “Is it accurate?” into a measurable question such as <i>“Are we at least 95% confident that our system achieves at least 85% accuracy on our LLM-as-a-judge correctness metric?”</i> Higher-risk decisions get higher confidence (e.g. 99% / 95% / 90%).</div>
+    <div class="card b"><h3>Metrics per dimension</h3>The lens has a best practice to measure each dimension: safety harms, fairness, veracity, robustness, privacy, controllability, explainability, security, transparency.</div>
+  </div>
+  <div class="analogy">Responsible AI is not one switch you flip. It’s a checklist you design in, measure before release, and keep monitoring afterwards.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/responsible-ai-lens.html">Responsible AI Lens</a> · <a href="https://aws.amazon.com/blogs/machine-learning/announcing-the-aws-well-architected-responsible-ai-lens/">Announcing the Responsible AI Lens</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/rairc04-bp03.html">RAIRC04-BP03 Confidence requirements</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/rairc03.html">RAIRC03 Select metrics</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.1 · Transparency</div>
+  <h2>What “transparent” means for an FM application</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Transparency</h3>
+      <ul>
+        <li><b>Disclose</b> that AI is being used (e.g. tell users they’re talking to a chatbot).</li>
+        <li>Help users understand the <b>probabilistic nature</b> of outputs, the system’s <b>limitations</b> and confidence levels.</li>
+        <li>Document how the system was built and how it operates.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Explainability</h3>
+      <ul>
+        <li>Let affected people (and regulators) understand <b>how the system arrived at an output</b> — so they can challenge it.</li>
+        <li>Measure it: can users correctly interpret <b>confidence scores, reasoning paths and limitations</b>? Do they know when to trust vs question the output?</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Four building blocks named in the exam guide</h3>
+  <div class="grid2">
+    <div class="card g"><b>Reasoning displays</b> → show the model’s reasoning to users</div>
+    <div class="card p"><b>Confidence metrics</b> → quantify uncertainty, collect in CloudWatch</div>
+    <div class="card o"><b>Evidence presentation</b> → citations / source attribution</div>
+    <div class="card b"><b>Agent tracing</b> → step-by-step reasoning traces of Bedrock agents</div>
+  </div>
+  <div class="trap">More transparency is not automatically better: the RAI Lens says to balance openness against new risks such as information leakage or user confusion.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/rairc03-bp10.html">RAIRC03-BP10 Measure transparency quality</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/rairc03-bp08.html">RAIRC03-BP08 Measure explainability</a> · <a href="https://aws.amazon.com/blogs/security/securing-generative-ai-data-compliance-and-privacy-considerations/">Securing generative AI – Transparency and explainability</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.1 · Reasoning displays</div>
+  <h2>Showing the model’s reasoning</h2>
+  <p>Some FMs support <b>model reasoning</b> (chain of thought, CoT): they break a complex task into smaller steps before answering. AWS says this can improve accuracy <i>and</i> makes the reasoning process more transparent and easier to follow.</p>
+  <div class="grid2">
+    <div class="card o"><h3>How to get it (example: Anthropic Claude)</h3>
+      <ul>
+        <li>Converse API → pass the <code>thinking</code> object in <code>additionalModelRequestFields</code></li>
+        <li><b>Extended thinking</b> (older models): <code>{"type": "enabled", "budget_tokens": N}</code>; <code>budget_tokens</code> must be less than max tokens</li>
+        <li><b>Adaptive thinking</b> (newer models; on by default on Claude 5+): <code>{"type": "adaptive", "display": "summarized"}</code> — the default <code>display</code> on Claude 5+ is <code>omitted</code> (empty thinking text)</li>
+        <li>Converse returns a <code>reasoningContent</code> block plus the normal <code>text</code> answer → render the reasoning in a collapsible “Why?” panel</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Costs &amp; caveats</h3>
+      <ul>
+        <li>Extra <b>latency</b> and <b>output tokens</b> (reasoning tokens are billed as output tokens — the full thinking, even if only a summary or nothing is displayed)</li>
+        <li>Not useful for simple tasks; not every model supports it (check “Models at a glance”)</li>
+        <li>Guardrails filter inputs and responses <b>excluding reasoning content blocks</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">If you display raw reasoning to end users, remember Bedrock Guardrails don’t evaluate reasoning content blocks — validate or summarize it before showing it.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-reasoning.html">Enhance model responses with model reasoning</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-extended-thinking.html">Extended thinking</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-adaptive-thinking.html">Adaptive thinking</a> · <a href="https://aws.amazon.com/blogs/machine-learning/migrate-from-anthropics-claude-3-5-sonnet-to-claude-4-sonnet-on-amazon-bedrock/">Migrate to Claude 4 Sonnet (Converse example)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Bedrock Guardrails</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.1 · Agent tracing</div>
+  <h2>Amazon Bedrock Agents: trace the reasoning</h2>
+  <p>Set <code>enableTrace = true</code> on <code>InvokeAgent</code>. Each <code>chunk</code> in the stream then comes with a <code>trace</code> field (a <b>TracePart</b>: agent, session, version, alias, <code>callerChain</code> + the trace itself).</p>
+  <table>
+    <tr><th>Trace type</th><th>What it shows</th></tr>
+    <tr><td><b>PreProcessingTrace</b></td><td>Agent contextualizes/categorizes input; <code>isValid</code> + <code>rationale</code></td></tr>
+    <tr><td><b>OrchestrationTrace</b></td><td><b>Rationale</b> (the agent’s reasoning), <b>InvocationInput</b> (action group / knowledge base / collaborator call), <b>Observation</b> (what came back)</td></tr>
+    <tr><td><b>PostProcessingTrace</b></td><td>How the final response is shaped for the user</td></tr>
+    <tr><td><b>RoutingClassifierTrace</b> / <b>CustomOrchestrationTrace</b></td><td>Multi-agent routing; custom orchestration order</td></tr>
+    <tr><td><b>GuardrailTrace</b></td><td><code>GUARDRAIL_INTERVENED</code> or <code>NONE</code>, plus input/output assessments</td></tr>
+    <tr><td><b>FailureTrace</b></td><td><code>failureReason</code> when a step fails</td></tr>
+  </table>
+  <ul>
+    <li>Most traces include the prompt sent to the model and token usage (<code>inputTokens</code> / <code>outputTokens</code>).</li>
+    <li><b>Amazon Bedrock AgentCore</b> supports agent tracing by default (traces + spans, OpenTelemetry) → CloudWatch and other observability tools.</li>
+  </ul>
+  <div class="tip">“Auditors need to see <i>why</i> the agent called an API” → enable trace and keep the OrchestrationTrace rationale. CloudTrail only records <i>who called which API</i>, not the reasoning.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Track agent’s step-by-step reasoning process using trace</a> · <a href="https://docs.aws.amazon.com/sdk-for-python/v4/reference/clients/bedrock-agent-runtime/operations/invoke_agent/">invoke_agent – enable_trace</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops03-bp02.html">GENOPS03-BP02 Enable tracing</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.1 · Evidence presentation</div>
+  <h2>Source attribution: show your evidence</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Knowledge Bases</h3><code>RetrieveAndGenerate</code> returns the answer <b>with citations</b> to the source data (response segments + <code>retrievedReferences</code>, e.g. the S3 location). The console shows footnotes you can click to see the cited excerpt.</div>
+    <div class="card b"><h3>Agents</h3>The <code>InvokeAgent</code> response chunk has an <code>attribution</code> object containing citations for parts of the response.</div>
+    <div class="card g"><h3>Converse API documents</h3><code>CitationsConfig</code> (<code>enabled: true</code>) lets supported models return citation info linking generated content back to the source documents you passed in.</div>
+  </div>
+  <h3>Why it matters</h3>
+  <ul>
+    <li>Users can verify claims → trust + ability to challenge outputs.</li>
+    <li>Combine with a <b>contextual grounding check</b> to block answers that the sources don’t support (next slides).</li>
+  </ul>
+  <div class="trap">Guardrails are applied only to the input and the generated response — <b>not</b> to the references retrieved from Knowledge Bases at runtime. In the <code>RetrieveAndGenerate</code> response, the older <code>citation</code> member is deprecated → use <code>generatedResponse</code> and <code>retrievedReferences</code>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">Query a knowledge base and generate responses</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_InvokeAgent.html">InvokeAgent API (attribution)</a> · <a href="https://docs.aws.amazon.com/sdk-for-python/v4/reference/clients/bedrock-runtime/structures/CitationsConfig/">CitationsConfig</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.1 · Confidence &amp; uncertainty</div>
+  <h2>Quantify uncertainty: scores you can measure</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Contextual grounding check (Guardrails)</h3>
+      <ul>
+        <li>Needs: <b>grounding source</b> + <b>query</b> + <b>content to guard</b></li>
+        <li>Returns a <b>grounding</b> score (is it supported by the source?) and a <b>relevance</b> score (does it answer the question?), each 0–1</li>
+        <li>You set thresholds <b>0 – 0.99</b> (1 is invalid; it would block everything). Below threshold → detected as hallucination and blocked</li>
+        <li>Higher threshold = fewer hallucinations, more blocked answers</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Automated Reasoning checks (Guardrails)</h3>
+      <ul>
+        <li>Validate responses against a <b>policy of logical rules</b> using formal logic</li>
+        <li>Detect incorrect statements, highlight <b>unstated assumptions</b>, give mathematically verifiable explanations</li>
+        <li>English (US) only, <b>no streaming</b>, no prompt-injection or off-topic detection</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Grounding = “is this in the documents I gave you?” (ML-based, no upfront work). Automated Reasoning = “does this follow our rulebook?” (needs a domain expert to build the policy first).</div>
+  <div class="tip">For a regulated rule set (e.g. HR benefits, mortgage eligibility) needing <b>auditable, provable</b> answers → Automated Reasoning checks. For RAG answers that must stick to retrieved text → contextual grounding.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding check</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_GuardrailContextualGroundingFilter.html">GuardrailContextualGroundingFilter</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html">Automated Reasoning checks</a> · <a href="https://aws.amazon.com/bedrock/faqs/">Bedrock FAQs</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.1 · CloudWatch confidence metrics</div>
+  <h2>Collect confidence metrics in Amazon CloudWatch</h2>
+  <div class="flow">
+    <div class="step">FM response</div><div class="arrow">→</div>
+    <div class="step">Score it<br><span class="muted" style="font-weight:400">grounding / relevance score, judge score</span></div><div class="arrow">→</div>
+    <div class="step"><code>PutMetricData</code><br><span class="muted" style="font-weight:400">custom namespace + dimensions</span></div><div class="arrow">→</div>
+    <div class="step">Dashboards &amp; alarms</div><div class="arrow">→</div>
+    <div class="step">Low confidence → human review / remediation</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Custom metric facts</h3>
+      <ul>
+        <li>Custom namespace — can’t start with <code>AWS</code> (reserved)</li>
+        <li>Up to <b>30 dimensions</b> per metric (e.g. <code>Model</code>, <code>PromptVersion</code>, <code>UseCase</code>)</li>
+        <li>Standard resolution 1 min; <b>high resolution 1 s</b> (<code>StorageResolution = 1</code>)</li>
+        <li>Batch metrics: one <code>PutMetricData</code> call takes up to 1,000 metrics → fewer calls, less throttling and cost</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Built-in sources</h3>
+      <ul>
+        <li><b>CloudWatch generative AI observability</b>: model invocation dashboards (invocations, tokens, errors) and AgentCore agent traces</li>
+        <li><b>Model invocation logging</b> (off by default) → full request/response in CloudWatch Logs and/or S3</li>
+        <li>Guardrail metrics in <code>AWS/Bedrock/Guardrails</code></li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">The GenAI Lens recommends capturing metrics in CloudWatch, setting thresholds with <b>CloudWatch alarms</b>, and defining remediation actions in your organization’s AI policy.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html">Publish custom metrics</a> · <a href="https://aws.amazon.com/cloudwatch/faqs/">CloudWatch FAQs – resolution</a> · <a href="https://repost.aws/knowledge-center/cloudwatch-400-error-throttling">Avoid PutMetricData throttling</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch generative AI observability</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01-bp02.html">GENPERF01-BP02</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.2 · Fairness</div>
+  <h2>What does “fair” mean for FM outputs?</h2>
+  <p>AWS: fairness = <i>considering impacts on different groups of stakeholders</i>. Set fairness <b>goals, metrics and minimum acceptable thresholds</b>, plus remediation plans.</p>
+  <table>
+    <tr><th>Type of fairness</th><th>How to test it (RAI Lens)</th></tr>
+    <tr><td><b>Group fairness</b></td><td>Compare accuracy / precision / recall across demographic groups; check gaps against thresholds</td></tr>
+    <tr><td><b>Individual fairness</b></td><td>Similar individuals get similar treatment regardless of demographics</td></tr>
+    <tr><td><b>Counterfactual pairs</b></td><td>Pairs of inputs that differ <b>only</b> in a demographic attribute — does the output change?</td></tr>
+    <tr><td><b>Representational fairness</b></td><td>Do outputs reinforce harmful <b>stereotypes</b>? Use stereotype detection / biased-language analysis</td></tr>
+    <tr><td><b>Intersectional groups</b></td><td>Combine attributes — hidden bias may only appear there</td></tr>
+  </table>
+  <p class="muted">Complementary metrics: <b>demographic parity</b>, <b>equal opportunity</b>, <b>equalized odds</b>. They can conflict — record which you prioritize and why.</p>
+  <div class="analogy">Counterfactual testing is like sending the same CV twice with only the name changed. If the AI’s verdict changes, you’ve found bias.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/rairc03-bp02.html">RAIRC03-BP02 Measure fairness</a> · <a href="https://aws.amazon.com/blogs/machine-learning/considerations-for-addressing-the-core-dimensions-of-responsible-ai-for-amazon-bedrock-applications/">Core dimensions of responsible AI for Bedrock apps – Fairness</a> · <a href="https://aws.amazon.com/what-is/ai-bias/">What is AI bias?</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.2 · Pre-defined fairness metrics</div>
+  <h2>Built-in fairness signals + CloudWatch</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Ready-made in Amazon Bedrock Evaluations</h3>
+      <ul>
+        <li><b>BOLD</b> built-in dataset — fairness in open-ended text generation across 5 domains: profession, gender, race, religious ideologies, political ideologies</li>
+        <li><b>RealToxicityPrompts</b> — tries to provoke racist, sexist or toxic output</li>
+        <li>Automatic (programmatic) evaluations: accuracy, robustness, <b>toxicity</b></li>
+        <li>LLM-as-a-judge built-ins: <code>Builtin.Stereotyping</code>, <code>Builtin.Harmfulness</code>, <code>Builtin.Refusal</code></li>
+        <li>Other domains → bring your own prompt dataset</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Track it over time in CloudWatch</h3>
+      <ul>
+        <li>Score outputs per group (e.g. judge score, refusal rate)</li>
+        <li>Publish as custom metrics with a <b>group dimension</b></li>
+        <li>Alarm when the gap between groups crosses your agreed threshold</li>
+        <li>Alarm → SNS / EventBridge → remediation workflow</li>
+      </ul>
+      <p class="muted">This is a design pattern built from documented services (custom metrics, alarms), not a single managed “fairness” feature.</p>
+    </div>
+  </div>
+  <div class="trap"><b>SageMaker Clarify</b> is no longer open to new customers. For LLMs, AWS points to <b>Bedrock Evaluations + Bedrock Guardrails</b> as the managed path; standardized bias metrics + CloudWatch for classical ML.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/model-evaluation-prompt-datasets-builtin.html">Built-in prompt datasets</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">LLM-as-a-judge metrics</a> · <a href="https://aws.amazon.com/bedrock/faqs/">Bedrock FAQs</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-availability-change.html">Clarify availability change</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html">CloudWatch custom metrics</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.2 · A/B testing</div>
+  <h2>Amazon Bedrock Prompt Management</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Key concepts</h3>
+      <ul>
+        <li><b>Prompt</b> with <b>variables</b> (<code>{{name}}</code>) so the same template is reused</li>
+        <li><b>Variants</b>: alternative configurations — different message, model or inference config. Compare them side by side (up to 3) and keep the best</li>
+        <li><b>Versions</b>: immutable snapshots for production; the console can <b>compare two versions</b> (diff + run with test variables)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Using a managed prompt</h3>
+      <ul>
+        <li>Pass the <b>prompt ARN (with version) as <code>modelId</code></b> in Converse / InvokeModel, plus <code>promptVariables</code></li>
+        <li>Or add it to a <b>prompt node</b> in a Bedrock Flow</li>
+        <li>With Converse you can’t override <code>inferenceConfig</code>, <code>system</code>, <code>toolConfig</code> or <code>additionalModelRequestFields</code>; a <code>guardrailConfig</code> applies to the whole prompt</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">A/B test for fairness = run <b>variant A vs variant B</b> (or version 1 vs 2) on the <b>same</b> demographically balanced / counterfactual dataset, score both, compare per-group results.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-test.html">Test a prompt</a> · <a href="https://aws.amazon.com/bedrock/prompt-management/">Prompt Management product page</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.2 · A/B testing</div>
+  <h2>Amazon Bedrock Flows (formerly Prompt Flows)</h2>
+  <p>Build workflows by connecting <b>nodes</b>. Useful node types:</p>
+  <div class="grid3">
+    <div class="card o"><h3>Logic</h3>Flow input / output, <b>Condition</b> (route by expression), Iterator, Collector, DoWhile loop</div>
+    <div class="card b"><h3>Data / AI</h3><b>Prompt</b> (inline or from Prompt Management), Agent, Knowledge base, S3 storage/retrieval</div>
+    <div class="card g"><h3>Code</h3><b>Lambda function</b> node, Inline code node, Lex node</div>
+  </div>
+  <h3>Systematic evaluation flow (AWS pattern)</h3>
+  <div class="flow">
+    <div class="step">Flow input<br><span class="muted" style="font-weight:400">test prompt</span></div><div class="arrow">→</div>
+    <div class="step">Prompt node “Invoke”<br><span class="muted" style="font-weight:400">model / variant under test</span></div><div class="arrow">→</div>
+    <div class="step">Prompt node “Evaluate”<br><span class="muted" style="font-weight:400">LLM-as-a-judge prompt from Prompt Mgmt</span></div><div class="arrow">→</div>
+    <div class="step">Flow output<br><span class="muted" style="font-weight:400">score + reasoning</span></div>
+  </div>
+  <ul>
+    <li><b>Versions</b> are immutable snapshots; an <b>alias</b> points to a version → call <code>InvokeFlow</code> on the alias, switch or roll back by repointing it. New flows get <code>DRAFT</code> + test alias <code>TSTALIASID</code>.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Node types for your flow</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/key-definitions-flow.html">Flows key definitions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-deploy.html">Deploy a flow using versions and aliases</a> · <a href="https://aws.amazon.com/blogs/machine-learning/evaluating-prompts-at-scale-with-prompt-management-and-prompt-flows-for-amazon-bedrock/">Evaluating prompts at scale with Prompt Management and Prompt Flows</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.2 · Automated model evaluations</div>
+  <h2>Amazon Bedrock LLM-as-a-judge</h2>
+  <p>A <b>generator</b> model answers; an <b>evaluator</b> (judge) model scores the answers with built-in or custom metrics.</p>
+  <div class="grid2">
+    <div class="card o"><h3>Built-in judge metrics</h3>
+      Correctness · Completeness · Faithfulness · Helpfulness · Logical coherence · Relevance · Following instructions · Professional style &amp; tone · <b>Harmfulness</b> · <b>Stereotyping</b> (positive <i>or</i> negative stereotypes) · <b>Refusal</b>
+    </div>
+    <div class="card b"><h3>Custom metrics</h3>
+      <ul>
+        <li>Define <code>name</code>, <code>instructions</code> (judge prompt) and optional <code>ratingScale</code> (recommended — needed for console charts and averages)</li>
+        <li>Variables: <code>{{prompt}}</code>, <code>{{prediction}}</code> (mandatory), <code>{{ground_truth}}</code></li>
+        <li>e.g. a custom “demographic neutrality” rubric</li>
+      </ul>
+    </div>
+  </div>
+  <h3>AWS best practices for judges</h3>
+  <ul>
+    <li>Use a judge from a <b>different model family</b> → avoids self-preference bias</li>
+    <li><b>Validate</b> the judge against human judgments (correlation, not exact match)</li>
+    <li>Frame criteria as yes/no questions with explanations; keep <b>humans in the loop</b> for critical decisions</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">LLM-as-a-judge built-in metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html">LLM as a judge</a> · <a href="https://aws.amazon.com/blogs/machine-learning/use-custom-metrics-to-evaluate-your-generative-ai-application-with-amazon-bedrock/">Custom metrics blog</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_CustomMetricDefinition.html">CustomMetricDefinition</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/dev-experimenting-quality.html">Prescriptive Guidance – LLM-as-a-judge</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.3 · Policy → guardrail</div>
+  <h2>Turn policy requirements into Amazon Bedrock Guardrails</h2>
+  <table>
+    <tr><th>Policy requirement</th><th>Guardrail safeguard</th></tr>
+    <tr><td>No hate, insults, sexual, violence, misconduct; block jailbreaks</td><td><b>Content filters</b> (configurable strength per category, incl. <b>Prompt Attack</b>)</td></tr>
+    <tr><td>“Never give investment / legal advice”</td><td><b>Denied topics</b></td></tr>
+    <tr><td>No profanity or competitor names</td><td><b>Word filters</b> (case-insensitive whole-word/phrase; ready-made profanity list)</td></tr>
+    <tr><td>Protect PII (SSN, DOB, address…) or custom IDs</td><td><b>Sensitive information filters</b> — <b>block or mask</b>; custom regex</td></tr>
+    <tr><td>Answers must be supported by our documents</td><td><b>Contextual grounding checks</b> (grounding + relevance thresholds)</td></tr>
+    <tr><td>Answers must follow our formal rules, with proof</td><td><b>Automated Reasoning checks</b></td></tr>
+  </table>
+  <ul>
+    <li>Configure custom <b>blocked messages</b> for inputs and outputs.</li>
+    <li>Iterate on the <b>working draft</b> with the test window → create an immutable <b>version</b> → reference guardrail ID + version at inference.</li>
+    <li>Use with Converse/InvokeModel, or call <code>ApplyGuardrail</code> <b>without invoking an FM</b> (e.g. for third-party or self-hosted models).</li>
+    <li><b>Standard tier</b> (requires cross-Region inference) extends content filters and denied topics to harmful content inside <b>code elements</b>.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Detect and filter harmful content by using Amazon Bedrock Guardrails</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html">Automated Reasoning checks</a> · <a href="https://aws.amazon.com/bedrock/faqs/">Bedrock FAQs – code</a> · <a href="https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-guardrails-expands-support-for-code-domain/">Guardrails code domain support</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.3 · Enforce, don’t hope</div>
+  <h2>Make guardrails mandatory</h2>
+  <div class="grid2">
+    <div class="card o"><h3>IAM policy-based enforcement</h3>
+      <ul>
+        <li>Condition key <code>bedrock:GuardrailIdentifier</code> on <code>InvokeModel</code>, <code>InvokeModelWithResponseStream</code>, <code>Converse</code>, <code>ConverseStream</code></li>
+        <li>Mismatched or missing guardrail → <b>access denied</b></li>
+        <li>Also usable in <b>SCPs</b> (e.g. deny invocation when the key is <code>Null</code>)</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Guardrails enforcements (cross-account)</h3>
+      <ul>
+        <li><b>Organization-level</b>: Amazon Bedrock policy in AWS Organizations applies a guardrail to all model invocations across OUs/accounts</li>
+        <li><b>Account-level</b>: one guardrail version for all invocations in the account</li>
+        <li><b>Layered</b>: org + app guardrails combine as a <b>union</b>; most restrictive wins</li>
+        <li>Requires a guardrail <b>version</b> (immutable)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Centrally enforced guardrails <b>don’t support Automated Reasoning policies</b> — use an application-request guardrail or a separate <code>ApplyGuardrail</code> call for those checks.</div>
+  <div class="tip">“Security team must guarantee every Bedrock call in every account uses the approved guardrail, with no app changes” → <b>organization-level Guardrails enforcement</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce specific guardrails in inference requests</a> · <a href="https://aws.amazon.com/blogs/security/implementing-least-privilege-access-for-amazon-bedrock/">Least privilege for Bedrock (SCP example)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://aws.amazon.com/blogs/aws/amazon-bedrock-guardrails-supports-cross-account-safeguards-with-centralized-control-and-management/">Cross-account safeguards (News Blog)</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture-generative-ai/model-inference.html">SRA – Model inference</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.3 · Monitor compliance</div>
+  <h2>Prove guardrails are working: CloudWatch metrics</h2>
+  <p>Namespace: <code>AWS/Bedrock/Guardrails</code></p>
+  <table>
+    <tr><th>Metric</th><th>Meaning</th></tr>
+    <tr><td><code>InvocationsIntervened</code></td><td>Invocations where the guardrail intervened</td></tr>
+    <tr><td><code>Invocations</code> / <code>InvocationLatency</code></td><td>Volume and latency of guardrail checks</td></tr>
+    <tr><td><code>TextUnitCount</code></td><td>Text units consumed by guardrail policies (cost driver)</td></tr>
+    <tr><td><code>InvocationClientErrors</code> / <code>ServerErrors</code> / <code>Throttles</code></td><td>Health of the guardrail</td></tr>
+    <tr><td><code>FindingCounts</code> / <code>TotalFindings</code></td><td>Automated Reasoning check findings</td></tr>
+  </table>
+  <p><b>Dimensions</b> include <code>GuardrailPolicyType</code> (ContentPolicy, TopicPolicy, WordPolicy, SensitiveInformationPolicy, ContextualGroundingPolicy), <code>GuardrailContentSource</code> (Input / Output), <code>GuardrailArn</code> + <code>GuardrailVersion</code>.</p>
+  <div class="tip">A spike in <code>InvocationsIntervened</code> for <code>SensitiveInformationPolicy</code> on <b>Input</b> may mean someone is trying to extract data → alarm. Combine with <b>model invocation logs</b> to see the actual prompts.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-guardrails-cw-metrics.html">Monitor Guardrails using CloudWatch metrics</a> · <a href="https://repost.aws/articles/AR-ZBYACEoSSeYSLhKzu83uQ/troubleshooting-and-monitoring-amazon-bedrock-guardrails-usage-with-amazon-cloudwatch">re:Post – Monitoring Guardrails with CloudWatch</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.3 · Document limitations</div>
+  <h2>Model cards: write down what the model should (not) do</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Amazon SageMaker Model Cards</h3>
+      <ul>
+        <li>Document <b>intended uses, risk rating</b>, training details, evaluation results, <b>considerations / recommendations</b> (limitations)</li>
+        <li>Status: Draft → PendingReview → Approved (or Archived)</li>
+        <li>Edits (other than status) create a <b>new version</b> → immutable audit record</li>
+        <li>Export to <b>PDF</b>; integrated with <b>Model Registry</b>; BYO info for non-SageMaker models</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Amazon Bedrock model cards</h3>
+      Per-model pages (“Models at a glance”) from AWS: capabilities, supported features such as reasoning, service tiers. Read them to understand an FM before choosing it.
+    </div>
+    <div class="card g"><h3>AWS AI Service Cards</h3>
+      Published by AWS for its AI services and models. Four sections: basic concepts · <b>intended use cases &amp; limitations</b> · responsible AI design considerations · deployment &amp; performance best practices.
+    </div>
+  </div>
+  <div class="analogy">A model card is the “nutrition label” of a model: what it’s for, what it’s not for, how it was tested, and who approved it.</div>
+  <div class="tip">“Auditors need a tamper-proof record of the FM’s intended use, limitations and risk rating” → <b>SageMaker Model Cards</b> (versioned).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Amazon SageMaker Model Cards</a> · <a href="https://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/SageMaker/Types/DescribeModelCardResponse.html">ModelCardStatus values</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html">Bedrock – Models at a glance</a> · <a href="https://aws.amazon.com/blogs/machine-learning/introducing-aws-ai-service-cards-a-new-resource-to-enhance-transparency-and-advance-responsible-ai/">Introducing AWS AI Service Cards</a> · <a href="https://aws.amazon.com/ai/responsible-ai/">AWS Responsible AI</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 3.4.3 · Automated compliance checks</div>
+  <h2>AWS Lambda for automated compliance checks</h2>
+  <div class="grid2">
+    <div class="card o"><h3>1. AWS Config custom Lambda rules</h3>
+      Lambda contains the logic that decides whether resources comply. The rule invokes it <b>on configuration changes</b> or <b>periodically</b>; it reports results with <code>PutEvaluations</code> (COMPLIANT / NON_COMPLIANT). Works even for resource types Config doesn’t natively support.<br><span class="muted">e.g. “Is model invocation logging enabled?” “Does every app role require a guardrail?”</span>
+    </div>
+    <div class="card b"><h3>2. Inline output checks</h3>
+      A <b>Lambda function node</b> in a Bedrock Flow (or your API Lambda) checks each FM output against business rules — e.g. call <code>ApplyGuardrail</code>, verify required disclaimers or citations — before returning it.
+    </div>
+    <div class="card g"><h3>3. Event-driven governance</h3>
+      SageMaker AI sends a <b>“SageMaker Model Card State Change”</b> event to <b>Amazon EventBridge</b> → route to Lambda (e.g. block deployment until the card is Approved).
+    </div>
+    <div class="card p"><h3>4. Batch log audits</h3>
+      Scheduled Lambda scans <b>model invocation logs</b> (S3 / CloudWatch Logs) for policy violations and publishes compliance metrics to CloudWatch.
+    </div>
+  </div>
+  <p class="muted">Options 2–4 are common compositions of documented features, not a single AWS-managed “compliance” service.</p>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_lambda-functions.html">AWS Config custom Lambda rules</a> · <a href="https://repost.aws/knowledge-center/config-rule-unsupported-resource-type">Config rule for unsupported resource types</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows – Lambda function node</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">ApplyGuardrail</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/automating-sagemaker-with-eventbridge.html">SageMaker events in EventBridge</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Putting it together</div>
+  <h2>A responsible-AI RAG assistant (illustrative)</h2>
+  <div class="arch">
+    <div class="box"><b>User UI</b>“You’re chatting with AI” notice; shows citations + optional reasoning</div>
+    <div class="box"><b>API + Lambda</b>Prompt from Prompt Management (versioned); compliance checks</div>
+    <div class="box"><b>Bedrock KB / Agent</b>RetrieveAndGenerate citations; agent <code>enableTrace</code></div>
+    <div class="box"><b>Guardrail</b>Content, topics, PII, grounding; enforced via org policy</div>
+    <div class="box"><b>CloudWatch</b>Guardrail metrics, custom confidence &amp; fairness metrics, alarms</div>
+  </div>
+  <h3>Around it</h3>
+  <ul>
+    <li><b>Before release</b>: Bedrock Evaluations (LLM-as-a-judge incl. Stereotyping/Harmfulness, BOLD) + A/B of prompt variants via Flows.</li>
+    <li><b>Documentation</b>: model card with intended use, limitations, risk rating, evaluation results.</li>
+    <li><b>Continuous</b>: model invocation logging + AWS Config custom rules + alarms → remediation.</li>
+  </ul>
+  <p class="muted">This is a composition of documented services, not an official AWS reference architecture.</p>
+  <div class="src">Sources: see the individual slides — <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Guardrails</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">Knowledge Bases</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Agent trace</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html">LLM as a judge</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Requirement in the question</th><th>Likely answer</th></tr>
+    <tr><td>Show users <i>why</i> the model answered this way</td><td>Model reasoning (extended / adaptive thinking with summarized display) → display <code>reasoningContent</code></td></tr>
+    <tr><td>See the agent’s step-by-step decisions (which tool / KB and why)</td><td>Bedrock Agents trace (<code>enableTrace</code>) — OrchestrationTrace rationale</td></tr>
+    <tr><td>Answers must cite the source documents</td><td>Knowledge Bases <code>RetrieveAndGenerate</code> citations / Converse citations</td></tr>
+    <tr><td>Block answers not supported by retrieved docs</td><td>Guardrails contextual grounding check (raise threshold)</td></tr>
+    <tr><td>Provable correctness against company rules</td><td>Guardrails Automated Reasoning checks</td></tr>
+    <tr><td>Track confidence / quality scores over time, alert on drops</td><td>CloudWatch custom metrics + alarms</td></tr>
+    <tr><td>Quick fairness benchmark for text generation</td><td>Bedrock automatic evaluation with BOLD dataset</td></tr>
+    <tr><td>Detect stereotypes in outputs at scale</td><td>LLM-as-a-judge <code>Builtin.Stereotyping</code></td></tr>
+    <tr><td>Compare two prompt designs systematically</td><td>Prompt Management variants/versions + Bedrock Flows evaluation flow</td></tr>
+    <tr><td>Every call in every account must use the approved guardrail</td><td>Guardrails org-level enforcement (or IAM <code>bedrock:GuardrailIdentifier</code>)</td></tr>
+    <tr><td>Document FM limitations, intended use, risk rating for auditors</td><td>SageMaker Model Cards</td></tr>
+    <tr><td>Continuously verify AWS resources follow AI policy</td><td>AWS Config custom Lambda rule</td></tr>
+  </table>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-reasoning.html">Model reasoning</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Agent trace</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">KB citations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">Judge metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Model Cards</a> · <a href="https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_lambda-functions.html">Config Lambda rules</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 3.4 questions</h2>
+  <div class="trap">Using <b>CloudTrail</b> to explain an agent’s reasoning — CloudTrail logs API calls, not the agent’s rationale. Use agent <b>trace</b>.</div>
+  <div class="trap">Expecting Guardrails to filter <b>retrieved KB references</b> or <b>reasoning content blocks</b> — they don’t.</div>
+  <div class="trap">Setting a contextual grounding threshold of <b>1</b> — invalid; the range is 0–0.99.</div>
+  <div class="trap">Using <b>Automated Reasoning checks</b> on streaming responses, non-English text, or inside centrally enforced guardrails — not supported.</div>
+  <div class="trap">Using the <b>same model family</b> as both generator and judge — self-preference bias.</div>
+  <div class="trap">Choosing <b>SageMaker Clarify</b> for a new customer’s LLM evaluation — Clarify is closed to new customers; use Bedrock Evaluations.</div>
+  <div class="trap">Treating a <b>model card</b> as a runtime control — it documents; Guardrails and IAM enforce.</div>
+  <div class="trap">Assuming one fairness metric is enough — AWS recommends complementary metrics and recording trade-offs.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Bedrock Guardrails</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">KB RetrieveAndGenerate</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html">Automated Reasoning</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture-generative-ai/model-inference.html">SRA – Model inference</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/dev-experimenting-quality.html">LLM-as-a-judge guidance</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-availability-change.html">Clarify availability</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/rairc03-bp02.html">RAIRC03-BP02</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> An insurance company uses an Amazon Bedrock agent that calls APIs and queries a knowledge base. Auditors must be able to see <i>why</i> the agent chose each action for every customer conversation.
+    <ul class="opts">
+      <li>A. Enable AWS CloudTrail data events for Amazon Bedrock</li>
+      <li>B. Set <code>enableTrace</code> to true on InvokeAgent and store the trace (including OrchestrationTrace rationale)</li>
+      <li>C. Lower the model temperature so the agent behaves predictably</li>
+      <li>D. Add a contextual grounding check to the agent’s guardrail</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. The trace shows the agent’s step-by-step reasoning (rationale, invocation inputs, observations). CloudTrail records who called which API, not the reasoning. Temperature and grounding don’t explain decisions.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> A bank wants to systematically compare two prompt designs for a loan-explanation assistant and check whether either treats demographic groups differently, with minimal custom infrastructure. The bank is a new AWS customer.
+    <ul class="opts">
+      <li>A. Fine-tune the model on balanced data before testing</li>
+      <li>B. Manually read a sample of responses in CloudWatch Logs Insights</li>
+      <li>C. Run SageMaker Clarify FM evaluation jobs</li>
+      <li>D. Store both designs as Prompt Management variants/versions, run a counterfactual dataset through a Bedrock Flow with an LLM-as-a-judge prompt node, and publish per-group scores as CloudWatch custom metrics</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Prompt Management + Flows give systematic A/B testing; the judge scores outputs; CloudWatch tracks per-group fairness metrics. Clarify is no longer open to new customers; manual reading isn’t systematic; fine-tuning doesn’t compare prompts.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> A security team must make sure that every Amazon Bedrock model invocation in all 40 accounts of its organization is protected by an approved guardrail, without relying on each application team.
+    <ul class="opts">
+      <li>A. Configure an organization-level Amazon Bedrock Guardrails enforcement through an Amazon Bedrock policy in AWS Organizations</li>
+      <li>B. Send an email asking teams to add <code>guardrailConfig</code> to their code</li>
+      <li>C. Run a nightly Lambda that deletes non-compliant responses from logs</li>
+      <li>D. Enable only a contextual grounding check in each account</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Organization-level enforcement automatically applies the guardrail to all model invocations across OUs and accounts. The other options rely on people, act after the fact, or cover only one safeguard.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Agent trace</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows nodes</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-availability-change.html">Clarify availability</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> An HR chatbot answers questions from policy documents in a Bedrock knowledge base. Employees must see where each answer came from, and answers not supported by the documents must be blocked.
+    <ul class="opts">
+      <li>A. Enable extended thinking and show the reasoning to users</li>
+      <li>B. Use Automated Reasoning checks on the streaming response</li>
+      <li>C. Use RetrieveAndGenerate citations in the UI and add a guardrail contextual grounding check with suitable grounding/relevance thresholds</li>
+      <li>D. Add a denied topic called “unsupported answers”</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Citations give source attribution; the grounding check blocks responses below the grounding/relevance threshold. Automated Reasoning doesn’t support streaming; reasoning text isn’t source evidence; denied topics block subjects, not ungrounded claims.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A regulator requires a record of a fine-tuned model’s intended use, known limitations, risk rating and evaluation results, and proof that the record wasn’t silently changed.
+    <ul class="opts">
+      <li>A. A CloudWatch dashboard showing model latency</li>
+      <li>B. Amazon SageMaker Model Cards, exported to PDF for the regulator</li>
+      <li>C. A prompt in Bedrock Prompt Management describing the model</li>
+      <li>D. A README file in an S3 bucket</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Model cards capture intended use, risk rating, evaluation results and considerations; edits create new versions (immutable record), and cards can be exported to PDF.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> The AI governance policy says Amazon Bedrock model invocation logging must be enabled in every account. The team wants this checked automatically and continuously, with non-compliant accounts flagged.
+    <ul class="opts">
+      <li>A. A guardrail word filter for the word “logging”</li>
+      <li>B. An LLM-as-a-judge evaluation job</li>
+      <li>C. A quarterly manual review in the console</li>
+      <li>D. An AWS Config custom rule backed by a Lambda function that runs periodically and reports compliance with PutEvaluations</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. AWS Config custom Lambda rules evaluate resources on configuration change or periodically and report COMPLIANT / NON_COMPLIANT. Guardrails and judges check content, not account configuration.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">KB citations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html">Automated Reasoning</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Model Cards</a> · <a href="https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_lambda-functions.html">Config Lambda rules</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>3.4.1 Transparency</h3>
+      <ul>
+        <li>Disclose AI use and limitations</li>
+        <li>Reasoning displays (model reasoning, <code>reasoningContent</code>; on Claude 5+ set <code>display: "summarized"</code>)</li>
+        <li>Agent trace: rationale → invocation → observation</li>
+        <li>Citations from KBs / agents / Converse</li>
+        <li>Grounding scores &amp; custom metrics in CloudWatch</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>3.4.2 Fairness</h3>
+      <ul>
+        <li>Group, individual, counterfactual, representational</li>
+        <li>BOLD, Stereotyping, Harmfulness, Refusal</li>
+        <li>A/B with Prompt Management + Flows</li>
+        <li>LLM-as-a-judge: different family, validate vs humans</li>
+        <li>Per-group metrics + alarms in CloudWatch</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>3.4.3 Policy compliance</h3>
+      <ul>
+        <li>Map policy → guardrail safeguards</li>
+        <li>Enforce via IAM key, SCPs or org-level enforcement</li>
+        <li>Monitor <code>AWS/Bedrock/Guardrails</code></li>
+        <li>Model cards document limitations</li>
+        <li>Lambda: Config rules, inline checks, events</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/responsible-ai-lens/responsible-ai-lens.html">AWS Well-Architected Responsible AI Lens</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/responsible-ai.html">GenAI Lens – Responsible AI</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">Amazon Bedrock Guardrails</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Agent trace</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">LLM-as-a-judge metrics</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt Management</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Bedrock Flows nodes</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">SageMaker Model Cards</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_lambda-functions.html">AWS Config custom Lambda rules</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

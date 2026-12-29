@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 4 · Task 4.1 — Cost optimization and resource efficiency</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 4</div>
+  <h1>Task 4.1: Implement cost optimization and resource efficiency strategies</h1>
+  <p class="big muted">Pay for fewer tokens, use the cheapest model that is good enough, keep paid capacity busy, and don’t call the model when you already know the answer.</p>
+  <div class="grid2" style="margin-top:26px">
+    <div class="card o"><h3>Skill 4.1.1 · Token efficiency</h3>Token estimation &amp; tracking, context window optimization, response size controls, prompt compression, context pruning, response limiting.</div>
+    <div class="card b"><h3>Skill 4.1.2 · Cost-effective model selection</h3>Cost-capability tradeoffs, tiered FM usage by query complexity, cost vs quality balancing, price-to-performance measurement, efficient inference patterns.</div>
+    <div class="card g"><h3>Skill 4.1.3 · High-performance FM systems</h3>Batching strategies, capacity planning, utilization monitoring, auto-scaling configurations, provisioned throughput optimization.</div>
+    <div class="card p"><h3>Skill 4.1.4 · Intelligent caching</h3>Semantic caching, result fingerprinting, edge caching, deterministic request hashing, prompt caching.</div>
+  </div>
+  <p class="muted" style="margin-top:26px">Use ← / → keys (or the buttons below) to navigate.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>Where does GenAI cost come from?</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Managed models (Amazon Bedrock)</h3>You usually pay for <b>tokens in</b> and <b>tokens out</b>. Different models charge different amounts per token. Newer and larger models often cost more than older or smaller ones.</div>
+    <div class="card b"><h3>Self-hosted models (EC2 / SageMaker AI)</h3>You pay for <b>uptime</b> of instances, plus storage and network. An idle endpoint still costs money.</div>
+  </div>
+  <h3>The GenAI Lens cost optimization principles</h3>
+  <table>
+    <tr><th>Principle</th><th>What it means in practice</th></tr>
+    <tr><td><b>Optimize model and inference selection</b></td><td>Choose models and inference options that match your <i>actual</i> needs. Don’t pay for capacity or capability you don’t use.</td></tr>
+    <tr><td><b>Control resource consumption parameters</b></td><td>Manage prompt length, response size and vector dimensions to keep token use and storage low.</td></tr>
+    <tr><td><b>Design workflow boundaries</b></td><td>Set limits and exit conditions, for example on agent loops, so a workflow can’t run up costs without stopping.</td></tr>
+  </table>
+  <h3>Where input tokens come from (typical RAG chatbot)</h3>
+  <div class="flow">
+    <div class="step">System prompt<br><span class="muted" style="font-weight:400">few-shot examples add up</span></div><div class="arrow">+</div>
+    <div class="step">User prompt<br><span class="muted" style="font-weight:400">usually small</span></div><div class="arrow">+</div>
+    <div class="step">Retrieved chunks<br><span class="muted" style="font-weight:400">often the largest</span></div><div class="arrow">+</div>
+    <div class="step">Conversation history<br><span class="muted" style="font-weight:400">grows every turn</span></div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html">GenAI Lens – Cost optimization</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GENCOST01-BP01</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-costs-of-generative-ai-applications-on-aws/">Optimizing costs of generative AI applications on AWS</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.1 · Token estimation &amp; tracking</div>
+  <h2>Measure tokens before and after the call</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Before: <code>CountTokens</code> API</h3>
+      <ul>
+        <li>Returns the token count an input <i>would</i> use, without running inference.</li>
+        <li>The count <b>matches what you would be charged</b> for the same input in <code>InvokeModel</code> / <code>Converse</code>.</li>
+        <li>Tokenization is <b>model-specific</b>, so you count per model.</li>
+        <li>Calling <code>CountTokens</code> <b>is free</b>.</li>
+        <li>Use it to estimate cost, fit prompts into limits, and plan usage.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>After: track what you actually used</h3>
+      <ul>
+        <li><b>API response</b> <code>usage</code>: <code>inputTokens</code>, <code>outputTokens</code>, <code>totalTokens</code>, <code>cacheReadInputTokens</code>, <code>cacheWriteInputTokens</code>.</li>
+        <li><b>CloudWatch</b> (<code>AWS/Bedrock</code>): <code>InputTokenCount</code>, <code>OutputTokenCount</code>, cache-read/write counts, by <code>ModelId</code>.</li>
+        <li><b>Model invocation logging</b>: full request/response + metadata to CloudWatch Logs and/or S3. It is <b>off by default</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card g" style="margin-top:16px"><h3>Who spent the tokens? Application inference profiles</h3>Create an application inference profile per team, app or tenant (from a foundation model or a cross-Region profile), attach <b>cost allocation tags</b>, and invoke with its ARN. Usage and cost are then tracked per profile for chargeback.</div>
+  <div class="trap">Some Claude models don’t support <code>CountTokens</code> on <code>bedrock-runtime</code>. For those, AWS says to count tokens with Anthropic’s <code>count_tokens</code> API on the <code>bedrock-mantle</code> endpoint.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html">Count tokens before inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_CountTokens.html">CountTokens API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-create.html">Create an application inference profile</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.1 · Context window optimization &amp; context pruning</div>
+  <h2>Send only the context the model really needs</h2>
+  <div class="grid2">
+    <div class="card o"><h3>RAG context (often the biggest part)</h3>
+      <ul>
+        <li>Knowledge Bases return <b>up to 5 results by default</b>. You change this with <code>numberOfResults</code> in <code>Retrieve</code> / <code>RetrieveAndGenerate</code>.</li>
+        <li>AWS advice: <b>test answer accuracy</b> with different numbers of chunks and chunk sizes <i>before</i> you pick the final values.</li>
+        <li>Fewer, better chunks mean fewer input tokens per call.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Conversation history (grows each turn)</h3>
+      <ul>
+        <li>AWS advice: test with 2, 3, 4 or 5 Q&amp;A pairs of history and pick the best value.</li>
+        <li><b>Sliding window</b>: keep the most recent messages and drop older ones. This is the Strands Agents default conversation manager.</li>
+        <li><b>Summarizing</b>: replace older messages with a summary to keep the main points. Summaries lose some detail.</li>
+        <li>Limit the size of user prompts (for example, a character limit).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Imagine packing a suitcase that is charged by weight. You don’t bring every document you own, only the pages for this trip (top-k chunks) and a short note about the previous trips (a summary, not the full diary).</div>
+  <div class="tip">“Answers are fine but input tokens per request keep growing during long chats” → prune or summarize the conversation history. Don’t just switch to a model with a bigger context window.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-test-config.html">Knowledge base query configuration – Number of source chunks</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-costs-of-generative-ai-applications-on-aws/">Optimizing costs of generative AI applications on AWS</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/agents/conversation-management/index.md">Strands – Conversation management</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.1 · Prompt compression</div>
+  <h2>Shorter prompts, same quality</h2>
+  <div class="grid2">
+    <div class="card o"><h3>GENCOST03-BP01 Optimize prompt token length</h3>
+      <ul>
+        <li>Longer prompts cost more <b>per call</b> on managed models. On self-hosted models or Provisioned Throughput, they need <b>more compute and infrastructure</b>.</li>
+        <li>Remove unnecessary words, repeated instructions and extra examples.</li>
+        <li>You can use a <b>separate LLM to shorten a prompt</b> while keeping its meaning.</li>
+        <li>Try <b>zero-shot</b> prompts for common-knowledge tasks before adding many examples.</li>
+        <li>Keep testing so quality stays acceptable.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Tools that help</h3>
+      <ul>
+        <li><b>Bedrock Prompt Optimization</b>: rewrites a prompt for a chosen model. The simple mode works best for prompts of about <b>1k tokens or less</b>. Advanced Prompt Optimization uses your evaluation data and can target multiple models.</li>
+        <li><b>Bedrock Prompt Management</b>: versioned prompt templates make it easy to use consistent, short prompts.</li>
+        <li><b>Prompt caching</b> (Skill 4.1.4) cuts the cost of the long <i>static</i> part you can’t remove.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card g" style="margin-top:16px"><h3>GENCOST03-BP04 Cost-aware guardrail filtering</h3>Wrap only the <b>user-provided</b> part of the prompt in input tags (<code>&lt;amazon-bedrock-guardrails-guardContent_xyz&gt;</code>). Then the guardrail doesn’t also evaluate the system prompt, trusted search results or history, so fewer tokens are filtered. Use a random tag suffix for each request. Input tags are <b>not supported</b> with the <code>ApplyGuardrail</code> API.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp01.html">GENCOST03-BP01</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-optimize.html">Optimize a prompt</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp04.html">GENCOST03-BP04</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.1 · Response size controls &amp; response limiting</div>
+  <h2>Output tokens cost money too: cap them</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Hard limits (Converse <code>inferenceConfig</code>)</h3>
+      <ul>
+        <li><code>maxTokens</code>: the most tokens the response may contain. If the model reaches it, <code>stopReason</code> is <code>max_tokens</code>, so the answer is cut off.</li>
+        <li><code>stopSequences</code>: strings that make the model stop generating.</li>
+        <li>If you don’t set <code>maxTokens</code>, Bedrock uses a model-specific default. Set it explicitly to match the output you need.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Soft limits (prompt design, GENCOST03-BP02)</h3>
+      <ul>
+        <li>Ask the model to be <b>brief</b> in the prompt.</li>
+        <li>Use a <b>minimal response format</b> when full text isn’t needed, for example “answer <code>True</code> or <code>False</code>” or <code>0</code>/<code>1</code>.</li>
+        <li>This also makes answers more <b>deterministic</b> and easier to parse.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">A word limit in an exam (prompt instruction) plus taking the paper away at the end of the time (<code>maxTokens</code>). You want both.</div>
+  <div class="trap">Setting <code>maxTokens</code> too low saves money but returns cut-off answers. Check for <code>stopReason = max_tokens</code> and size the limit to the real need.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp02.html">GENCOST03-BP02 Control model response length</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Inference using Converse API – inferenceConfig</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InferenceConfiguration.html">InferenceConfiguration</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.1 → 4.1.3 · Tokens and quotas</div>
+  <h2>Why a huge <code>max_tokens</code> causes throttling</h2>
+  <p>Bedrock on-demand quotas are measured in <b>tokens per minute (TPM)</b> and <b>tokens per day</b>. How a request uses quota:</p>
+  <table>
+    <tr><th>Stage</th><th>Quota counted</th></tr>
+    <tr><td><b>1. Request arrives</b> (decides throttling)</td><td>Input tokens + <code>max_tokens</code> are <b>reserved</b></td></tr>
+    <tr><td><b>2. During generation</b></td><td>Unused reserved tokens are released step by step</td></tr>
+    <tr><td><b>3. Request completes</b></td><td><code>InputTokenCount</code> + <code>CacheWriteInputTokens</code> + (<code>OutputTokenCount</code> × <b>burndown rate</b>)</td></tr>
+  </table>
+  <ul>
+    <li><b>Burndown rate</b>: for some models (for example, Anthropic Claude), <b>1 output token uses several tokens of quota</b>. The exact multiplier is on each model card.</li>
+    <li><b>Cache-read tokens don’t count</b> toward the on-demand quota.</li>
+    <li>CloudWatch <code>EstimatedTPMQuotaUsage</code> shows this estimated quota use.</li>
+  </ul>
+  <div class="tip">“We get <code>ThrottlingException</code> but our token dashboards show we are under the quota” → <b>right-size <code>max_tokens</code></b> to the output you expect, ideally per request type, before asking for a quota increase. Also check you aren’t hitting a different limit, such as a requests-per-minute or tokens-per-day quota.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted in Amazon Bedrock</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimize-your-applications-for-scale-and-reliability-on-amazon-bedrock/">Optimize your applications for scale and reliability on Bedrock</a> · <a href="https://aws.amazon.com/blogs/machine-learning/four-amazon-bedrock-inference-choices-that-affect-cost/">Four Bedrock inference choices that affect cost</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Capacity best practices</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.2 · Cost-capability tradeoff</div>
+  <h2>Right-size the model (GENCOST01-BP01)</h2>
+  <div class="flow">
+    <div class="step">1. Set the minimum quality bar</div><div class="arrow">→</div>
+    <div class="step">2. List models that meet it</div><div class="arrow">→</div>
+    <div class="step">3. Pick the cheapest by your cost dimensions</div><div class="arrow">→</div>
+    <div class="step">4. Re-evaluate continuously</div><div class="arrow">↺</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Start small, go bigger only if needed</h3>AWS recommends <b>testing with a smaller model first</b> and increasing size only until quality is acceptable. That gives you the best chance of finding the cheapest model that works.</div>
+    <div class="card b"><h3>Keep right-sizing</h3>New models are released, needs change, and prompts improve. Keep checking smaller, cheaper models against your workload. Right-sizing is an <b>ongoing</b> task, not a one-time choice.</div>
+    <div class="card g"><h3>Define the requirements first</h3><b>Quality floor</b> (measured on a golden evaluation set), <b>cost ceiling</b> (per request or per successful outcome), <b>latency target</b> (p95/p99), and <b>compliance constraints</b>.</div>
+    <div class="card p"><h3>Make a small model good enough</h3><b>Bedrock Model Distillation</b> uses a large <i>teacher</i> model to create synthetic responses and fine-tunes a smaller, faster, cheaper <i>student</i> model for your use case.</div>
+  </div>
+  <div class="trap">“Use the newest and largest model to be safe” is rarely the cost-optimal answer. A larger model can add cost and latency without improving <i>your</i> task.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GENCOST01-BP01 Right-size model selection</a> · <a href="https://aws.amazon.com/blogs/machine-learning/cut-generative-ai-costs-code-for-rules-models-for-judgment/">Cut generative AI costs: code for rules, models for judgment</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-distillation.html">Customize a model with distillation</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.2 · Tiered FM usage by query complexity</div>
+  <h2>Send easy questions to cheap models</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Amazon Bedrock Intelligent Prompt Routing</h3>
+      <ul>
+        <li>A <b>single serverless endpoint</b> that routes requests between models <b>in the same model family</b>.</li>
+        <li>It <b>predicts response quality</b> for each model and each request, then chooses the best combination of quality and cost.</li>
+        <li><b>Default routers</b> (Amazon Nova, Meta Llama) or <b>configured routers</b> with your own models and criteria.</li>
+        <li>You choose a <b>fallback model</b> and a <b>response quality difference</b>. Example: with Nova Lite as the fallback and a 10% difference, it uses Nova Pro only if Nova Pro is predicted to be more than 10% better.</li>
+        <li>The response tells you which model was used.</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Limitations to remember</h3>
+      <ul>
+        <li>Optimized for <b>English prompts only</b>.</li>
+        <li>It <b>can’t learn from your application’s performance data</b>.</li>
+        <li>It may not route well for unique or specialized use cases.</li>
+      </ul>
+      <h3>Alternative: custom routing layer</h3>
+      Break the workload into parts and route simple requests (classification, extraction, formatting) to small models. Send complex reasoning to larger ones, or escalate when confidence is low. Keep checking quality.
+    </div>
+  </div>
+  <div class="analogy">A hospital triage desk: a nurse handles routine cases and sends only complex ones to the specialist.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Understanding intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost01-bp01.html">GENCOST01-BP01</a> · <a href="https://repost.aws/articles/ARdXsMauGTTyCublA_hjzksw/domain-4-cost-management">re:Post – Cost management (tiered routing)</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.2 · Price-to-performance measurement</div>
+  <h2>Measure quality <i>and</i> cost together</h2>
+  <table>
+    <tr><th>Tool</th><th>What it gives you</th></tr>
+    <tr><td><b>Amazon Bedrock Evaluations</b></td><td>Compare candidate models on <b>your own dataset</b>. Automatic metrics (accuracy, robustness, toxicity), LLM-as-a-judge, or human review. Use it to prove a cheaper model meets the quality floor.</td></tr>
+    <tr><td><b>CloudWatch runtime metrics</b></td><td><code>InvocationLatency</code>, <code>TimeToFirstToken</code>, token counts per <code>ModelId</code>. Combine with price per token to get <b>cost per request</b>.</td></tr>
+    <tr><td><b>SageMaker Inference Recommender</b></td><td>For self-hosted models: automated <b>load tests</b> across instance types. It recommends the endpoint configuration with the best performance at the lowest cost. You pay only for the instances used during the test.</td></tr>
+  </table>
+  <h3>Useful price-performance formulas</h3>
+  <ul>
+    <li><b>Cost per request</b> ≈ input tokens × input price + output tokens × output price (plus cache rates if used).</li>
+    <li><b>Cost per successful outcome</b> = total cost ÷ number of acceptable answers. A cheap model that fails often may cost more per good answer.</li>
+  </ul>
+  <div class="tip">Exam pattern: “choose the most cost-effective model that still meets the accuracy requirement” → run an <b>evaluation on your own data</b> across several model sizes, then pick the <b>cheapest one that passes</b>.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/bedrock/faqs/">Bedrock FAQs – Model Evaluation</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html">LLM as a judge</a> · <a href="https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/">Effective cost optimization strategies</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/inference-recommender.html">SageMaker Inference Recommender</a> · <a href="https://aws.amazon.com/blogs/machine-learning/cut-generative-ai-costs-code-for-rules-models-for-judgment/">Cut generative AI costs</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.2 · Efficient inference patterns</div>
+  <h2>Pick the cheapest way to call the model</h2>
+  <table>
+    <tr><th>Option</th><th>What it is</th><th>Use when…</th></tr>
+    <tr><td><b>Standard tier</b> (default)</td><td>Pay per token, no commitment. Used when <code>service_tier</code> is missing or <code>default</code></td><td>Everyday workloads</td></tr>
+    <tr><td><b>Flex tier</b></td><td>Lower price, but requests may take longer</td><td>Can tolerate more latency: evaluations, summarization, agentic workflows</td></tr>
+    <tr><td><b>Priority tier</b></td><td>Fastest responses at a higher price. Processed before Standard and Flex</td><td>Mission-critical, customer-facing workloads</td></tr>
+    <tr><td><b>Reserved tier</b></td><td>Reserved tokens-per-minute capacity, 1 or 3 months, fixed price billed monthly. Extra traffic overflows to Standard. Targets 99.5% uptime</td><td>Predictable, mission-critical workloads</td></tr>
+    <tr><td><b>Batch inference</b></td><td>Asynchronous jobs with input and output in S3. Select models are about <b>50% cheaper than on-demand</b></td><td>No need for real-time results</td></tr>
+    <tr><td><b>Provisioned Throughput</b></td><td>Dedicated model units billed hourly</td><td>Steady high volume or custom models (see 4.1.3)</td></tr>
+  </table>
+  <ul>
+    <li>You can choose the tier <b>per request</b>. Priority, Standard and Flex <b>share</b> the on-demand quota. Reserved capacity is separate.</li>
+    <li>CloudWatch dimension <code>ResolvedServiceTier</code> shows which tier <i>actually</i> handled the request.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers for optimizing performance and cost</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost02-bp01.html">GENCOST02-BP01</a> · <a href="https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/">Effective cost optimization strategies for Amazon Bedrock</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.3 · Batching strategies</div>
+  <h2>Amazon Bedrock batch inference</h2>
+  <div class="flow">
+    <div class="step">Write JSONL records<br><span class="muted" style="font-weight:400">recordId + modelInput</span></div><div class="arrow">→</div>
+    <div class="step">Upload to S3</div><div class="arrow">→</div>
+    <div class="step"><code>CreateModelInvocationJob</code></div><div class="arrow">→</div>
+    <div class="step">EventBridge state-change event</div><div class="arrow">→</div>
+    <div class="step">Read outputs from S3</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Facts</h3>
+      <ul>
+        <li>Input can use the <code>InvokeModel</code> <b>or</b> <code>Converse</code> format.</li>
+        <li>Each job needs a <b>minimum number of records</b>. Concurrency is limited by <b>quotas per model and Region</b>.</li>
+        <li>Use <b>EventBridge</b> notifications instead of polling for job status.</li>
+        <li>Good for embeddings, entity extraction, summarization, classification, and LLM-as-judge evaluations.</li>
+      </ul>
+    </div>
+    <div class="card r"><h3>Limits (common traps)</h3>
+      <ul>
+        <li><b>Not supported for provisioned models.</b></li>
+        <li><b>No tool calling with the <code>Converse</code> invocation type</b>. For tool calling, use the <code>InvokeModel</code> type with the native request format.</li>
+        <li><b>Prompt caching isn’t supported</b> with the batch inference API.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">AWS example: instead of generating product descriptions when users view a page, pre-generate them in a <b>nightly batch job</b> and store the results. Same quality, much lower cost.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Process multiple prompts with batch inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-data.html">Format batch inference data</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/">Effective cost optimization strategies</a> · <a href="https://aws.amazon.com/blogs/machine-learning/automate-amazon-bedrock-batch-inference-building-a-scalable-and-efficient-pipeline/">Automate Bedrock batch inference</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.3 · Capacity planning &amp; provisioned throughput optimization</div>
+  <h2>Provisioned Throughput (PT) in Amazon Bedrock</h2>
+  <div class="grid2">
+    <div class="card o"><h3>How it works</h3>
+      <ul>
+        <li>You buy <b>Model Units (MUs)</b>. Each MU provides a set number of <b>input and output tokens per minute</b> for that model.</li>
+        <li><b>Billed hourly</b> until you delete it, whether you use it or not.</li>
+        <li>Commitment options: <b>none</b> (delete anytime), <b>1 month</b> or <b>6 months</b>. Longer commitment means a lower hourly price.</li>
+        <li>Available for base models and custom models. Custom models cost the same as their base model.</li>
+        <li>For MU throughput details, pricing per MU and limit increases, contact your AWS account manager.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Optimizing it (GENCOST02-BP01)</h3>
+      <ul>
+        <li><b>Validate with a short or no-commitment purchase first</b> so you don’t over-provision.</li>
+        <li>If PT clearly helps, a <b>6-month</b> plan usually has a lower unit cost than renewing month by month.</li>
+        <li>Size MUs from real usage: CloudWatch <code>InputTokenCount</code> / <code>OutputTokenCount</code> at peak.</li>
+        <li>For Reserved tier sizing, add <code>InputTokenCount</code> and <code>CacheWriteInputTokens</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">On-demand is a taxi: pay per trip and nothing when you don’t ride. Provisioned Throughput is leasing a car: cheaper per km only if you drive it a lot, and you pay the lease even when it’s parked.</div>
+  <div class="trap">Buying a long PT commitment for <b>spiky or unpredictable</b> traffic leaves you paying for idle capacity. On-demand or Flex fits better.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html">Provisioned Throughput</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost02-bp01.html">GENCOST02-BP01</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers – Reserved</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.3 · Utilization monitoring</div>
+  <h2>Bedrock CloudWatch metrics to watch</h2>
+  <table>
+    <tr><th>Metric (<code>AWS/Bedrock</code>)</th><th>Use it for</th></tr>
+    <tr><td><code>Invocations</code></td><td>Request volume (accepted requests; throttled ones are <b>not</b> counted)</td></tr>
+    <tr><td><code>InputTokenCount</code> / <code>OutputTokenCount</code></td><td>Token use and cost trends. Input for PT sizing</td></tr>
+    <tr><td><code>CacheReadInputTokenCount</code> / <code>CacheWriteInputTokenCount</code></td><td>Is prompt caching working?</td></tr>
+    <tr><td><code>InvocationThrottles</code></td><td>Capacity problems. Alarm on this</td></tr>
+    <tr><td><code>InvocationLatency</code> / <code>TimeToFirstToken</code></td><td>End-to-end latency / streaming responsiveness</td></tr>
+    <tr><td><code>EstimatedTPMQuotaUsage</code></td><td>How close you are to the TPM quota (includes burndown)</td></tr>
+    <tr><td><code>InvocationClientErrors</code> / <code>InvocationServerErrors</code></td><td>Client-side vs service-side error rates</td></tr>
+  </table>
+  <ul>
+    <li>Use <b>CloudWatch anomaly detection</b> for sudden token spikes, or a static alarm (for example, on <code>InputTokenCount</code> Sum per 5 minutes) that notifies through SNS.</li>
+    <li>Filter by the <code>ModelId</code> dimension to compare models. Use application inference profiles for per-team views.</li>
+  </ul>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Monitor bedrock-runtime inference using CloudWatch metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a href="https://repost.aws/articles/AR_gbMkpbaTJOwRyCpqGf6uA/analyze-amazon-bedrock-cost-spikes-with-aws-devops-agent">re:Post – Cost spike alarms</a> · <a href="https://aws.amazon.com/blogs/mt/monitoring-generative-ai-applications-using-amazon-bedrock-and-amazon-cloudwatch-integration/">Monitoring GenAI apps with CloudWatch</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.3 · Auto-scaling configurations</div>
+  <h2>Auto scaling self-hosted FMs on SageMaker AI</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Scale on concurrency, not just invocations</h3>
+      <ul>
+        <li>Target-tracking policy with <b>high-resolution</b> metrics: <code>ConcurrentRequestsPerModel</code> (per model container) or <code>ConcurrentRequestsPerCopy</code> (per inference component).</li>
+        <li>They emit data <b>every 10 seconds</b>, while standard metrics such as <code>InvocationsPerInstance</code> emit every minute. This lets you <b>scale out faster</b>. Scale-in speed doesn’t change.</li>
+        <li>For streaming responses, a request counts until the <b>last token</b> is sent.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Scale to zero to stop paying for idle</h3>
+      <ul>
+        <li>Possible only for endpoints that host <b>inference components</b>, with <code>MinInstanceCount = 0</code>.</li>
+        <li>Register the component with <code>min-capacity 0</code>. To scale back out from zero, use a <b>step scaling</b> policy triggered by a CloudWatch alarm.</li>
+        <li>Trade-off: provisioning takes <b>several minutes</b>, and requests fail until an instance is ready.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card g" style="margin-top:16px"><h3>Asynchronous endpoints</h3>Scale on the queue: a target-tracking policy on <code>ApproximateBacklogSizePerInstance</code>.</div>
+  <div class="tip">“LLM endpoint scales too slowly during traffic bursts” → use target tracking on the <b>high-resolution concurrency</b> metric.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">Define a scaling policy</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html">Scale an endpoint to zero instances</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/async-inference-autoscale.html">Autoscale an asynchronous endpoint</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.3 · Maximize resource utilization</div>
+  <h2>Get more out of every GPU you pay for</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Inference components (SageMaker AI)</h3>Host <b>multiple models on one endpoint</b>. Set CPU, accelerators and memory per model, scale each model’s copies separately, and update models independently. A copy scaled to zero frees room for another model.</div>
+    <div class="card b"><h3>Right-size the instance (GENCOST02-BP02)</h3>Use the <b>smallest instance that meets performance goals</b>. Use <b>Inference Recommender</b> before you commit to reserved compute.</div>
+    <div class="card g"><h3>Commit or switch off</h3>For predictable usage, <b>shut down</b> hosting instances outside relevant hours. Use <b>Savings Plans</b> or <b>Reserved Instances</b> for steady hosted endpoints.</div>
+    <div class="card p"><h3>Lighter models</h3><b>Quantization</b> and <b>LoRA adaptation</b> lower inference resource use. SageMaker AI inference optimization also offers speculative decoding and compilation.</div>
+  </div>
+  <div class="analogy">A shared kitchen: instead of renting one restaurant per dish (one endpoint per model), several chefs share one kitchen and each gets the space they need (inference components).</div>
+  <div class="trap">Self-hosting “to save money” with low or spiky traffic: you pay for uptime. AWS says a managed or serverless option is <b>often more cost-effective</b> once you count total cost of ownership.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-deploy-models.html">Deploy models for real-time inference – Inference components</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost02-bp02.html">GENCOST02-BP02</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gensus03-bp01.html">GENSUS03-BP01</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/inference-recommender.html">Inference Recommender</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.4 · Intelligent caching</div>
+  <h2>Four caching layers: know which one solves which problem</h2>
+  <table>
+    <tr><th>Layer</th><th>What is reused</th><th>Model still called?</th><th>AWS building blocks</th></tr>
+    <tr><td><b>Prompt caching</b></td><td>Processing of a long, <i>identical prompt prefix</i></td><td><b>Yes</b>, but cached input is cheaper and faster</td><td>Bedrock prompt caching</td></tr>
+    <tr><td><b>Exact-match request-response cache</b> (hashing / fingerprinting)</td><td>The whole response for an <i>identical</i> request</td><td><b>No</b>, on a hit</td><td>ElastiCache (Valkey/Redis OSS), DynamoDB (with TTL)</td></tr>
+    <tr><td><b>Semantic cache</b></td><td>The response for a <i>similar-meaning</i> request</td><td><b>No</b>, on a hit</td><td>ElastiCache for Valkey vector search, MemoryDB, OpenSearch</td></tr>
+    <tr><td><b>Edge cache</b></td><td>Already-generated content close to users</td><td><b>No</b>, and the request doesn’t even reach your origin</td><td>Amazon CloudFront (+ Lambda@Edge)</td></tr>
+  </table>
+  <div class="analogy">Prompt caching = the chef has already chopped the vegetables (prep reused, dish still cooked). Response caching = the dish is already plated and waiting (no cooking at all).</div>
+  <div class="tip">You can <b>combine layers</b>: for example, check a cheap exact-match cache first, then a semantic cache, and only then call the FM (with prompt caching on the static prefix).</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/database/optimize-llm-response-costs-and-latency-with-effective-caching/">Optimize LLM response costs and latency with effective caching</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html">ElastiCache semantic caching</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-architecting.html">Architecting GenAI apps for production</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.4 · Prompt caching</div>
+  <h2>Amazon Bedrock prompt caching</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Two types</h3>
+      <ul>
+        <li><b>Implicit</b>: automatic, no cache controls needed, <b>best effort</b>.</li>
+        <li><b>Explicit</b>: you add <b>cache checkpoints</b> that mark the prefix to cache (in <code>system</code>, <code>messages</code> and/or <code>tools</code>, depending on the model).</li>
+        <li>Supported through Converse/ConverseStream, InvokeModel(WithResponseStream), and Prompt management. Works with cross-Region inference, though high demand can cause more cache writes.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Rules</h3>
+      <ul>
+        <li>Minimum prefix size per checkpoint: currently <b>512 to 4,096 tokens</b>, depending on the model. Below the minimum, the request still succeeds but <b>nothing is cached</b>.</li>
+        <li><b>TTL</b> resets on every cache hit. Many models use <b>5 minutes</b>, and some support <b>1 hour</b>. Check the model card.</li>
+        <li><b>On-demand only</b>. Not supported with batch inference.</li>
+        <li>Even when eligible, a <b>cache hit isn’t guaranteed</b>. Check the cache fields in the response.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Billing: three input rates</h3>
+  <p><b>Cache write</b> (can be <i>higher</i> than normal input, depending on the model) · <b>Cache read</b> (reduced rate) · <b>Everything else</b> (standard input rate).</p>
+  <div class="tip">Put <b>static content first</b> (system prompt, tool definitions, documents) and <b>dynamic content last</b> (the user’s question). Any change in the prefix causes a cache miss.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching for faster model inference</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp03.html">GENCOST03-BP03</a> · <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Improve Bedrock performance</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.4 · Result fingerprinting &amp; deterministic request hashing</div>
+  <h2>Exact-match caching: same request → same answer</h2>
+  <div class="flow">
+    <div class="step">Normalize request<br><span class="muted" style="font-weight:400">model ID, prompt, params</span></div><div class="arrow">→</div>
+    <div class="step">Hash → cache key<br><span class="muted" style="font-weight:400">the “fingerprint”</span></div><div class="arrow">→</div>
+    <div class="step">Lookup in ElastiCache / DynamoDB</div><div class="arrow">→</div>
+    <div class="step">Hit: return<br>Miss: call FM, store with TTL</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>When to use it</h3>AWS: use request-response caching when <b>identical requests (prompt and other parameters)</b> consistently produce identical responses, such as pre-computed answers or static information. On a hit, the LLM is <b>skipped completely</b>.</div>
+    <div class="card b"><h3>Bonus: consistency</h3>LLMs can produce slightly different outputs even with deterministic settings. A cache returns <b>exactly the same output</b> for the same input, which is useful for enterprise and repeatable workflows.</div>
+  </div>
+  <h3>Keeping it fresh</h3>
+  <ul>
+    <li><b>TTL</b> based on how often the data changes: minutes for volatile data, days for reference data. ElastiCache and DynamoDB TTL support this natively.</li>
+    <li>Add <b>random jitter</b> to TTLs so many entries don’t expire at once and flood the model, which could cause throttling.</li>
+    <li><b>Proactive invalidation</b>: delete affected entries when the knowledge base changes (Valkey <code>UNLINK</code>, DynamoDB <code>DeleteItem</code>).</li>
+    <li><b>Keep caches separate</b> per context or tenant so users never see another tenant’s answers.</li>
+  </ul>
+  <p class="muted">The hash-as-key design is a standard implementation of the exact-matching strategy AWS describes. It isn’t a single named AWS feature.</p>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/database/optimize-llm-response-costs-and-latency-with-effective-caching/">Optimize LLM response costs and latency with effective caching</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.4 · Semantic caching</div>
+  <h2>Semantic caching with ElastiCache for Valkey</h2>
+  <div class="flow">
+    <div class="step">User prompt</div><div class="arrow">→</div>
+    <div class="step">Embed<br><span class="muted" style="font-weight:400">e.g. Titan Text Embeddings V2</span></div><div class="arrow">→</div>
+    <div class="step">Vector search in Valkey</div><div class="arrow">→</div>
+    <div class="step">Similar enough (within threshold)?<br>Yes → cached answer</div><div class="arrow">→</div>
+    <div class="step">No → RAG + FM, then store</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Why ElastiCache for Valkey</h3>
+      <ul>
+        <li>Vector search latency <b>as low as microseconds</b> with up to 99% recall.</li>
+        <li>HNSW and FLAT indexes. COSINE, Euclidean or inner-product distance.</li>
+        <li>Built-in TTL and eviction (<code>allkeys-lru</code>) for a fast-changing set of hot entries.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Best practices</h3>
+      <ul>
+        <li>Cache <b>stable</b> answers, such as product facts. Send <b>real-time</b> queries (inventory, order status) straight to the LLM or source system.</li>
+        <li>Use <b>tag/numeric filters</b> (product ID, Region, user segment) to make hits more relevant.</li>
+        <li>Multi-turn chats: embed the current message plus the key context, <b>not the whole raw conversation</b>.</li>
+        <li>Choose the TTL by how often the data changes, and add jitter.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">The similarity threshold is a trade-off. Too loose returns <b>wrong answers</b> for questions that are only similar. Too strict means few hits and little saving. Embedding every query also <b>adds cost</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html">ElastiCache for Valkey semantic caching</a> · <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching-why-elasticache.html">Why ElastiCache for semantic caching</a> · <a href="https://docs.aws.amazon.com/solutions/semantic-caching-for-generative-ai-applications-using-amazon-elasticache-for-valkey/">Guidance: Semantic caching with ElastiCache</a> · <a href="https://aws.amazon.com/blogs/database/lower-cost-and-latency-for-ai-using-amazon-elasticache-as-a-semantic-cache-with-amazon-bedrock/">Semantic cache with Bedrock (blog)</a> · <a href="https://aws.amazon.com/blogs/database/optimize-llm-response-costs-and-latency-with-effective-caching/">Effective caching</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 4.1.4 · Edge caching</div>
+  <h2>Edge caching with Amazon CloudFront</h2>
+  <div class="grid2">
+    <div class="card o"><h3>How CloudFront decides on a hit</h3>
+      <ul>
+        <li>It builds a <b>cache key</b> from the URL path plus the query strings, headers and cookies you choose in a <b>cache policy</b>.</li>
+        <li>Same cache key + valid object at the edge location → served from the <b>edge</b>: lower origin load, lower latency.</li>
+        <li>Put <b>only the values that change the response</b> in the cache key to increase the hit ratio.</li>
+        <li>The cache policy also sets minimum, default and maximum TTL.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>How it fits GenAI</h3>
+      <ul>
+        <li>Serve <b>pre-generated</b> FM content (for example, nightly batch-generated product descriptions stored in S3) through CloudFront, so it is generated once and served many times.</li>
+        <li>Expose repeatable, cacheable lookups as <b>GET</b> requests with a well-designed cache key.</li>
+        <li><b>Lambda@Edge</b> can run logic at edge locations, for example to adjust the cache key.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">CloudFront <b>doesn’t cache responses to POST</b> (or PUT/PATCH/DELETE). A typical chat API that sends prompts in a POST body won’t be cached at the edge. Cache it in the app layer (exact-match or semantic cache) instead.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html">Understand the cache key</a> · <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html">Cache behavior settings – Cached HTTP methods</a> · <a href="https://aws.amazon.com/cloudfront/faqs/">CloudFront FAQs</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-serverless/edge-ai.html">Edge AI and global inference distribution</a> · <a href="https://aws.amazon.com/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/">Effective cost optimization (pre-generate content)</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>Requirement / symptom in the question</th><th>Likely answer</th></tr>
+    <tr><td>Estimate the cost of a prompt before sending it</td><td><code>CountTokens</code> API (free, model-specific)</td></tr>
+    <tr><td>Charge back Bedrock spend per team or tenant</td><td>Application inference profiles + cost allocation tags</td></tr>
+    <tr><td>Long chats → input tokens keep growing</td><td>Sliding-window or summarizing history; limit Q&amp;A pairs</td></tr>
+    <tr><td>RAG prompts are huge</td><td>Tune <code>numberOfResults</code> and chunk size, tested for accuracy</td></tr>
+    <tr><td>Responses are too long or expensive</td><td><code>maxTokens</code> + “be concise” + minimal response format</td></tr>
+    <tr><td>Throttled although dashboards show low usage</td><td>Right-size <code>max_tokens</code> (quota reservation + burndown)</td></tr>
+    <tr><td>Mix of simple and complex questions, same model family</td><td>Bedrock Intelligent Prompt Routing</td></tr>
+    <tr><td>Big model too expensive, small model not accurate enough</td><td>Bedrock Model Distillation</td></tr>
+    <tr><td>Bulk, not time-sensitive</td><td>Batch inference (~50% cheaper on select models)</td></tr>
+    <tr><td>Can tolerate more latency, want a lower per-token price</td><td>Flex service tier</td></tr>
+    <tr><td>Steady high volume or a custom model, guaranteed throughput</td><td>Provisioned Throughput (test short, then commit)</td></tr>
+    <tr><td>Same long system prompt or document in every call</td><td>Prompt caching (static first, checkpoints)</td></tr>
+    <tr><td>Users ask the same thing in different words</td><td>Semantic cache (ElastiCache for Valkey vector search)</td></tr>
+    <tr><td>Exactly repeated requests, answers must be identical</td><td>Hash-keyed request-response cache with TTL</td></tr>
+    <tr><td>Global users, pre-generated content</td><td>CloudFront edge caching</td></tr>
+    <tr><td>Many self-hosted models, low utilization</td><td>SageMaker inference components (+ scale to zero)</td></tr>
+  </table>
+  <div class="src">Sources: see the individual topic slides (Bedrock User Guide, GenAI Lens GENCOST, SageMaker AI, ElastiCache and CloudFront developer guides).</div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Exam strategy</div>
+  <h2>Common traps in Task 4.1 questions</h2>
+  <div class="trap">Expecting prompt caching to work in <b>batch inference</b>. It doesn’t; prompt caching is on-demand only.</div>
+  <div class="trap">Using prompt caching for a prefix <b>below the model’s minimum tokens</b>, or putting the <b>dynamic</b> user question <i>before</i> the static content. Either way you get no cache hits.</div>
+  <div class="trap">Thinking prompt caching skips the model. It doesn’t. Only <b>response</b> caches (exact-match or semantic) avoid the FM call.</div>
+  <div class="trap">Using Intelligent Prompt Routing across <b>different model families</b> or for non-English prompts. It routes within one family and is optimized for English.</div>
+  <div class="trap">Buying a long <b>Provisioned Throughput</b> commitment for spiky traffic, or before checking that it helps.</div>
+  <div class="trap">Using batch inference with <b>provisioned models</b>, or with Converse-format <b>tool calls</b>.</div>
+  <div class="trap">Expecting CloudFront to cache <b>POST</b> chat requests.</div>
+  <div class="trap">Using a very large <code>max_tokens</code> “just in case”. It reserves quota and causes throttling.</div>
+  <div class="trap">Using a semantic cache for real-time data (inventory, order status) or with a loose similarity threshold. Users get stale or wrong answers.</div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost02-bp01.html">GENCOST02-BP01</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Batch inference</a> · <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html">CloudFront cached methods</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a href="https://aws.amazon.com/blogs/database/lower-cost-and-latency-for-ai-using-amazon-elasticache-as-a-semantic-cache-with-amazon-bedrock/">Semantic cache best practices</a></div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A legal assistant on Amazon Bedrock sends the same 20,000-token contract with every follow-up question a user asks in a session. Costs and latency are high. What is the MOST effective change?
+    <ul class="opts">
+      <li>A. Move the workload to Bedrock batch inference</li>
+      <li>B. Enable prompt caching with a checkpoint after the contract, placing the contract before the user’s question</li>
+      <li>C. Add a CloudFront distribution in front of the chat API</li>
+      <li>D. Increase <code>maxTokens</code> so the model answers in one turn</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. A long, repeated, static prefix is the classic prompt-caching case. Cache reads are billed at a reduced rate and skip recomputation. Batch is for offline jobs and doesn’t support prompt caching. CloudFront doesn’t cache POST chat calls. A larger <code>maxTokens</code> doesn’t reduce input cost.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>2.</b> A support chatbot gets many questions that mean the same thing but are worded differently (“reset my password” / “I forgot my password”). The team wants to avoid calling the FM for these.
+    <ul class="opts">
+      <li>A. Bedrock prompt caching</li>
+      <li>B. An exact-match cache keyed on a SHA-256 hash of the prompt</li>
+      <li>C. Increase the Knowledge Base <code>numberOfResults</code></li>
+      <li>D. A semantic cache using embeddings and vector search in ElastiCache for Valkey</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. A semantic cache matches on <i>meaning</i> using embeddings and returns the cached answer without calling the FM. An exact hash only matches identical text. Prompt caching still calls the model. More RAG results adds tokens.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> An app gets <code>ThrottlingException</code> errors on Bedrock even though CloudWatch shows actual input + output tokens well below the TPM quota. Each request sets <code>max_tokens</code> to 32,000 but typically generates about 500 tokens.
+    <ul class="opts">
+      <li>A. Right-size <code>max_tokens</code> to the expected output length</li>
+      <li>B. Immediately request a quota increase</li>
+      <li>C. Switch to the Priority service tier</li>
+      <li>D. Turn off model invocation logging</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Bedrock reserves input + <code>max_tokens</code> when a request arrives, so oversized values use up the TPM quota and cause throttling. Priority is about latency and shares the same on-demand quota. Logging doesn’t affect quotas.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html">ElastiCache semantic caching</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="2">
+    <b>4.</b> A company’s English-language assistant uses one Amazon Nova model for every request. Most requests are simple, but some need deeper reasoning. They want to cut cost without hurting quality and without writing routing logic.
+    <ul class="opts">
+      <li>A. Always use the largest Nova model</li>
+      <li>B. Bedrock batch inference for all requests</li>
+      <li>C. Bedrock Intelligent Prompt Routing with a smaller Nova model as fallback and a response quality difference threshold</li>
+      <li>D. Provisioned Throughput with a 6-month commitment</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Intelligent Prompt Routing predicts response quality per request and routes within one model family. It uses the larger model only when it is predicted to be better by more than your threshold. No custom orchestration is needed.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> A team hosts 12 fine-tuned open-weight LLMs on separate SageMaker AI real-time endpoints. Most models get traffic only a few hours a day, and GPU utilization is low.
+    <ul class="opts">
+      <li>A. Move each model to SageMaker Serverless Inference with GPUs</li>
+      <li>B. Consolidate the models as inference components on a shared endpoint, with per-model auto scaling that can scale copies to zero</li>
+      <li>C. Buy Savings Plans for all 12 endpoints at current size</li>
+      <li>D. Add CloudFront in front of the endpoints</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Inference components put multiple models on shared infrastructure, scale each model separately, and can scale to zero (accepting cold starts). Serverless Inference has no GPUs. Committing to over-provisioned endpoints locks in waste.</div>
+  </div>
+  <div class="q" data-correct="3">
+    <b>6.</b> An analytics team must summarize 3 million archived call transcripts by next week at the lowest cost. Some records include tool definitions (<code>toolConfig</code>) in the Converse format.
+    <ul class="opts">
+      <li>A. Call the Converse API in a loop using the Priority tier</li>
+      <li>B. Create a batch inference job with the Converse invocation type, keeping <code>toolConfig</code></li>
+      <li>C. Buy Provisioned Throughput and run batch inference on the provisioned model</li>
+      <li>D. Create a batch inference job with the InvokeModel invocation type, formatting each record in the model’s native request format</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. Batch inference is the low-cost, offline option (about 50% cheaper on select models). Tool calling isn’t supported with the Converse invocation type in batch, so use InvokeModel format. Batch isn’t supported for provisioned models, and Priority costs more.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-deploy-models.html">Inference components</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html">Scale to zero</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html">Serverless Inference feature exclusions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Batch inference</a></div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid2">
+    <div class="card o"><h3>4.1.1 Token efficiency</h3>
+      <ul>
+        <li>Estimate with <code>CountTokens</code>. Track with response <code>usage</code>, CloudWatch, invocation logs and app inference profiles</li>
+        <li>Trim prompts, tune RAG chunks, prune or summarize history</li>
+        <li>Cap output: <code>maxTokens</code>, stop sequences, concise formats</li>
+        <li>Right-size <code>max_tokens</code> to avoid throttling</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>4.1.2 Model selection</h3>
+      <ul>
+        <li>Start small, scale up only until quality is met</li>
+        <li>Route by complexity (Intelligent Prompt Routing / custom router)</li>
+        <li>Measure on your data: Evaluations, cost per successful outcome</li>
+        <li>Choose the tier: Flex / Standard / Priority / Reserved / batch</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>4.1.3 Throughput &amp; utilization</h3>
+      <ul>
+        <li>Batch for offline work (S3 in/out, EventBridge)</li>
+        <li>PT: model units, hourly billing; test short, then commit</li>
+        <li>Monitor tokens, throttles, latency, quota usage</li>
+        <li>SageMaker: concurrency-based scaling, inference components, scale to zero</li>
+      </ul>
+    </div>
+    <div class="card p"><h3>4.1.4 Caching</h3>
+      <ul>
+        <li>Prompt caching: static first, min tokens, TTL, on-demand only</li>
+        <li>Exact-match hash cache: identical requests, TTL + jitter</li>
+        <li>Semantic cache: similar meaning, Valkey vector search</li>
+        <li>Edge: CloudFront for cacheable GET and pre-generated content</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html">AWS Well-Architected Generative AI Lens – Cost optimization (GENCOST01–03)</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Bedrock prompt caching</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html">Provisioned Throughput</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Batch inference</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html">CountTokens</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html">ElastiCache semantic caching</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">SageMaker auto scaling policies</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html">CloudFront cache key</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>

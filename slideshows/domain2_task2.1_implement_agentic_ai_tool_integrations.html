@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain 2 · Task 2.1 — Implement agentic AI solutions and tool integrations</title>
+<style>
+  :root {
+    --bg: #0f1724;
+    --panel: #16202f;
+    --panel2: #1d2a3d;
+    --ink: #e8eef6;
+    --muted: #9fb0c6;
+    --orange: #ff9900;
+    --blue: #4ea8ff;
+    --green: #3ecf8e;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .deck { position: relative; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 48px 72px 90px; display: none; overflow-y: auto; }
+  .slide.active { display: block; animation: fade .25s ease-in; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+  h1 { font-size: 2.6rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 6px; color: var(--orange); }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--blue); }
+  .kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; margin-bottom: 18px; }
+  p, li { font-size: 1.08rem; line-height: 1.55; }
+  li { margin: 4px 0; }
+  code { background: #0b1220; padding: 1px 6px; border-radius: 4px; color: #ffd27a; font-size: .95em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; }
+  .card.o { border-left: 5px solid var(--orange); }
+  .card.b { border-left: 5px solid var(--blue); }
+  .card.g { border-left: 5px solid var(--green); }
+  .card.r { border-left: 5px solid var(--red); }
+  .card.p { border-left: 5px solid var(--purple); }
+  .tip { background: #10291f; border: 1px solid #1f5c43; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .tip::before { content: "💡 Exam tip: "; font-weight: 700; color: var(--green); }
+  .trap { background: #2b1515; border: 1px solid #6b2a2a; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .trap::before { content: "⚠️ Trap: "; font-weight: 700; color: var(--red); }
+  .analogy { background: #221b33; border: 1px solid #4b3a75; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+  .analogy::before { content: "🧠 In plain words: "; font-weight: 700; color: var(--purple); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #2a3a52; vertical-align: top; }
+  th { background: var(--panel2); color: var(--orange); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; margin-right: 6px; }
+  .pill.o { background: #3a2a0d; color: var(--orange); }
+  .pill.b { background: #0e2a45; color: var(--blue); }
+  .pill.g { background: #0f2f22; color: var(--green); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .flow .step { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .flow .arrow { color: var(--orange); font-size: 1.4rem; }
+  .src { margin-top: 24px; font-size: .78rem; color: var(--muted); }
+  .src a { color: var(--blue); }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; height: 46px; background: #0b1220; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #1f2b3d; z-index: 10; }
+  .nav button { background: var(--panel2); color: var(--ink); border: 1px solid #33496a; border-radius: 8px;
+    padding: 6px 14px; cursor: pointer; font-size: .95rem; }
+  .nav button:hover { border-color: var(--orange); }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--orange); transition: width .2s; z-index: 10; }
+  .counter { color: var(--muted); font-size: .9rem; }
+  .q { background: var(--panel); border: 1px solid #263449; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .q .opts { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .q .opts li { padding: 6px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .q .opts li:hover { border-color: #33496a; }
+  .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
+  .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .why { display: none; margin-top: 10px; color: var(--muted); }
+  .q.answered .why { display: block; }
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
+  .arch .box { background: var(--panel2); border: 1px solid #33496a; border-radius: 10px; padding: 10px; text-align: center; font-size: .92rem; }
+  .arch .box b { display: block; color: var(--orange); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .big { font-size: 1.25rem; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">AWS Certified Generative AI Developer – Professional · Domain 2</div>
+  <h1>Task 2.1: Implement agentic AI solutions and tool integrations</h1>
+  <p class="big muted">How to build agents that remember, reason step by step, stay inside safe limits, coordinate several models, ask humans when needed, and call tools in a standard way.</p>
+  <div class="grid3" style="margin-top:22px">
+    <div class="card o"><h3>Skill 2.1.1</h3>Autonomous systems with memory &amp; state (Strands Agents, AWS Agent Squad, MCP).</div>
+    <div class="card b"><h3>Skill 2.1.2</h3>Structured reasoning: ReAct &amp; chain-of-thought with AWS Step Functions.</div>
+    <div class="card g"><h3>Skill 2.1.3</h3>Safeguarded workflows: stopping conditions, timeouts, IAM boundaries, circuit breakers.</div>
+    <div class="card p"><h3>Skill 2.1.4</h3>Model coordination: specialized FMs, ensembles, model selection.</div>
+    <div class="card r"><h3>Skill 2.1.5</h3>Human-in-the-loop: Step Functions approvals, API Gateway feedback, human augmentation.</div>
+    <div class="card o"><h3>Skill 2.1.6</h3>Tool integrations: Strands custom behaviours, standard function definitions, Lambda error handling &amp; validation.</div>
+    <div class="card b"><h3>Skill 2.1.7</h3>Model extension with MCP: Lambda (stateless) vs Amazon ECS (complex) servers, MCP client libraries.</div>
+  </div>
+  <p class="muted" style="margin-top:22px">Use ← / → keys (or the buttons below) to navigate.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Big picture</div>
+  <h2>What makes something an “agent”? The agent loop</h2>
+  <p>An agent is an LLM given <b>tools</b>, <b>memory</b> and <b>retrieval</b>, running in a <b>loop</b> until it reaches a stop reason.</p>
+  <div class="flow">
+    <div class="step">Prompt + context + tool descriptions</div><div class="arrow">→</div>
+    <div class="step">Model reasons &amp; picks a tool</div><div class="arrow">→</div>
+    <div class="step">Framework runs the tool</div><div class="arrow">→</div>
+    <div class="step">Result goes back to the model</div><div class="arrow">↺</div>
+    <div class="step">Final answer (stop)</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Dynamic (agentic)</h3>The model decides the next step at run time. Use an agent framework’s orchestration (Strands graph, supervisor, swarm; LangGraph; CrewAI).</div>
+    <div class="card b"><h3>Deterministic (workflow)</h3>The path is known at design time (pipelines, approvals). Use <b>AWS Step Functions</b> (Parallel, Map, Choice, Retry, Catch). Step Functions can also be a hybrid layer that calls agents only where reasoning is needed.</div>
+  </div>
+  <div class="analogy">An agent is like a new employee with a phone list (tools) and a notebook (memory): they think, make a call, read the answer, and repeat until the job is done.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/agentic-ai.html">GenAI Lens – Agentic AI</a> · <a href="https://strandsagents.com/blog/introducing-strands-agents/index.md">Introducing Strands Agents</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf05-bp01.html">Agentic AI Lens – AGENTPERF05-BP01</a></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.1 · Strands Agents</div>
+  <h2>Strands Agents: a model-driven agent SDK</h2>
+  <p>Strands is an open-source SDK from AWS. You give it a <b>model</b>, a <b>prompt</b> and <b>tools</b>; the model plans, reflects and chooses tools inside the agent loop.</p>
+  <h3>Three kinds of state</h3>
+  <table>
+    <tr><th>State</th><th>What it is</th><th>Sent to the model?</th></tr>
+    <tr><td>Conversation history</td><td><code>agent.messages</code> — the user/assistant/tool messages</td><td>Yes (it is the context)</td></tr>
+    <tr><td>Agent state</td><td>Key-value, JSON-serializable data: <code>agent.state.get()/set()</code>; tools can read/write it</td><td><b>No</b> — kept outside the context</td></tr>
+    <tr><td>Invocation state</td><td>Data passed for one single invocation (e.g. request config)</td><td>No</td></tr>
+  </table>
+  <div class="tip">“Keep a user ID / shopping cart available to tools without spending tokens” → <b>agent state</b>, not the conversation history.</div>
+  <div class="src">Sources: <a href="https://strandsagents.com/docs/user-guide/sdk/agents/state/index.md">Strands – State</a> · <a href="https://strandsagents.com/blog/introducing-strands-agents/index.md">Introducing Strands Agents</a></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.1 · Memory</div>
+  <h2>Short-term context, sessions and long-term memory</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Context management (Strands)</h3>
+      <ul>
+        <li><b>Sliding window</b> (default) — keep the last N messages</li>
+        <li><b>Summarizing</b> — summarize older messages</li>
+        <li><b>Null</b> — no trimming</li>
+      </ul>
+      <p class="muted">Newer Python/TypeScript SDKs replace “conversation managers” with a <code>context_manager</code> parameter.</p>
+    </div>
+    <div class="card b"><h3>Sessions (Strands)</h3>A <b>session manager</b> saves and restores conversation + agent state (e.g. to files or Amazon S3), so an agent can continue after a restart. In Graph/Swarm, only the orchestrator gets the session manager.</div>
+    <div class="card g"><h3>Amazon Bedrock AgentCore Memory</h3>
+      <ul>
+        <li><b>Short-term</b>: turn-by-turn events in a session</li>
+        <li><b>Long-term</b>: insights extracted <i>asynchronously</i> across sessions</li>
+        <li>Built-in strategies: <b>semantic</b>, <b>user preference</b>, <b>summary</b>, <b>episodic</b> (+ custom)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">Short-term memory is today’s sticky notes; long-term memory is the customer file that survives until next month’s call.</div>
+  <div class="tip">“Remember a customer’s preferences across separate sessions” → <b>AgentCore Memory long-term</b> (user preference strategy). “Continue the same chat after a crash” → <b>session persistence</b>.</div>
+  <div class="src">Sources: <a href="https://strandsagents.com/docs/user-guide/sdk/agents/conversation-management/index.md">Strands – Conversation management</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/agents/session-management/index.md">Strands – Session management</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html">AgentCore Memory</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-strategies.html">Built-in memory strategies</a></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.1 · Multi-agent systems</div>
+  <h2>Multi-agent patterns: Strands and AWS Agent Squad</h2>
+  <div class="grid3">
+    <div class="card o"><h3>Agents as tools</h3>Hub-and-spoke: an orchestrator agent calls specialist agents as if they were tools, and gets their results back.</div>
+    <div class="card b"><h3>Graph</h3>A directed graph with explicit edges — a flow “you can draw on a whiteboard”. Good when the order of steps is known.</div>
+    <div class="card g"><h3>Swarm</h3>Agents hand off control to each other autonomously and share context. Built-in limits: <code>max_handoffs</code>, <code>max_iterations</code>, <code>execution_timeout</code>, <code>node_timeout</code>, ping-pong detection.</div>
+  </div>
+  <div class="grid2">
+    <div class="card p"><h3>AWS Agent Squad</h3>Open-source framework (AWS Labs, Python &amp; TypeScript). A <b>classifier</b> (often an LLM) routes each request to the best agent and keeps conversation context; a <b>SupervisorAgent</b> coordinates a team using “agent-as-tools”.</div>
+    <div class="card r"><h3>Amazon Bedrock Agents → “Agents Classic”</h3>Bedrock Agents (incl. supervisor multi-agent collaboration) is now <b>Agents Classic</b>, in <b>maintenance mode</b> and not open to new customers from July 30, 2026. AWS recommends <b>Amazon Bedrock AgentCore</b> (managed harness or code-defined agents).</div>
+  </div>
+  <div class="trap">Swarm handoff is a <b>full transfer of control</b>; agents-as-tools returns the result to the caller. Don’t mix them up.</div>
+  <div class="src">Sources: <a href="https://strandsagents.com/docs/learning/multi-agent-patterns-agents-as-tools/index.md">Strands – Multi-agent patterns</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/multi-agent/swarm/index.md">Strands – Swarm</a> · <a href="https://strandsagents.com/docs/learning/multi-agent-patterns-agent-swarms/index.md">Strands – Agent swarms</a> · <a href="https://aws.amazon.com/smart-business/resources-for-smb/ai-agent-framework/">AWS – Agent Squad</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html">Bedrock Agents Classic maintenance mode</a></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.1 / 2.1.7 · MCP basics</div>
+  <h2>Model Context Protocol (MCP) in one slide</h2>
+  <p>MCP is an open protocol (from Anthropic) that gives models a <b>standard way to discover and call tools</b>. Messages use <b>JSON-RPC 2.0</b>.</p>
+  <div class="arch">
+    <div class="box"><b>Host</b>App / IDE / agent</div>
+    <div class="box"><b>MCP client</b>1:1 connection to a server</div>
+    <div class="box"><b>MCP server</b>Lightweight; exposes tools</div>
+    <div class="box"><b>Data / APIs</b>DBs, SaaS, AWS services</div>
+    <div class="box"><b>Transports</b>stdio (local) · Streamable HTTP (remote) · SSE (older)</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Why it matters</h3>Write a tool <b>once</b>, use it from any MCP-capable agent. Strands can combine tools from several MCP servers in one agent.</div>
+    <div class="card b"><h3>AgentCore Gateway</h3>Turns existing <b>Lambda functions, OpenAPI, Smithy models, API Gateway REST stages and MCP servers</b> into MCP tools, and handles inbound and outbound auth. Step Functions state machines can be exposed as MCP tools too.</div>
+  </div>
+  <div class="analogy">MCP is “USB-C for AI tools”: one plug shape, many devices.</div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/extend-large-language-models-powered-by-amazon-sagemaker-ai-using-model-context-protocol/">Extend LLMs on SageMaker AI using MCP</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/tools/mcp-tools/index.md">Strands – MCP tools</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/protocol-based-tools.html">Prescriptive Guidance – Protocol-based tools</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/use-cases.html">Step Functions use cases</a></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.2 · Reasoning patterns</div>
+  <h2>ReAct vs chain-of-thought</h2>
+  <div class="grid2">
+    <div class="card o"><h3>ReAct (Reason + Act)</h3>
+      <div class="flow"><div class="step">Thought</div><div class="arrow">→</div><div class="step">Action (tool)</div><div class="arrow">→</div><div class="step">Observation</div><div class="arrow">↺</div></div>
+      A closed loop: the model reasons, calls a tool, reads the result, and reasons again until done. The steps form an <b>auditable trace</b>.
+    </div>
+    <div class="card b"><h3>Chain-of-thought (CoT)</h3>Ask the model to break a problem into <b>intermediate reasoning steps</b>. Variant: run several rollouts and take the <b>majority</b> conclusion; if they disagree, ask a human.</div>
+  </div>
+  <div class="card g"><h3>Prompt chaining (workflow)</h3>Split a task into a fixed sequence of LLM calls, where each output feeds the next prompt. Each step is simpler, easier to test and easier to debug.</div>
+  <div class="tip">“Needs external data/actions between thinking steps” → <b>ReAct</b>. “Pure reasoning, no tools, needs to show steps” → <b>chain-of-thought</b>. “Fixed known stages” → <b>prompt chaining</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/agentic-ai.html">GenAI Lens – Agentic AI</a> · <a href="https://aws.amazon.com/blogs/machine-learning/production-grade-ai-agents-for-financial-compliance-lessons-from-stripe/">Production-grade AI agents (Stripe)</a> · <a href="https://aws.amazon.com/what-is/prompt-engineering/">What is prompt engineering?</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/workflow-for-prompt-chaining.html">Workflow for prompt chaining</a></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.2 · AWS Step Functions</div>
+  <h2>Structured reasoning with AWS Step Functions</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Optimized Bedrock integration</h3>
+      <ul>
+        <li><code>InvokeModel</code> as a Task state (no Lambda glue code)</li>
+        <li>Request body up to <b>256 KiB</b>; larger inputs/outputs via Amazon S3 (<code>Input</code>/<code>Output</code> S3Uri)</li>
+        <li><code>CreateModelCustomizationJob</code> supports <code>.sync</code></li>
+        <li>Built-in Retry with backoff and jitter for throttling</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>AgentCore harness step (InvokeHarness)</h3>
+      <ul>
+        <li>Run a managed agent loop as one step</li>
+        <li>Request Response only (no <code>.sync</code> / <code>.waitForTaskToken</code>)</li>
+        <li>Max <b>15 minutes</b> per task; returns only the final assistant message</li>
+        <li>Override model, prompt, tools per invocation</li>
+      </ul>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="step">Choice: classify</div><div class="arrow">→</div>
+    <div class="step">Task: reason (Bedrock)</div><div class="arrow">→</div>
+    <div class="step">Parallel / Map: tools or sub-tasks</div><div class="arrow">→</div>
+    <div class="step">Task: synthesize</div><div class="arrow">→</div>
+    <div class="step">Catch → fallback</div>
+  </div>
+  <div class="analogy">Step Functions is the recipe card: each reasoning step is written down, timed, retried and visible in the execution history.</div>
+  <div class="tip">Keep state payloads small — store big intermediate results in Amazon S3/DynamoDB and pass references.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html">Step Functions + Amazon Bedrock</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrockagentcore.html">Step Functions + AgentCore</a> · <a href="https://aws.amazon.com/blogs/compute/designing-serverless-integration-patterns-for-large-language-models-llms/">Serverless integration patterns for LLMs</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf05-bp01.html">AGENTPERF05-BP01</a></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.3 · Stopping conditions</div>
+  <h2>Stop runaway agents before they cost you</h2>
+  <div class="grid2">
+    <div class="card o"><h3>GenAI Lens (GENCOST05-BP01)</h3>
+      <ul>
+        <li>Estimate the <b>maximum runtime</b> of an agent</li>
+        <li>Add <b>stopping conditions / timeouts</b> at the agent, flow or software layer</li>
+        <li>Set timeouts on tools (Lambda, API endpoints) and make prompts handle a timeout response</li>
+        <li>Limit response <b>tokens</b></li>
+        <li>Async, event-driven workflows let you halt long runs</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Framework &amp; design limits</h3>
+      <ul>
+        <li>Strands <b>hooks</b>: e.g. a <code>LimitToolCounts</code> hook caps tool calls per invocation</li>
+        <li>Strands Swarm: <code>max_handoffs</code> (default 20), <code>execution_timeout</code> (default 900 s)</li>
+        <li>Agentic AI Lens: cycle detection, max depth (10–15 steps), bounded fan-out (5–10 branches)</li>
+        <li>Step Functions: state- and workflow-level <code>TimeoutSeconds</code></li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">“The model will stop when it’s done” is not a safeguard. Always add a hard limit (iterations, tokens, time).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost05-bp01.html">GENCOST05-BP01</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/agents/hooks/index.md">Strands – Hooks</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/multi-agent/swarm/index.md">Strands – Swarm</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf05-bp01.html">AGENTPERF05-BP01</a></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.3 · Step Functions safeguards</div>
+  <h2>Timeouts, heartbeats, Retry and Catch</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Timeouts</h3>
+      <ul>
+        <li>ASL has <b>no default timeout</b> for <code>.sync</code>, callback and activity tasks → an execution can hang. Set <code>TimeoutSeconds</code>.</li>
+        <li><code>HeartbeatSeconds</code> (shorter than the timeout) detects a worker that died.</li>
+        <li>A timeout raises <code>States.Timeout</code>.</li>
+        <li>A whole state machine can also have <code>TimeoutSeconds</code>.</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Retry &amp; Catch</h3>
+      <ul>
+        <li>Retry fields: <code>ErrorEquals</code>, <code>IntervalSeconds</code>, <code>MaxAttempts</code>, <code>BackoffRate</code>, <code>MaxDelaySeconds</code>, <code>JitterStrategy: FULL</code></li>
+        <li><code>States.ALL</code> must be alone and <b>last</b></li>
+        <li><code>States.TaskFailed</code> matches everything <i>except</i> <code>States.Timeout</code></li>
+        <li><code>Catch</code> routes to a fallback / quarantine path</li>
+      </ul>
+    </div>
+  </div>
+<pre style="background:var(--panel2);border-radius:10px;padding:12px 16px;overflow-x:auto;font-size:.85rem">"Retry": [{ "ErrorEquals": ["ThrottlingException"], "IntervalSeconds": 2,
+            "MaxAttempts": 3, "BackoffRate": 2, "JitterStrategy": "FULL" }],
+"TimeoutSeconds": 300, "HeartbeatSeconds": 60</pre>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/sfn-best-practices.html">Step Functions best practices</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-task.html">Task state</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Handling errors</a></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.3 · Lambda timeouts</div>
+  <h2>AWS Lambda timeouts for tools</h2>
+  <div class="grid2">
+    <div class="card o"><h3>The numbers</h3>
+      <ul>
+        <li>Default timeout: <b>3 seconds</b></li>
+        <li>Maximum: <b>1,800 seconds (30 minutes)</b> — raised from the long-standing 15 minutes that older blogs still quote</li>
+        <li>Lambda Managed Instances: async / event source mapping invocations up to 5,400 s</li>
+        <li>Amazon API Gateway REST integration timeout: <b>29 seconds</b> by default</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>How to use them</h3>
+      <ul>
+        <li>Set the tool timeout to the <b>realistic</b> maximum, not the max allowed</li>
+        <li>Return a clear timeout message to the agent so it can retry or choose another path</li>
+        <li>Long jobs → make them <b>asynchronous</b> (Step Functions, callbacks) instead of one long call</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">A tool behind API Gateway can’t run for minutes synchronously — the 29 s integration timeout hits first. Go async.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html">Lambda – Configure function timeout</a> · <a href="https://repost.aws/knowledge-center/lambda-function-retry-timeout-sdk">re:Post – Lambda retries and timeouts</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost05-bp01.html">GENCOST05-BP01</a></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.3 · IAM resource boundaries</div>
+  <h2>Limit what an agent is <i>allowed</i> to do</h2>
+  <p>The GenAI Lens calls the risk <b>“excessive agency”</b>: an agent that can do more than its task needs.</p>
+  <div class="grid3">
+    <div class="card o"><h3>Least privilege</h3>A dedicated execution role per agent / flow with only the actions and resources it needs. Use IAM Access Analyzer to find unused access.</div>
+    <div class="card b"><h3>Permissions boundary</h3>Sets the <b>maximum</b> permissions of a role. Effective permissions = identity policy <b>∩</b> boundary. A boundary grants nothing by itself.</div>
+    <div class="card g"><h3>Extra guardrails</h3>Short STS sessions (15–60 min) with session policies; condition keys such as <code>aws:RequestedRegion</code>, <code>aws:ResourceTag</code>, <code>aws:SourceVpc</code>; SCPs at the organization level.</div>
+  </div>
+  <div class="analogy">A permissions boundary is the fence around the field; policies decide where in the field you may walk. You can never walk outside the fence.</div>
+  <div class="tip">“Developers create agent roles, but the roles must never exceed approved permissions” → <b>permissions boundary</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gensec05-bp01.html">GENSEC05-BP01</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentsec03-bp03.html">AGENTSEC03-BP03</a> · <a href="https://docs.aws.amazon.com/help-panel/IAM/latest/console/hp-roles-permissions-boundary.html">IAM – Permissions boundary</a></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.3 · Circuit breakers</div>
+  <h2>Circuit breaker: stop hammering a broken tool</h2>
+  <div class="flow">
+    <div class="step">Check circuit status (DynamoDB)</div><div class="arrow">→</div>
+    <div class="step">Open? → fail fast</div><div class="arrow">→</div>
+    <div class="step">Closed → call Lambda (retry + backoff)</div><div class="arrow">→</div>
+    <div class="step">Still failing → write OPEN record with expiry</div><div class="arrow">→</div>
+    <div class="step">DynamoDB TTL removes it → circuit closes</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>AWS reference implementation</h3>A Step Functions (Express) workflow checks a DynamoDB circuit-status table. Amazon ElastiCache can replace DynamoDB for faster lookups.</div>
+    <div class="card b"><h3>Agentic AI Lens</h3>Use Step Functions Retry/Catch with conservative retries; Catch routes to a quarantine path; Amazon EventBridge sends alerts. Validate inputs in the state machine with Lambda.</div>
+  </div>
+  <div class="analogy">Like the fuse box at home: when a circuit keeps failing, it trips, so the problem can’t spread — then you reset it later.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Prescriptive Guidance – Circuit breaker pattern</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentsec06-bp02.html">AGENTSEC06-BP02</a></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.4 · Model coordination</div>
+  <h2>Specialized models and model selection</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Specialized FMs per task</h3>Break a complex problem into specialist agents, each with the <b>most suitable FM</b> and tools; an orchestrator routes the request. Step Functions prompt chains can also pick the best model per stage.</div>
+    <div class="card b"><h3>Tiered routing (hybrid supervisor)</h3>A cheap classifier (small model or rules) routes first and escalates to a full AI supervisor only when confidence is low. Rules for &lt;10 branches, a lightweight classifier for 10–50, AI supervisor for open-ended.</div>
+  </div>
+  <div class="card g"><h3>Amazon Bedrock Intelligent Prompt Routing</h3>
+    <ul>
+      <li>One serverless endpoint routes each request between models <b>of the same family</b>, predicting response quality per request</li>
+      <li>Default routers, or configured routers with <b>2 models</b> (one is the fallback) and a response-quality-difference threshold</li>
+      <li>Response tells you which model was used; can reduce cost by up to 30%</li>
+      <li>Limits: optimized for English; can’t learn from your app-specific performance data</li>
+    </ul>
+  </div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/transforming-credit-decisions-using-generative-ai-with-rich-data-co-and-aws/">Rich Data Co multi-agent case</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost01-bp03.html">AGENTCOST01-BP03</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Bedrock – Intelligent prompt routing</a> · <a href="https://aws.amazon.com/bedrock/intelligent-prompt-routing/">Intelligent Prompt Routing page</a> · <a href="https://aws.amazon.com/step-functions/faqs/">Step Functions FAQs</a></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.4 · Ensembles</div>
+  <h2>Ensembles and aggregation</h2>
+  <div class="flow">
+    <div class="step">Same input</div><div class="arrow">→</div>
+    <div class="step">Model A · Model B · Model C (in parallel)</div><div class="arrow">→</div>
+    <div class="step">Aggregator / voter</div><div class="arrow">→</div>
+    <div class="step">Final answer</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Model voting</h3>Send the same input to several diverse models. Aggregate with an <b>LLM-as-a-judge</b> (pick the best) or a <b>majority vote</b> (for factual answers). More robust, but more latency and cost.</div>
+    <div class="card b"><h3>Parallelization / scatter-gather</h3>A controller (Lambda or Step Functions) fans out sub-tasks to Bedrock calls or sub-agents, stores the results (e.g. Amazon S3), then an aggregation step merges, compares or filters them. In Step Functions: <b>Parallel</b> or <b>Map</b> state + a final Task.</div>
+  </div>
+  <div class="tip">“Highest accuracy matters more than latency/cost” → ensemble with voting. “Lowest cost at acceptable quality” → routing to a smaller model.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/dev-experimenting-prompt-optimization.html">Prescriptive Guidance – Prompt optimization (model voting)</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/parallelization-and-scatter-gather-patterns.html">Parallelization and scatter-gather</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/workflow-for-parallelization.html">Workflow for parallelization</a></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.5 · Human review &amp; approval</div>
+  <h2>Human approval with Step Functions callbacks</h2>
+  <div class="flow">
+    <div class="step">Agent proposes action</div><div class="arrow">→</div>
+    <div class="step">Task <code>.waitForTaskToken</code> sends token (email/SNS/app)</div><div class="arrow">→</div>
+    <div class="step">Human clicks Approve/Reject (API Gateway → Lambda)</div><div class="arrow">→</div>
+    <div class="step"><code>SendTaskSuccess</code> / <code>SendTaskFailure</code></div><div class="arrow">→</div>
+    <div class="step">Workflow continues</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Key facts</h3>
+      <ul>
+        <li>The execution <b>pauses</b> until the token is returned — up to the one-year execution quota</li>
+        <li>The token must be returned from the <b>same account</b></li>
+        <li>Add <code>TimeoutSeconds</code> / <code>HeartbeatSeconds</code> so an ignored approval doesn’t wait forever</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Inside the agent (Strands)</h3>A hook on <code>BeforeToolCallEvent</code> can call <code>event.interrupt()</code> to pause and ask a human (e.g. before <code>delete_file</code>), or set <code>cancel_tool</code> to block the call. A vended <code>HumanInTheLoop</code> intervention requires approval for tools except an allow-list.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions – Service integration patterns</a> · <a href="https://aws.amazon.com/blogs/compute/orchestrating-a-security-incident-response-with-aws-step-functions/">Security incident response with Step Functions</a> · <a href="https://strandsagents.com/docs/learning/control-your-agent-with-hooks/index.md">Strands – Control your agent with hooks</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/agents/interventions/human-in-the-loop/index.md">Strands – Human in the loop</a></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.5 · Feedback &amp; human augmentation</div>
+  <h2>Collecting human feedback with API Gateway</h2>
+  <div class="arch">
+    <div class="box"><b>User</b>👍 / 👎 + comment</div>
+    <div class="box"><b>Amazon API Gateway</b>Feedback endpoint (IAM-protected)</div>
+    <div class="box"><b>AWS Lambda</b>Validate, clean, map to data model</div>
+    <div class="box"><b>Amazon S3 + Glue</b>Store &amp; catalog (KMS-encrypted)</div>
+    <div class="box"><b>Athena + QuickSight</b>Query &amp; dashboards</div>
+  </div>
+  <div class="grid2">
+    <div class="card o"><h3>Why collect it</h3>GENOPS01-BP02: feedback can be as simple as thumbs up/down stored in a database. It detects problems early and guides prompt engineering. Negative feedback is a dataset to fix prompts and knowledge bases.</div>
+    <div class="card b"><h3>Human augmentation</h3>Humans add judgement where the model is weak: approve risky actions, review low-confidence or disagreeing outputs (e.g. when CoT rollouts disagree), and correct answers that feed back into improvement.</div>
+  </div>
+  <div class="trap">Amazon Augmented AI (A2I) is <b>no longer open to new customers</b>. For new designs, build review with Step Functions callbacks, agent interrupts and your own UI.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/solutions/chatbot-user-feedback-and-analytics-on-aws/">Guidance for Chatbot User Feedback and Analytics</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genops01-bp02.html">GENOPS01-BP02</a> · <a href="https://aws.amazon.com/blogs/machine-learning/how-shipstation-global-built-an-ai-it-help-desk-on-amazon-bedrock-agentcore/">ShipStation help desk on AgentCore</a> · <a href="https://aws.amazon.com/what-is/prompt-engineering/">What is prompt engineering?</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/a2i-use-augmented-ai-a2i-human-review-loops.html">Amazon A2I</a></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.6 · Standardized function definitions</div>
+  <h2>Tool use with the Amazon Bedrock Converse API</h2>
+  <p>The model <b>never calls the tool itself</b>. You describe tools; the model asks for one; your code (or Bedrock, in server-side mode) runs it and returns the result.</p>
+<pre style="background:var(--panel2);border-radius:10px;padding:12px 16px;overflow-x:auto;font-size:.85rem">"toolConfig": { "tools": [ { "toolSpec": {
+    "name": "get_order_status",
+    "description": "Look up the status of an order by ID",
+    "inputSchema": { "json": { "type": "object",
+        "properties": { "order_id": { "type": "string" } },
+        "required": ["order_id"] } } } } ] }</pre>
+  <div class="flow">
+    <div class="step">Converse + toolConfig</div><div class="arrow">→</div>
+    <div class="step">Model returns <code>toolUse</code> (name + input)</div><div class="arrow">→</div>
+    <div class="step">App runs tool</div><div class="arrow">→</div>
+    <div class="step">Send <code>toolResult</code> back</div><div class="arrow">→</div>
+    <div class="step">Model answers</div>
+  </div>
+  <div class="grid3">
+    <div class="card o"><h3>Client-side</h3>Your code runs the tool. Most use cases.</div>
+    <div class="card b"><h3>Server-side</h3>Bedrock invokes a registered Lambda or AgentCore Gateway (Responses API).</div>
+    <div class="card g"><h3>Anthropic tool types</h3>Computer use, bash, text editor, memory.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use.html">Bedrock – Tool use</a> · <a href="https://aws.amazon.com/blogs/machine-learning/building-a-custom-text-to-sql-agent-using-amazon-bedrock-and-converse-api/">Text-to-SQL agent with Converse</a> · <a href="https://aws.amazon.com/blogs/machine-learning/customize-amazon-nova-models-to-improve-tool-usage/">Nova tool use</a></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.6 · Strands custom behaviours</div>
+  <h2>Tools and hooks in Strands Agents</h2>
+  <div class="grid2">
+    <div class="card o"><h3><code>@tool</code> decorator</h3>
+<pre style="background:var(--panel2);border-radius:10px;padding:12px 16px;overflow-x:auto;font-size:.85rem">@tool
+def get_order_status(order_id: str) -&gt; dict:
+    """Look up the status of an order by ID."""
+    ...</pre>
+      Builds the tool spec automatically: name, description (from the docstring) and JSON-schema <code>inputSchema</code> (from type hints). Input is <b>validated with Pydantic</b> before your function runs. Tool results carry <code>toolUseId</code>, <code>status</code> (<code>success</code>/<code>error</code>) and content.
+    </div>
+    <div class="card b"><h3>Hooks = custom behaviour</h3>
+      <ul>
+        <li>A <code>HookProvider</code> registers callbacks for events such as <code>BeforeInvocationEvent</code>, <code>BeforeToolCallEvent</code>, <code>BeforeModelCallEvent</code></li>
+        <li>On <code>BeforeToolCallEvent</code>: change the tool input (<code>tool_use</code>), swap the tool (<code>selected_tool</code>), <code>cancel_tool</code>, or <code>interrupt()</code> for a human</li>
+        <li>Use for logging, limits (e.g. <code>LimitToolCounts</code>), policy checks</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip">Good tool descriptions and schemas are part of the prompt — the model chooses tools from them.</div>
+  <div class="src">Sources: <a href="https://strandsagents.com/docs/api/python/strands.tools.decorator/index.md">Strands – tools.decorator</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/tools/tool-results/index.md">Strands – Tool results</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/agents/hooks/index.md">Strands – Hooks</a> · <a href="https://strandsagents.com/docs/learning/control-your-agent-with-hooks/index.md">Strands – Control your agent with hooks</a></div>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.6 · Lambda tools</div>
+  <h2>Lambda tools: parameter validation and error handling</h2>
+  <div class="grid2">
+    <div class="card o"><h3>Validate first</h3>
+      <ul>
+        <li>Treat model-generated input as <b>untrusted</b>: check types, required fields and allowed values against the schema</li>
+        <li>Validate inputs in the workflow with Lambda before an action runs (Agentic AI Lens)</li>
+        <li>AgentCore Gateway Lambda targets receive the <code>inputSchema</code> properties as the <code>event</code>; the tool name (prefixed with the target name) is in the context as <code>bedrockAgentCoreToolName</code></li>
+      </ul>
+    </div>
+    <div class="card b"><h3>Fail gracefully</h3>
+      <ul>
+        <li>Catch exceptions and return a <b>structured error</b> (e.g. tool result <code>status: "error"</code> + a clear message) so the model can fix its input or try another path</li>
+        <li>Route unknown tool names to a “not found” error</li>
+        <li>Retries with backoff for transient errors; set a realistic timeout</li>
+        <li>Repeated failures → circuit breaker</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trap">Throwing an unhandled exception just ends the loop. A readable error message lets the agent <b>recover</b>.</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentsec06-bp02.html">AGENTSEC06-BP02</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-add-target-lambda.html">AgentCore Gateway – Lambda targets</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/tools/tool-results/index.md">Strands – Tool results</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Step Functions – Handling errors</a></div>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.7 · Hosting MCP servers</div>
+  <h2>Where to run an MCP server</h2>
+  <table>
+    <tr><th>Option</th><th>Best for</th><th>Watch out for</th></tr>
+    <tr><td><b>AWS Lambda + API Gateway</b></td><td>Lightweight, <b>stateless</b>, bursty tools. Scales from zero, pay per request.</td><td>Cold starts; 10 GB memory, no GPU; durable state must live outside (DynamoDB/Aurora); secrets in Secrets Manager</td></tr>
+    <tr><td><b>Amazon ECS (containers)</b></td><td><b>Complex</b> servers: long-lived sessions, streaming, warm caches, heavy dependencies, sidecars, high throughput, inside a VPC</td><td>More to operate; API Gateway (29 s) in front → make long tools async or use an ALB</td></tr>
+    <tr><td><b>AgentCore Runtime</b></td><td>Fully managed, session-isolated hosting; MCP server listens on <code>0.0.0.0:8000/mcp</code> (Streamable HTTP)</td><td>Use stateless mode for basic servers; stateful mode for elicitation/sampling/progress (older MCP versions)</td></tr>
+    <tr><td><b>AgentCore Gateway</b></td><td>Expose existing Lambda/OpenAPI/Smithy APIs as MCP tools without writing a server</td><td>Configure inbound and outbound auth</td></tr>
+  </table>
+  <div class="arch">
+    <div class="box"><b>Client</b>Agent</div>
+    <div class="box"><b>API Gateway</b>OAuth / IAM SigV4</div>
+    <div class="box"><b>VPC link</b>Private connection</div>
+    <div class="box"><b>Internal ALB</b></div>
+    <div class="box"><b>ECS service</b>MCP server</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/mcp-deployment-patterns-on-aws/deployment-pattern-2-aws-lambda-amazon-api-gateway.html">MCP pattern 2 – Lambda + API Gateway</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/mcp-deployment-patterns-on-aws/deployment-pattern-3-amazon-ecs-containerized.html">MCP pattern 3 – Amazon ECS</a> · <a href="https://aws.amazon.com/blogs/containers/deploying-model-context-protocol-mcp-servers-on-amazon-ecs/">Deploying MCP servers on ECS</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html">Deploy MCP servers in AgentCore Runtime</a></div>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <div class="kicker">Skill 2.1.7 · MCP clients</div>
+  <h2>Consuming MCP tools from an agent</h2>
+<pre style="background:var(--panel2);border-radius:10px;padding:12px 16px;overflow-x:auto;font-size:.85rem">from strands import Agent
+from strands.tools.mcp import MCPClient
+
+mcp = MCPClient(url="https://example.com/mcp")  # Streamable HTTP
+with mcp:
+    agent = Agent(tools=mcp.list_tools_sync())
+    agent("What is the status of order 42?")</pre>
+  <div class="grid3">
+    <div class="card o"><h3>Transports</h3><b>stdio</b> for local processes; <b>Streamable HTTP</b> for remote servers (OAuth or IAM auth); <b>SSE</b> is the older option.</div>
+    <div class="card b"><h3>Discovery</h3>The client lists tools from the server (<code>tools/list</code>) and calls them (<code>tools/call</code>). Tools from several MCP servers can be combined in one agent.</div>
+    <div class="card g"><h3>Consistency</h3>Every agent uses the same tool contract, so tools are reusable and access is controlled in one place (e.g. AgentCore Gateway).</div>
+  </div>
+  <div class="src">Sources: <a href="https://strandsagents.com/docs/user-guide/sdk/tools/mcp-tools/index.md">Strands – MCP tools</a> · <a href="https://strandsagents.com/docs/user-guide/sdk/tools/mcp-transports/index.md">Strands – MCP transports</a> · <a href="https://docs.aws.amazon.com/marketplace/latest/userguide/bedrock-agentcore-runtime.html">AgentCore Runtime MCP requirements</a> · <a href="https://aws.amazon.com/blogs/machine-learning/extend-large-language-models-powered-by-amazon-sagemaker-ai-using-model-context-protocol/">Extend LLMs using MCP</a></div>
+</section>
+
+<!-- 23 -->
+<section class="slide">
+  <div class="kicker">Cheat sheet</div>
+  <h2>Constraint → answer</h2>
+  <table>
+    <tr><th>If the question says…</th><th>Think…</th></tr>
+    <tr><td>Remember user preferences across sessions</td><td>AgentCore Memory long-term (user preference strategy)</td></tr>
+    <tr><td>Data for tools that must not use tokens</td><td>Strands agent state</td></tr>
+    <tr><td>Route each request to the right specialist agent</td><td>Agent Squad classifier / Strands agents-as-tools / supervisor</td></tr>
+    <tr><td>Fixed, auditable multi-step LLM pipeline with retries</td><td>Step Functions prompt chaining + Bedrock optimized integration</td></tr>
+    <tr><td>Callback task could hang forever</td><td><code>TimeoutSeconds</code> + <code>HeartbeatSeconds</code></td></tr>
+    <tr><td>Downstream tool keeps failing, avoid cascading failures</td><td>Circuit breaker (DynamoDB status + TTL, fail fast)</td></tr>
+    <tr><td>Roles must never exceed approved permissions</td><td>IAM permissions boundary</td></tr>
+    <tr><td>Cheapest model per request within one family</td><td>Bedrock Intelligent Prompt Routing</td></tr>
+    <tr><td>Maximum accuracy, cost secondary</td><td>Ensemble / model voting (Parallel state + aggregator)</td></tr>
+    <tr><td>Human must approve before an action, may take days</td><td>Step Functions <code>.waitForTaskToken</code> + <code>SendTaskSuccess</code></td></tr>
+    <tr><td>Collect thumbs up/down on answers</td><td>API Gateway → Lambda → S3/DynamoDB → analytics</td></tr>
+    <tr><td>Stateless, bursty MCP tool</td><td>Lambda (+ API Gateway)</td></tr>
+    <tr><td>Long-lived, streaming, heavy MCP server in a VPC</td><td>Amazon ECS (behind ALB)</td></tr>
+    <tr><td>Expose existing APIs/Lambdas as MCP tools, no server code</td><td>AgentCore Gateway</td></tr>
+  </table>
+  <div class="src">Sources: see the skill slides above (AgentCore, Strands, Step Functions, IAM, Bedrock and MCP deployment pages).</div>
+</section>
+
+<!-- 24 -->
+<section class="slide">
+  <div class="kicker">Common traps</div>
+  <h2>Traps to avoid</h2>
+  <div class="trap">Thinking the model executes tools. It only <b>requests</b> a tool; your code, a framework or Bedrock server-side mode runs it.</div>
+  <div class="trap">Assuming Step Functions callback/<code>.sync</code> tasks time out on their own. They have <b>no default timeout</b> in ASL.</div>
+  <div class="trap">Using <code>States.ALL</code> anywhere except alone and last; expecting <code>States.TaskFailed</code> to catch <code>States.Timeout</code>.</div>
+  <div class="trap">Believing a permissions boundary <b>grants</b> access. It only caps it.</div>
+  <div class="trap">Choosing Lambda for a stateful, streaming MCP server — that is a container (ECS) or AgentCore Runtime job.</div>
+  <div class="trap">Picking Intelligent Prompt Routing to route between <b>different model families</b> — it routes within one family.</div>
+  <div class="trap">Starting new builds on Bedrock Agents Classic (not open to new customers from July 30, 2026) or Amazon A2I (no longer open to new customers).</div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use.html">Bedrock tool use</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/sfn-best-practices.html">Step Functions best practices</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Handling errors</a> · <a href="https://docs.aws.amazon.com/help-panel/IAM/latest/console/hp-roles-permissions-boundary.html">Permissions boundary</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Prompt routing</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html">Agents Classic</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/a2i-use-augmented-ai-a2i-human-review-loops.html">Amazon A2I</a></div>
+</section>
+
+<!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (1/2)</h2>
+  <div class="q" data-correct="1">
+    <b>1.</b> A support agent must remember each customer’s preferred language and product interests across separate chat sessions weeks apart, without resending full chat histories.
+    <ul class="opts">
+      <li>A. Increase the sliding-window size of the conversation manager</li>
+      <li>B. Use Amazon Bedrock AgentCore Memory with a long-term user preference strategy</li>
+      <li>C. Store preferences in Strands invocation state</li>
+      <li>D. Put the full history into the system prompt each time</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. AgentCore long-term memory extracts insights (like preferences) across sessions. Sliding windows and invocation state only cover the current conversation/invocation.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>2.</b> A document workflow always runs the same 4 LLM steps (extract → classify → summarize → draft). The team needs per-step retries with backoff, an audit trail, and minimal glue code.
+    <ul class="opts">
+      <li>A. A Strands Swarm of four agents</li>
+      <li>B. One Lambda function that calls the model four times</li>
+      <li>C. Step Functions prompt chaining using the optimized Amazon Bedrock InvokeModel integration</li>
+      <li>D. An agent with a very large context window</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Fixed steps = deterministic workflow. Step Functions calls Bedrock directly, has built-in Retry/backoff and keeps execution history. A swarm is for dynamic handoffs.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>3.</b> Before an agent issues a refund over $500, a manager must approve. Approval may take up to 3 days.
+    <ul class="opts">
+      <li>A. A Step Functions task with <code>.waitForTaskToken</code>; an approval link via API Gateway calls <code>SendTaskSuccess</code>/<code>SendTaskFailure</code>; set <code>TimeoutSeconds</code></li>
+      <li>B. A Lambda function that polls an inbox in a loop</li>
+      <li>C. Raise the Lambda timeout to the maximum and wait</li>
+      <li>D. Use Amazon A2I for all new workflows</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. The callback pattern pauses the execution (up to a year) until the token returns. Lambda can’t wait days; A2I is closed to new customers.</div>
+  </div>
+</section>
+
+<!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer</div>
+  <h2>Check yourself (2/2)</h2>
+  <div class="q" data-correct="3">
+    <b>4.</b> A pricing API used as an agent tool sometimes fails for minutes at a time. Retries pile up and slow down the whole system.
+    <ul class="opts">
+      <li>A. Increase <code>MaxAttempts</code> to 50</li>
+      <li>B. Remove the tool from the agent</li>
+      <li>C. Raise the Lambda memory size</li>
+      <li>D. Add a circuit breaker: check a DynamoDB status item, fail fast while it’s open, and let TTL close it later</li>
+    </ul>
+    <div class="why">✅ <b>D</b>. A circuit breaker stops calls to a failing dependency and fails fast, preventing cascading failures. More retries make the overload worse.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>5.</b> An MCP server needs persistent streaming sessions, warm in-memory caches and large native libraries, and must reach private databases in a VPC.
+    <ul class="opts">
+      <li>A. AWS Lambda behind API Gateway</li>
+      <li>B. Amazon ECS service behind an internal Application Load Balancer</li>
+      <li>C. Run it on each developer’s laptop over stdio</li>
+      <li>D. Amazon S3 static website hosting</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. AWS guidance puts complex, sessionful, streaming, heavy MCP servers on ECS. Lambda suits stateless, bursty tools.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> Developers can create IAM roles for new agents, but security requires that no agent role can ever exceed a set of approved actions.
+    <ul class="opts">
+      <li>A. Tell developers to follow least privilege</li>
+      <li>B. Put the rules in the agent’s system prompt</li>
+      <li>C. Require a permissions boundary on every agent role</li>
+      <li>D. Use a larger model that follows instructions better</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. A permissions boundary caps the maximum permissions; effective access is the intersection with the identity policy. Prompts are not a security control.</div>
+  </div>
+</section>
+
+<!-- 27 -->
+<section class="slide">
+  <div class="kicker">Summary</div>
+  <h2>Key takeaways</h2>
+  <div class="grid3">
+    <div class="card o"><h3>2.1.1–2.1.2 Build &amp; reason</h3>
+      <ul>
+        <li>Agent = LLM + tools + memory in a loop</li>
+        <li>Strands state; AgentCore Memory short/long-term</li>
+        <li>Agents-as-tools, Graph, Swarm, Agent Squad</li>
+        <li>ReAct for tool loops, CoT for step-by-step thinking</li>
+        <li>Step Functions for fixed, auditable chains</li>
+      </ul>
+    </div>
+    <div class="card b"><h3>2.1.3–2.1.5 Control</h3>
+      <ul>
+        <li>Hard stops: iterations, tokens, timeouts</li>
+        <li>Timeouts + heartbeats; Retry/Catch</li>
+        <li>Least privilege + permissions boundaries</li>
+        <li>Circuit breakers for failing tools</li>
+        <li>Routing, specialists, ensembles</li>
+        <li>Callbacks, interrupts, feedback APIs</li>
+      </ul>
+    </div>
+    <div class="card g"><h3>2.1.6–2.1.7 Tools &amp; MCP</h3>
+      <ul>
+        <li>toolSpec: name, description, JSON schema</li>
+        <li><code>@tool</code> + hooks in Strands</li>
+        <li>Validate input; return readable errors</li>
+        <li>Lambda = stateless MCP; ECS = complex MCP</li>
+        <li>MCP clients over stdio / Streamable HTTP</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Main sources</h3>
+  <ul class="muted" style="font-size:.95rem">
+    <li><a style="color:var(--blue)" href="https://strandsagents.com/docs/user-guide/sdk/agents/state/index.md">Strands Agents documentation</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html">Amazon Bedrock AgentCore Developer Guide</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">AWS Step Functions Developer Guide</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use.html">Amazon Bedrock – Tool use</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentsec06-bp02.html">Well-Architected Agentic AI Lens</a> · <a style="color:var(--blue)" href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost05-bp01.html">Well-Architected Generative AI Lens</a></li>
+    <li><a style="color:var(--blue)" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/mcp-deployment-patterns-on-aws/deployment-pattern-3-amazon-ecs-containerized.html">Prescriptive Guidance – MCP deployment patterns on AWS</a></li>
+  </ul>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">← Prev</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.querySelectorAll('.q').forEach((q) => {
+    const correct = Number(q.dataset.correct);
+    q.querySelectorAll('.opts li').forEach((li, idx) => {
+      li.onclick = () => {
+        if (q.classList.contains('answered')) return;
+        q.classList.add('answered');
+        li.classList.add(idx === correct ? 'correct' : 'wrong');
+        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+      };
+    });
+  });
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+</script>
+</body>
+</html>
