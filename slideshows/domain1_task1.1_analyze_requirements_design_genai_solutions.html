@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -557,77 +559,91 @@
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="2">
-    <b>1.</b> A retailer wants to generate product descriptions for 2 million SKUs every night. Results are not needed in real time. The goal is to minimize cost on Amazon Bedrock.
+    <b>1.</b> A retail company uses a foundation model on Amazon Bedrock to regenerate product descriptions for 2 million catalog items every night. The results must be ready by the next morning, and no user waits for an individual response. The model that the company uses supports batch inference.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
     <ul class="opts">
-      <li>A. On-demand Priority tier</li>
-      <li>B. Provisioned Throughput with a 6-month commitment</li>
-      <li>C. Bedrock batch inference with input/output in S3</li>
-      <li>D. SageMaker real-time endpoint</li>
+      <li>A. Send the nightly requests to the model by using the on-demand Priority service tier.</li>
+      <li>B. Purchase Provisioned Throughput for the model with a 6-month commitment term.</li>
+      <li>C. Write the prompts to Amazon S3 as JSONL files and run a Bedrock batch inference job each night.</li>
+      <li>D. Invoke the model through a global cross-Region inference profile from an AWS Lambda function.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Batch inference is for non-real-time bulk jobs and select models are 50% cheaper than on-demand. Priority costs more; PT and real-time endpoints are for steady online traffic.</div>
+    <div class="why">✅ <b>C</b>. Batch inference is built for large jobs that don't need real-time answers, and for select models it costs 50% less than on-demand. A: Priority costs more than Standard. B: a 6-month commitment pays for capacity all day to serve one nightly job. D: global cross-Region inference is only about 10% cheaper than geographic routing and still runs every request in real time.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>2.</b> An EU bank needs more throughput for a Bedrock model during peaks, but all processing must remain inside the EU.
+  <div class="q" data-correct="0">
+    <b>2.</b> A bank runs a customer-support assistant on Amazon Bedrock in the eu-central-1 Region. During monthly billing peaks, requests are throttled because traffic exceeds the on-demand quota. A regulation requires that all inference requests are processed within the EU. The bank wants to absorb the peaks without managing additional infrastructure.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Global cross-Region inference profile</li>
-      <li>B. Geographic (EU) cross-Region inference profile</li>
-      <li>C. Provisioned Throughput through a cross-Region inference profile</li>
-      <li>D. Move the workload to a US Region</li>
+      <li>A. Invoke the model through the EU geographic cross-Region inference profile.</li>
+      <li>B. Purchase Provisioned Throughput and invoke it through a cross-Region inference profile.</li>
+      <li>C. Invoke the model through a global cross-Region inference profile.</li>
+      <li>D. Deploy a second copy of the application in us-east-1 and route peak traffic to it.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Geographic CRIS keeps processing within the geography. Global can route worldwide. PT isn’t supported through inference profiles.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>3.</b> A team must compare three candidate FMs on their own support tickets, including whether answers match the company’s brand voice.
-    <ul class="opts">
-      <li>A. Chat playground compare mode only</li>
-      <li>B. Public leaderboard benchmarks</li>
-      <li>C. Programmatic evaluation with built-in datasets only</li>
-      <li>D. Bedrock model evaluation with their own dataset, including a human-based evaluation for brand voice</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. Use your own data; human evaluation fits subjective metrics like brand voice. Playground is good for exploration but not systematic validation.</div>
+    <div class="why">✅ <b>A</b>. A geographic (EU) cross-Region inference profile spreads requests across EU Regions only, which adds capacity while meeting the residency rule. B: Provisioned Throughput can't be used through inference profiles. C: a global profile can route requests to Regions outside the EU. D: us-east-1 is outside the EU and adds infrastructure.</div>
   </div>
 </section>
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="0">
-    <b>4.</b> A central architecture team wants every business unit to review its GenAI workloads against both AWS best practices and internal company rules, in a consistent way.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="1,3">
+    <b>3.</b> A company is choosing a foundation model on Amazon Bedrock to summarize support tickets. The company has 2,000 historical tickets with approved reference summaries. Product managers also require summaries to follow the company's brand voice, which is difficult to measure automatically. The company needs a repeatable comparison of three candidate models.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Apply the Generative AI lens from the WA Tool Lens Catalog and publish a custom lens with internal rules, shared via AWS Organizations</li>
-      <li>B. Email a spreadsheet checklist to each team</li>
-      <li>C. Use only the default Well-Architected Framework lens</li>
-      <li>D. Ask each team to write its own lens</li>
+      <li>A. Compare the three models in the Bedrock chat playground and record the product managers' impressions.</li>
+      <li>B. Run an automatic model evaluation job that uses the historical tickets as a custom prompt dataset.</li>
+      <li>C. Select the model that has the highest score on a public leaderboard benchmark.</li>
+      <li>D. Run a human-based model evaluation job in which the company's own work team rates brand voice.</li>
+      <li>E. Run an automatic model evaluation job that uses only the built-in prompt datasets.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Lens Catalog gives the official GenAI lens; custom lenses add your own questions and can be shared with Organizations/OUs for consistency.</div>
+    <div class="why">✅ <b>B, D</b>. An automatic evaluation with the company's own tickets gives repeatable scores on real data. A human-based evaluation with the company's own work team covers brand voice, which a metric can't measure. A: the playground is for exploring, not repeatable comparison. C: public benchmarks don't use the company's data. E: built-in datasets don't reflect the company's tickets.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A team fine-tuned an open-weight model on SageMaker AI and now wants to run it serverless with on-demand pricing and minimal ops.
+  <div class="q" data-correct="3">
+    <b>4.</b> A company has 12 business units that build generative AI workloads in separate AWS accounts in AWS Organizations. A central architecture team wants every unit to review its workloads against AWS generative AI best practices and against 10 internal company rules. All units must answer the same questions, with the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Deploy to SageMaker Serverless Inference with GPUs</li>
-      <li>B. Amazon Bedrock Custom Model Import (weights in Hugging Face format, supported architecture)</li>
-      <li>C. Self-manage on Amazon EKS</li>
-      <li>D. Retrain the model in Bedrock from scratch</li>
+      <li>A. Apply the Generative AI Lens from the Lens Catalog, and send the internal rules as a checklist that each unit completes separately.</li>
+      <li>B. Instruct each business unit to create its own custom lens that contains the best practices and the internal rules.</li>
+      <li>C. Use the default Well-Architected Framework lens, and record the internal rules as notes in each workload review.</li>
+      <li>D. Apply the Generative AI Lens from the Lens Catalog, and share a custom lens with the internal rules across the organization.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Custom Model Import runs supported fine-tuned models in Bedrock with on-demand throughput. Serverless Inference has no GPU support; EKS adds ops.</div>
-  </div>
-  <div class="q" data-correct="2">
-    <b>6.</b> The business wants to be able to move to newer, cheaper FMs in the future with minimal code changes.
-    <ul class="opts">
-      <li>A. Use InvokeModel with each provider’s native request body</li>
-      <li>B. Fine-tune the current model so it never needs replacing</li>
-      <li>C. Use the Bedrock Converse API with the model ID as configuration, plus a standard evaluation suite</li>
-      <li>D. Pin to one model version forever</li>
-    </ul>
-    <div class="why">✅ <b>C</b>. Converse gives one interface across models; a standard evaluation suite lets you prove the new model is as good before switching. Models also move to Legacy/EOL, so pinning forever fails.</div>
+    <div class="why">✅ <b>D</b>. The Generative AI Lens covers AWS best practices. A custom lens turns the 10 rules into review questions, and it can be shared with the organization or OUs, so every unit answers the same questions. A: a separate checklist sits outside the review and is hard to track. B: 12 separately written lenses won't match each other and take more effort. C: the default lens doesn't cover generative AI best practices, and notes aren't structured questions.</div>
   </div>
 </section>
 
 <!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1">
+    <b>5.</b> A company fine-tuned an open-weight Llama model by using Amazon SageMaker AI. The model weights are stored in Amazon S3 in Hugging Face format. The company wants to invoke the model through the same Amazon Bedrock APIs that its other applications use, and it does not want to manage instances or endpoints.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Deploy the model to a SageMaker Serverless Inference endpoint that uses GPU acceleration.</li>
+      <li>B. Import the model into Amazon Bedrock by using Custom Model Import, and invoke it on demand.</li>
+      <li>C. Deploy the model to a SageMaker real-time endpoint that is configured with auto scaling.</li>
+      <li>D. Run the model in containers on Amazon EKS, and use Karpenter to scale the GPU nodes.</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Custom Model Import takes supported architectures such as Llama in Hugging Face format and serves them through the Bedrock APIs, with no infrastructure to manage. A: SageMaker Serverless Inference doesn't support GPUs. C and D: you manage endpoints or clusters, and neither uses the Bedrock APIs.</div>
+  </div>
+  <div class="q" data-correct="2,4">
+    <b>6.</b> An application calls a model on Amazon Bedrock by using the InvokeModel API with the provider-specific request body. The company plans to switch to newer, lower-cost models several times each year. Each switch must need minimal code changes and must not lower response quality.
+    <span class="stem">Which combination of actions will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Pin the application to the current model version to avoid unexpected behavior changes.</li>
+      <li>B. Fine-tune the current model periodically so that it stays competitive with newer models.</li>
+      <li>C. Migrate the application to the Converse API, and store the model ID in configuration.</li>
+      <li>D. Write a separate request-formatting module for each provider's native request body.</li>
+      <li>E. Run a Bedrock evaluation job on each candidate model against a standard dataset before switching.</li>
+    </ul>
+    <div class="why">✅ <b>C, E</b>. The Converse API uses one request format across models, so switching mostly means changing the model ID. A standard evaluation shows the new model is at least as good before you switch. A: models move to Legacy and end-of-life, so pinning blocks the planned switches. B: fine-tuning doesn't make switching easier. D: separate per-provider modules mean more code to change on every switch.</div>
+  </div>
+</section>
+
+<!-- 27 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -693,13 +709,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

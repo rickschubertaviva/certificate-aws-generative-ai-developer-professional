@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -712,79 +714,94 @@
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="2">
-    <b>1.</b> A support chatbot on Amazon Bedrock produces long answers. Users complain they see nothing for 8–10 seconds and then the full answer appears at once. What improves the experience with the least change?
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
+  <div class="q" data-correct="3">
+    <b>1.</b> A company runs a customer-support chat application. The web client calls an AWS Lambda function URL, and the Node.js function calls a model on Amazon Bedrock through the <code>Converse</code> API. Answers are 600–800 tokens long, and users see a blank screen for about 9 seconds before the full answer appears. The company must keep the current model and must not increase its per-token inference cost.
+    <span class="stem">Which solution will reduce the time before users see the first words of an answer and meet these requirements?</span>
     <ul class="opts">
-      <li>A. Buy Provisioned Throughput</li>
-      <li>B. Move to batch inference</li>
-      <li>C. Switch from <code>Converse</code> to <code>ConverseStream</code> and stream tokens to the UI</li>
-      <li>D. Increase <code>maxTokens</code></li>
+      <li>A. Purchase Provisioned Throughput for the model, and invoke the provisioned model from the function.</li>
+      <li>B. Send the requests through the Priority service tier so that they are processed ahead of Standard traffic.</li>
+      <li>C. Use an intelligent prompt router so that simple questions are answered by a smaller model in the same family.</li>
+      <li>D. Call <code>ConverseStream</code>, and set the function URL invoke mode to <code>RESPONSE_STREAM</code> to forward tokens to the client.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. <code>Converse</code> waits until all tokens are generated, while <code>ConverseStream</code> returns them as they are produced, so time to first token drops. Batch inference isn’t real-time. A larger <code>maxTokens</code> doesn’t help. Provisioned Throughput doesn’t change the wait-for-everything behavior.</div>
+    <div class="why">✅ <b>D</b>. <code>ConverseStream</code> returns tokens as they are generated, and Lambda response streaming forwards them to the client, so time to first token drops with the same model and the same price. A: Provisioned Throughput is a fixed extra cost and the API still waits for the full answer. B: Priority is charged at a premium and still returns the answer all at once. C: prompt routing changes the model that answers.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>2.</b> An app gets <code>ThrottlingException: Too many tokens</code>, yet CloudWatch shows only about 1,000 output tokens per request. Each request sets <code>max_tokens</code> to 32,000. What should the team do first?
+  <div class="q" data-correct="0,3">
+    <b>2.</b> A manufacturer runs a RAG assistant on Amazon Bedrock Knowledge Bases. The vector store is an Amazon OpenSearch Serverless index that has a filterable text field. Questions that contain exact part numbers such as “XR-4471” often retrieve manuals for the wrong parts. Questions such as “Compare the torque limits of pump P-200 and pump P-300” often retrieve chunks about only one of the pumps.
+    <span class="stem">Which combination of steps will resolve both retrieval problems? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Switch to a larger model</li>
-      <li>B. Lower <code>max_tokens</code> to roughly the expected completion size</li>
-      <li>C. Disable prompt caching</li>
-      <li>D. Retry immediately without delay</li>
+      <li>A. Set <code>overrideSearchType</code> to <code>HYBRID</code> in the vector search configuration.</li>
+      <li>B. Re-ingest the documents with 256-dimension Titan Text Embeddings V2 vectors.</li>
+      <li>C. Set <code>overrideSearchType</code> to <code>SEMANTIC</code> in the vector search configuration.</li>
+      <li>D. Set the query transformation type to <code>QUERY_DECOMPOSITION</code> in <code>RetrieveAndGenerate</code>.</li>
+      <li>E. Lower the <code>ef_search</code> value of the HNSW index to reduce query latency.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Bedrock reserves <code>input + max_tokens</code> against TPM when a request starts, so an oversized <code>max_tokens</code> reduces how many requests can run at once. Cache reads don’t count toward quota, so disabling caching makes things worse. Immediate retries make throttling worse.</div>
+    <div class="why">✅ <b>A, D</b>. Hybrid search adds raw-text search to vector search, so exact part numbers match. It is supported on OpenSearch Serverless with a filterable text field. Query decomposition splits the comparison into one sub-query per pump. B: smaller vectors save storage and speed up search but slightly lower accuracy. C: semantic-only search is what misses exact tokens. E: a lower <code>ef_search</code> reduces recall.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A RAG app built on Bedrock Knowledge Bases with an OpenSearch Serverless vector store (with a filterable text field) often misses documents when users search for exact part numbers like “XR-4471”.
-    <ul class="opts">
-      <li>A. Set <code>overrideSearchType</code> to <code>HYBRID</code></li>
-      <li>B. Increase the temperature of the generator model</li>
-      <li>C. Switch the chunking strategy to <code>NONE</code></li>
-      <li>D. Use a larger embedding dimension only</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. Hybrid search combines vector search with raw-text search, which catches exact tokens such as part numbers. It is supported on OpenSearch Serverless with a filterable text field. Temperature only affects generation, not retrieval.</div>
-  </div>
-  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Streaming APIs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB search type</a></div>
+  <div class="src">Sources: <a href="https://repost.aws/knowledge-center/bedrock-improve-performance-latency">re:Post – Streaming APIs</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/config-rs-invoke-furls.html">Lambda response streaming via function URLs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configurations</a> · <a href="https://aws.amazon.com/blogs/big-data/choose-the-k-nn-algorithm-for-your-billion-scale-use-case-with-opensearch/">HNSW parameters</a></div>
 </section>
 
 <!-- 27 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="3">
-    <b>4.</b> A pipeline uses an FM to extract invoice fields into strict JSON. Outputs vary between runs and sometimes include creative wording. Which setting helps most?
-    <ul class="opts">
-      <li>A. Raise temperature and top-p</li>
-      <li>B. Raise top-k to consider more candidates</li>
-      <li>C. Remove stop sequences</li>
-      <li>D. Lower temperature (and top-p)</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. A lower temperature steepens the probability distribution so the model picks higher-probability tokens, which gives more deterministic output. A higher temperature, top-p or top-k allows less likely tokens.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
   <div class="q" data-correct="2">
-    <b>5.</b> An open-weight LLM on a SageMaker AI real-time endpoint gets sudden bursts of streaming requests. The current policy scales on <code>InvocationsPerInstance</code> and reacts too slowly. What should the team change?
+    <b>3.</b> Three applications share an Anthropic Claude model on Amazon Bedrock on-demand in one Region. At peak hours, requests fail with <code>ThrottlingException: Too many tokens</code>. Model invocation logs show that every request sets <code>max_tokens</code> to 32,000, but responses average 900 output tokens. The company wants more requests to run at the same time within the current quota and does not want to increase inference cost.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Move to SageMaker Serverless Inference with GPUs</li>
-      <li>B. Scale on CPU utilization with a longer cooldown</li>
-      <li>C. Use target tracking on the high-resolution <code>ConcurrentRequestsPerModel</code> metric</li>
-      <li>D. Disable auto scaling and over-provision permanently</li>
+      <li>A. Purchase Provisioned Throughput for the model, and send peak traffic to the provisioned model.</li>
+      <li>B. Configure the SDK to retry throttled requests with exponential backoff and jitter.</li>
+      <li>C. Set <code>max_tokens</code> in each application to a value close to the observed completion length.</li>
+      <li>D. Send the requests through the Priority service tier during peak hours.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. High-resolution concurrency metrics are emitted every 10 seconds (vs. 1 minute) and track streaming requests until the last token, so scale-out happens much faster. SageMaker Serverless Inference doesn’t support GPUs.</div>
+    <div class="why">✅ <b>C</b>. Bedrock reserves input tokens plus <code>max_tokens</code> against the TPM quota when a request starts. A right-sized <code>max_tokens</code> shrinks each reservation, so more requests fit in the same quota at no extra cost. A: Provisioned Throughput adds a fixed cost. B: backoff handles 429s more gracefully but doesn't let more requests run at once. D: Priority costs a premium and shares the same on-demand quota.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>6.</b> Every request to a Bedrock-based legal assistant includes the same 20,000-token policy manual followed by a short user question. The team wants lower latency and lower input-token cost.
+  <div class="q" data-correct="0">
+    <b>4.</b> A company extracts fields from insurance claim forms into JSON by calling an Anthropic Claude model through the Amazon Bedrock <code>Converse</code> API. For the same form, the output differs between runs and sometimes contains extra explanatory prose. An evaluation showed that a small <code>top_k</code> value further improves consistency for this model.
+    <span class="stem">Which request configuration will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Put the user question first and the manual last</li>
-      <li>B. Enable prompt caching with a cache checkpoint after the static manual</li>
-      <li>C. Use the Flex service tier</li>
-      <li>D. Raise <code>max_tokens</code></li>
+      <li>A. Lower <code>temperature</code> and <code>topP</code> in <code>inferenceConfig</code>, and pass <code>top_k</code> in <code>additionalModelRequestFields</code>.</li>
+      <li>B. Lower <code>temperature</code> in <code>inferenceConfig</code>, and pass <code>top_k</code> as another field in <code>inferenceConfig</code>.</li>
+      <li>C. Raise <code>topP</code> in <code>inferenceConfig</code>, and pass a larger <code>top_k</code> in <code>additionalModelRequestFields</code>.</li>
+      <li>D. Raise <code>temperature</code> in <code>inferenceConfig</code>, and add a stop sequence that ends generation after the JSON.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Prompt caching reuses a static prompt prefix, which reduces latency and input-token cost. Static content must come first so the prefix matches. Flex lowers price but can add latency.</div>
+    <div class="why">✅ <b>A</b>. Lower temperature and top-p make output more deterministic. <code>top_k</code> isn't a base Converse parameter, so model-specific fields go in <code>additionalModelRequestFields</code>. B: <code>inferenceConfig</code> only takes the base set (<code>maxTokens</code>, <code>stopSequences</code>, <code>temperature</code>, <code>topP</code>). C: higher top-p and top-k allow less likely tokens. D: higher temperature makes output more random.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Inference parameters</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">SageMaker high-resolution scaling</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html">Serverless Inference exclusions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://repost.aws/knowledge-center/bedrock-throttling-error">Throttling</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html">Inference parameters</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a></div>
 </section>
 
 <!-- 28 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>5.</b> A company hosts two open-weight LLMs as inference components on one Amazon SageMaker AI real-time endpoint. A customer chat model receives sudden bursts of streaming requests, and its scaling policy on <code>InvocationsPerInstance</code> reacts too slowly. An internal reporting model is used only a few hours each week, and its users accept a cold start of several minutes. The company wants faster scale-out for the chat model and no idle accelerator cost for the reporting model.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Move the reporting model to a SageMaker Serverless Inference endpoint that uses GPU acceleration.</li>
+      <li>B. Configure target tracking on the high-resolution <code>ConcurrentRequestsPerCopy</code> metric for the chat model.</li>
+      <li>C. Change the chat model's scaling policy to track CPU utilization with a shorter cooldown.</li>
+      <li>D. Add a step scaling policy that scales out the chat model at a lower <code>InvocationsPerInstance</code> threshold.</li>
+      <li>E. Set the endpoint's <code>MinInstanceCount</code> to 0, and allow the reporting model to scale to zero copies.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. High-resolution concurrency metrics are emitted every 10 seconds and count streaming requests until the last token, so scale-out reacts faster. Scale to zero works only with inference components and <code>MinInstanceCount</code> = 0, and the reporting users accept the cold start. A: Serverless Inference doesn't support GPUs. C: CPU utilization reacts slowly to bursts of long generations. D: <code>InvocationsPerInstance</code> is still a 1-minute metric.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>6.</b> A company has 20 applications that call models on Amazon Bedrock, and each application uses its own IAM role. Costs are rising, and the company suspects that some applications send oversized prompts and set <code>max_tokens</code> far above their actual output. Analysts need each request's prompt, parameters, token counts and caller identity, and they want to query this data with SQL.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
+    <ul class="opts">
+      <li>A. Change each application to write every request and response to an Amazon DynamoDB table for analysis.</li>
+      <li>B. Enable Bedrock model invocation logging to Amazon S3, and query the logs with Amazon Athena.</li>
+      <li>C. Create an AWS CloudTrail trail for the Bedrock API calls, and query the events with Amazon Athena.</li>
+      <li>D. Build an Amazon CloudWatch dashboard of <code>InputTokenCount</code> and <code>OutputTokenCount</code> by <code>ModelId</code>.</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Invocation logging records the full request, response and metadata (including token counts and the caller's identity) with one account-level setting, and Athena queries the S3 logs with SQL. A: changing 20 applications adds code and maintenance. C: CloudTrail records who called the API but not the request payload, so prompts and <code>max_tokens</code> are missing. D: metrics are aggregated per model, not per request or application.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html">SageMaker high-resolution scaling</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html">Scale to zero</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html">Serverless Inference exclusions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock and CloudTrail</a> · <a href="https://repost.aws/articles/ARw0WsGGWpSxavYym89kjUWQ/responding-to-guardduty-ai-protection-findings">re:Post – Invocation log fields (Athena)</a></div>
+</section>
+
+<!-- 29 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -870,13 +887,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -657,79 +659,94 @@
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A company runs a Lambda-based chatbot on Amazon Bedrock. Product managers want to switch the model used for some customers, test a new model on 10% of traffic, and roll back automatically if errors rise, without redeploying the function.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
+  <div class="q" data-correct="3">
+    <b>1.</b> A legal technology company must choose one of three foundation models on Amazon Bedrock to answer questions about contracts. The company has 3,000 representative prompts from its own users but no reference answers. The company needs each response scored for helpfulness and completeness, with an explanation for every score. No staff are available to review responses.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Store the model ID in a Lambda environment variable and update it per release</li>
-      <li>B. Store the model ID in an AWS AppConfig feature flag read via the AppConfig Lambda extension, using a gradual deployment strategy with a CloudWatch alarm</li>
-      <li>C. Create a new Lambda version for each model and redeploy</li>
-      <li>D. Use Bedrock Intelligent Prompt Routing across two providers</li>
+      <li>A. Run a human-based model evaluation job in which the company's own work team rates each response.</li>
+      <li>B. Run a programmatic model evaluation job that uses the built-in question and answer datasets.</li>
+      <li>C. Select the model that has the highest question and answer score on a public leaderboard.</li>
+      <li>D. Run a model-as-a-judge evaluation job that uses the prompts as a custom prompt dataset.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. AppConfig changes behavior without code deployment, supports gradual rollout and alarm-based automatic rollback; the extension caches config locally. Env vars and new versions require redeploys. Prompt routing works within one model family, not across providers.</div>
+    <div class="why">✅ <b>D</b>. A model-as-a-judge job runs on the company's own prompts, scores built-in metrics such as helpfulness and completeness without needing reference answers, and explains each score, with no people involved. A: there are no staff to rate responses. B: built-in datasets don't reflect the company's contract questions. C: leaderboard results on one task don't carry over to the company's task.</div>
   </div>
-  <div class="q" data-correct="2">
-    <b>2.</b> An application uses a Bedrock model that is only offered in a few Regions. It sees ThrottlingException errors during peak hours. There are no data-residency rules. The team wants the most throughput with minimal operational effort.
+  <div class="q" data-correct="0,2">
+    <b>2.</b> A company has six internal applications that call the same foundation model on Amazon Bedrock. A platform team must be able to change the model that any application uses without changes to the client applications. Finance also requires a monthly report of Bedrock inference cost for each application.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Build a custom Route 53 failover between Regional application stacks</li>
-      <li>B. Buy Provisioned Throughput and call it through a cross-Region inference profile</li>
-      <li>C. Use a global cross-Region inference profile, with exponential backoff and jitter on retries</li>
-      <li>D. Increase the Lambda timeout</li>
+      <li>A. Expose one Amazon API Gateway API backed by an AWS Lambda function that reads each application's model from AWS AppConfig.</li>
+      <li>B. Have each application call Amazon Bedrock directly with a model ID that is set in the application's code.</li>
+      <li>C. Create a tagged application inference profile for each application, and invoke the model through the profile ARN.</li>
+      <li>D. Add cost allocation tags to the AWS Lambda functions of each client application, and group costs by tag.</li>
+      <li>E. Send all requests through an Amazon Bedrock Intelligent Prompt Routing default router.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Global CRIS distributes requests across Regions for higher throughput, and AWS recommends bounded retries with backoff + jitter. Provisioned Throughput isn’t supported with inference profiles; DIY Regional failover is more effort than CRIS.</div>
+    <div class="why">✅ <b>A, C</b>. The gateway gives clients one stable API, and the model for each application lives in AppConfig, so a swap is a configuration change. Tagged application inference profiles track usage and cost per application; to change the model, point the configuration at a new profile. B: every model swap needs client code changes. D: tags on client Lambda functions don't split the Bedrock charges. E: a router picks between models in one family and doesn't report cost per application.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A Step Functions workflow calls a model through Lambda. When the model is unhealthy, every execution waits through all retries before failing, wasting time and quota. What should the team add?
-    <ul class="opts">
-      <li>A. A circuit breaker: check a DynamoDB status item with an expiry, fail fast (or use a fallback) while it’s open, and let DynamoDB TTL close it</li>
-      <li>B. Increase <code>MaxAttempts</code> to 20</li>
-      <li>C. Switch to a Standard workflow</li>
-      <li>D. Remove the <code>Catch</code> block</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. This is the AWS prescriptive circuit breaker pattern with Step Functions and DynamoDB. More retries make things worse; workflow type and removing error handling don’t stop calls to a failing dependency.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-how-it-works.html">AppConfig Lambda extension</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">CRIS</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Scaling throughput</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Circuit breaker</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-prompt-datasets-judge.html">Model-as-a-judge prompt datasets</a> · <a href="https://aws.amazon.com/blogs/machine-learning/llm-as-a-judge-on-amazon-bedrock-model-evaluation/">LLM-as-a-judge (blog)</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/genperf01.html">GENPERF01</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-create.html">Application inference profiles</a> · <a href="https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-how-it-works.html">AppConfig Lambda extension</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Prompt routing</a></div>
 </section>
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="3">
-    <b>4.</b> A SaaS provider fine-tuned 200 tenant-specific LoRA adapters on the same open-weight base model. They want to serve all of them cost-efficiently and update one tenant’s adapter without affecting others.
-    <ul class="opts">
-      <li>A. One SageMaker AI real-time endpoint per adapter, each with the merged model</li>
-      <li>B. Import each adapter into Bedrock Custom Model Import without merging</li>
-      <li>C. A SageMaker AI serverless endpoint per tenant</li>
-      <li>D. One SageMaker AI endpoint with a base inference component and an adapter inference component per tenant</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. Adapter inference components share the base model’s compute and can be added, updated or removed without disrupting the base or other adapters. 200 endpoints is costly; Custom Model Import needs merged weights.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
   <div class="q" data-correct="1">
-    <b>5.</b> A team wants every newly approved model version in the registry to be deployed to staging, tested, and then promoted to production after a manual sign-off, with full audit history.
+    <b>3.</b> An AWS Step Functions express workflow invokes a foundation model through an AWS Lambda function. The task state has a Retry field with exponential backoff. During a model outage, every execution waits through all retry attempts before it fails, which adds latency and consumes quota. The company wants executions to skip the model immediately during an outage, return a fallback response, and start calling the model again automatically after a cooldown period.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Email the ops team when training finishes</li>
-      <li>B. SageMaker Model Registry approval status change → Amazon EventBridge rule → CodePipeline (staging → tests → manual approval → prod)</li>
-      <li>C. SageMaker model cards with status Approved trigger deployment</li>
-      <li>D. A cron job that deploys the latest model artifact in S3 nightly</li>
+      <li>A. Increase MaxAttempts and BackoffRate in the Retry field so that executions wait longer for the model to recover.</li>
+      <li>B. Store a circuit status item with an expiry timestamp in Amazon DynamoDB, and route to a fallback state while it is unexpired.</li>
+      <li>C. Add a Catch field to the task state that routes the execution to a fallback state after the retries are exhausted.</li>
+      <li>D. Invoke the model through a global cross-Region inference profile so that requests are routed to other Regions.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. This is the SageMaker MLOps template pattern: registry approval emits an event that starts the deployment pipeline. Model cards document models; they aren’t the deployment trigger. Cron/S3 skips approval and auditing.</div>
+    <div class="why">✅ <b>B</b>. This is the circuit breaker pattern: after repeated failures the workflow writes a status item with an expiry, later executions see the open circuit and go straight to the fallback, and once the expiry passes the model is called again (DynamoDB TTL cleans up the item). A: more retries keep hammering the failing model and add latency. C: each execution still waits through every retry before it falls back. D: cross-Region inference distributes capacity but doesn't stop calls or fail fast.</div>
   </div>
-  <div class="q" data-correct="2">
-    <b>6.</b> A new fine-tuned model version must replace the current one on a SageMaker AI endpoint. The team wants to shift traffic in small increments and automatically return all traffic to the old version if latency or errors spike.
+  <div class="q" data-correct="1,4">
+    <b>4.</b> A media company's news summarization application uses a foundation model on Amazon Bedrock that is offered in only a few Regions. During breaking-news traffic spikes, requests fail with ThrottlingException errors. The company has no data residency requirements. It wants more throughput without managing additional infrastructure, and users must still receive a useful response if the model stays unavailable.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Delete the endpoint and create a new one</li>
-      <li>B. Shadow test with automatic promotion on errors</li>
-      <li>C. Deployment guardrails: blue/green with canary or linear traffic shifting, plus CloudWatch alarms for auto-rollback</li>
-      <li>D. Blue/green all-at-once without alarms</li>
+      <li>A. Purchase Provisioned Throughput for the model, and invoke it through a global cross-Region inference profile.</li>
+      <li>B. Invoke the model through a global cross-Region inference profile instead of the single-Region model ID.</li>
+      <li>C. Deploy the application stack in a second Region, and use Amazon Route 53 failover routing between Regions.</li>
+      <li>D. Retry each failed request at a fixed 1-second interval until the model returns a successful response.</li>
+      <li>E. Use bounded retries with backoff and jitter, then return output from a pre-tested fallback model or cache.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Canary/linear shifting with a baking period watched by CloudWatch alarms gives incremental rollout and full auto-rollback. Without alarms, auto-rollback doesn’t work. Shadow tests don’t serve user responses from the new version.</div>
+    <div class="why">✅ <b>B, E</b>. A global cross-Region inference profile spreads requests across supported Regions for more throughput, with no infrastructure to manage and no residency rule to break. Bounded retries with backoff and jitter, followed by a fallback model or cached summary, give users a useful answer when the model stays down. A: Provisioned Throughput isn't supported through inference profiles. C: a second application stack is extra infrastructure, and AWS prefers cross-Region inference over DIY Regional failover. D: unbounded fixed-interval retries keep hammering the model and never return a degraded response.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-adapt.html">Adapter inference components</a> · <a href="https://aws.amazon.com/blogs/machine-learning/build-custom-sagemaker-project-templates-best-practices/">SageMaker project templates (blog)</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html">Deployment guardrails</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html">Shadow tests</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html">Circuit breaker pattern</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Step Functions error handling</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">CRIS</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Scaling throughput</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp01.html">REL05-BP01</a></div>
 </section>
 
 <!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="0">
+    <b>5.</b> A SaaS provider used Amazon SageMaker AI to fine-tune 150 tenant-specific LoRA adapters on the same open-weight base model. Most tenants send only a few requests each day. The provider must serve all tenants and must be able to update one tenant's adapter without affecting the other tenants.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
+    <ul class="opts">
+      <li>A. Host the base model as a base inference component on one endpoint, with one adapter inference component per tenant.</li>
+      <li>B. Merge each adapter into the base model weights, and deploy each merged model to its own real-time endpoint.</li>
+      <li>C. Import each unmerged adapter into Amazon Bedrock by using Custom Model Import, and invoke it on demand.</li>
+      <li>D. Fine-tune one shared model on the combined data of all tenants, and deploy it to a single real-time endpoint.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Adapter inference components share the base model's compute, and each adapter can be added, updated or removed without disrupting the base or other adapters. B: 150 endpoints for low-traffic tenants is far more expensive. C: LoRA adapters must be merged into the base weights before Custom Model Import. D: updating one tenant means retraining and redeploying the model for every tenant.</div>
+  </div>
+  <div class="q" data-correct="2">
+    <b>6.</b> A company hosts a fine-tuned model on an Amazon SageMaker AI real-time endpoint. A new model version has been approved in SageMaker Model Registry. The company wants the new version to serve a small share of live requests first and then all traffic after a monitoring period. If error or latency metrics degrade during the rollout, all traffic must return to the current version automatically.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Run a shadow test that mirrors live requests to the new version, and promote it after the test finishes.</li>
+      <li>B. Update the endpoint with a blue/green deployment that uses all at once traffic shifting and CloudWatch alarms.</li>
+      <li>C. Update the endpoint with a blue/green deployment that uses canary traffic shifting and CloudWatch alarms.</li>
+      <li>D. Add the new version as a second production variant with a 10% weight, and adjust the weights manually.</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Deployment guardrails with canary traffic shifting send a small portion of traffic to the new fleet, watch CloudWatch alarms during the baking period, then shift the rest; if an alarm trips, all traffic rolls back to the old fleet. A: shadow variants don't return responses to users. B: all at once shifting moves 100% of traffic in one step. D: manual weight changes have no automatic rollback.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-adapt.html">Adapter inference components</a> · <a href="https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-custom-model-import-now-generally-available/">Custom Model Import GA</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html">Deployment guardrails</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-blue-green-canary.html">Canary traffic shifting</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html">Shadow tests</a></div>
+</section>
+
+<!-- 28 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -803,13 +820,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

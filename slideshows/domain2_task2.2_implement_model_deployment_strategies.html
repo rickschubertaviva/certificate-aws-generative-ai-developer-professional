@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -560,77 +562,91 @@
 
 <!-- 23 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="1">
-    <b>1.</b> A contact-center app sends a steady, high volume of requests to a Bedrock model all day and keeps hitting <code>ThrottlingException</code>. The business needs predictable throughput for the next 6 months at the lowest hourly rate.
+    <b>1.</b> A contact-center company uses a foundation model on Amazon Bedrock in the us-east-1 Region to summarize calls. Traffic is steady and high 24 hours a day, and many requests fail with <code>ThrottlingException</code> errors. The company needs dedicated, predictable throughput in us-east-1 for at least the next 6 months.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
     <ul class="opts">
-      <li>A. Raise the Lambda timeout to 30 minutes</li>
-      <li>B. Purchase Provisioned Throughput with a 6-month commitment</li>
-      <li>C. Use the Flex service tier</li>
-      <li>D. Use Provisioned Throughput through a global cross-Region inference profile</li>
+      <li>A. Purchase Provisioned Throughput with no commitment term, and keep it running for 6 months.</li>
+      <li>B. Purchase Provisioned Throughput with a 6-month commitment term for the required model units.</li>
+      <li>C. Invoke the model through a geographic cross-Region inference profile to spread the traffic.</li>
+      <li>D. Purchase Provisioned Throughput, and invoke it through a cross-Region inference profile.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. PT gives dedicated MUs; longer commitments get bigger hourly discounts. Flex is for non-time-sensitive work, the timeout doesn’t add capacity, and PT isn’t supported through inference profiles.</div>
+    <div class="why">✅ <b>B</b>. Provisioned Throughput gives dedicated model units in one Region, and a longer commitment gets a bigger hourly discount, which suits steady 24/7 traffic. A: no commitment works but has a higher hourly rate for the same 6 months. C: cross-Region inference adds capacity from a shared pool, but it isn't dedicated and sends requests outside us-east-1. D: Provisioned Throughput isn't supported through cross-Region inference profiles.</div>
   </div>
   <div class="q" data-correct="3">
-    <b>2.</b> Deploying a 90 GB LLM to a SageMaker AI real-time endpoint fails; CloudWatch logs show the container health check timed out while the model was still loading.
+    <b>2.</b> A developer built an API that uses an Amazon API Gateway REST API to invoke an AWS Lambda function. The function calls a model on Amazon Bedrock by using the <code>InvokeModel</code> API and uses the default function configuration. Short prompts succeed, but long summaries that take 8–12 seconds to generate fail. The function logs show "Task timed out after 3.00 seconds", and Bedrock reports no throttling.
+    <span class="stem">What should the developer do to resolve this issue?</span>
     <ul class="opts">
-      <li>A. Switch to SageMaker Serverless Inference</li>
-      <li>B. Reduce the payload size below 6 MB</li>
-      <li>C. Move the endpoint to a CPU instance</li>
-      <li>D. Increase <code>ContainerStartupHealthCheckTimeoutInSeconds</code> and <code>ModelDataDownloadTimeoutInSeconds</code> (and <code>VolumeSizeInGB</code> if no local disk)</li>
+      <li>A. Purchase Provisioned Throughput for the model to remove contention on the on-demand pool.</li>
+      <li>B. Increase the memory that is allocated to the Lambda function to 1,024 MB.</li>
+      <li>C. Configure the SDK client in the function to use more retries with exponential backoff.</li>
+      <li>D. Increase the Lambda timeout to 20 seconds, below the API Gateway integration timeout.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. These endpoint parameters exist for large model inference (model &gt; 40 GB → raise download timeout; &gt; 30 GB without local disk → raise volume). Serverless has no GPU and a 4 MB payload limit.</div>
-  </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A self-hosted LLM endpoint has idle GPU time and low tokens/second when many users send requests at different moments.
-    <ul class="opts">
-      <li>A. Enable continuous (rolling) batching in the LMI container</li>
-      <li>B. Disable batching entirely</li>
-      <li>C. Scale on CPU utilization</li>
-      <li>D. Switch to batch transform</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. Continuous batching adds new requests at the token level after each decode iteration, keeping the GPU busy and raising throughput for staggered requests.</div>
+    <div class="why">✅ <b>D</b>. <code>InvokeModel</code> is synchronous, and the function stops at the 3-second default timeout. A 20-second timeout covers the 8–12 second responses and stays under the 29-second default API Gateway integration timeout. A: there is no throttling, so more capacity doesn't fix the timeout. B: more memory doesn't change the 3-second limit. C: every retry still runs inside the same 3-second limit.</div>
   </div>
 </section>
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,3">
+    <b>3.</b> A company hosts a 13B-parameter LLM on an Amazon SageMaker AI real-time endpoint by using a Large Model Inference (LMI) container on GPU instances. Hundreds of users send chat requests at different times. Monitoring shows low GPU utilization and low tokens per second because each request is processed on its own. The auto scaling policy tracks CPU utilization and adds instances only after latency has already spiked. The company wants higher throughput per GPU and earlier scale-out, without reducing response accuracy.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Enable continuous batching in the LMI container by setting <code>option.rolling_batch</code> to <code>auto</code>.</li>
+      <li>B. Move the model to a SageMaker Serverless Inference endpoint with a higher maximum concurrency.</li>
+      <li>C. Quantize the model weights to INT4-AWQ so that each GPU can serve more concurrent requests.</li>
+      <li>D. Change the target tracking policy to use the high-resolution <code>ConcurrentRequestsPerModel</code> metric.</li>
+      <li>E. Lower the target value of the CPU utilization metric in the existing target tracking policy.</li>
+    </ul>
+    <div class="why">✅ <b>A, D</b>. Continuous batching adds new requests to the running batch after each decode step, which keeps the GPU busy when requests arrive at different times. <code>ConcurrentRequestsPerModel</code> counts in-flight and queued requests and emits data every 10 seconds, so scale-out starts much sooner than with standard metrics. B: Serverless Inference doesn't support GPUs. C: quantization may reduce accuracy. E: CPU utilization gives little visibility into LLM load, whatever the target value.</div>
+  </div>
   <div class="q" data-correct="2">
-    <b>4.</b> A chatbot on Amazon Nova Pro is accurate, but most questions are simple FAQs. The team wants lower cost with minimal code changes and no custom routing logic.
+    <b>4.</b> A SaaS company fine-tuned a 7B-parameter open-weight model for each of its 60 customers by using LoRA. Each customer has its own adapter of about 50 MB. Each customer sends only a few requests per hour, but users expect chat responses within a few seconds. The company self-hosts on Amazon SageMaker AI and wants to minimize GPU cost.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
     <ul class="opts">
-      <li>A. Fine-tune Nova Pro on the FAQs</li>
-      <li>B. Route between Nova Pro and a Llama model using a prompt router</li>
-      <li>C. Use Bedrock intelligent prompt routing with Nova Lite and Nova Pro, Nova Lite as fallback</li>
-      <li>D. Purchase Provisioned Throughput for Nova Pro</li>
+      <li>A. Deploy each customer's merged model to its own SageMaker AI real-time endpoint on a GPU instance.</li>
+      <li>B. Deploy each customer's merged model to its own SageMaker AI asynchronous endpoint that scales to zero.</li>
+      <li>C. Deploy the base model once on a GPU real-time endpoint, and serve all 60 adapters with multi-LoRA serving.</li>
+      <li>D. Deploy each customer's merged model to its own SageMaker Serverless Inference endpoint.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Intelligent prompt routing picks between two models of the <b>same family</b> per request based on predicted quality, sending simple prompts to the cheaper model. B mixes families, which the router doesn’t support.</div>
-  </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A large Bedrock model gives excellent answers for a narrow RAG use case, but latency and cost are too high. The team wants a smaller model with nearly the same accuracy for that task.
-    <ul class="opts">
-      <li>A. Switch to the Priority service tier</li>
-      <li>B. Use Amazon Bedrock Model Distillation (large teacher → smaller student)</li>
-      <li>C. Use Custom Model Import of the large model</li>
-      <li>D. Use batch inference</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Distillation transfers knowledge from a teacher to a smaller, faster, cheaper student for your use case (AWS: &lt; 2% accuracy loss for use cases like RAG). Priority costs more; batch isn’t real-time.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> A SaaS company has 60 customer-specific fine-tunes of the same 7B base model. Each gets little traffic. They want to minimize GPU cost on SageMaker AI.
-    <ul class="opts">
-      <li>A. One real-time endpoint per fine-tuned model</li>
-      <li>B. SageMaker Serverless Inference for each model</li>
-      <li>C. Provisioned Throughput for every model</li>
-      <li>D. Multi-LoRA serving: one base model in GPU memory plus per-customer LoRA adapters</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. Multi-LoRA shares one copy of base weights; adapters are small, so 100+ can fit where only a handful of full models would. Separate endpoints waste GPUs; Serverless has no GPU.</div>
+    <div class="why">✅ <b>C</b>. Multi-LoRA serving keeps one copy of the base weights in GPU memory and picks a small adapter per request, so one endpoint serves all 60 customers in real time. A: 60 GPU endpoints that are mostly idle cost far more. B: asynchronous inference queues requests, and scaling out from zero takes minutes, which is too slow for chat. D: Serverless Inference doesn't support GPUs.</div>
   </div>
 </section>
 
 <!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="0">
+    <b>5.</b> A company runs a customer chatbot on Amazon Nova Pro in Amazon Bedrock. Most questions are simple FAQs, but some complex questions need Nova Pro's quality. The company wants to lower inference cost without lowering answer quality for complex questions. The solution must require the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Use Bedrock intelligent prompt routing with Nova Lite and Nova Pro, and send requests to the router.</li>
+      <li>B. Configure a Bedrock prompt router with Nova Lite and an Anthropic Claude model, and send requests to it.</li>
+      <li>C. Build a Lambda function that calls Nova Lite first, scores each answer, and resends weak ones to Nova Pro.</li>
+      <li>D. Switch all chatbot requests from Nova Pro to Nova Lite, and monitor customer satisfaction scores.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Intelligent prompt routing predicts response quality per request and sends easy prompts to the cheaper model in the same family, with no routing code to maintain. B: a prompt router routes between two models in the same family, not across providers. C: a custom cascade works but adds code and scoring logic to build and operate. D: complex questions would lose Nova Pro's quality.</div>
+  </div>
+  <div class="q" data-correct="1,4">
+    <b>6.</b> A company uses Amazon Nova Premier on Amazon Bedrock in us-east-1 for a real-time assistant that performs one narrow RAG task. The answers are accurate, but latency and cost are too high. The company wants a smaller model with nearly the same accuracy for this task. Traffic is low and varies during the day, so the company wants to pay only for what it uses.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Purchase Provisioned Throughput with a 6-month commitment term for the new model.</li>
+      <li>B. Run a Bedrock Model Distillation job with Nova Premier as teacher and Nova Lite as student.</li>
+      <li>C. Send the assistant's requests to Nova Premier by using the on-demand Priority service tier.</li>
+      <li>D. Submit the assistant's requests to Nova Premier as an Amazon Bedrock batch inference job.</li>
+      <li>E. Deploy the new custom model by using a custom model deployment for on-demand inference.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. Distillation fine-tunes the smaller Nova Lite student on the teacher's responses, so it gets close to Nova Premier's accuracy with Nova Lite's speed and cost. A custom model deployment serves a customized Nova Lite model on demand in us-east-1, so the company pays only for use. A: Provisioned Throughput bills every hour, which wastes money for low, variable traffic. C: Priority is faster but costs more and keeps the large model. D: batch inference isn't real time.</div>
+  </div>
+</section>
+
+<!-- 26 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -694,13 +710,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

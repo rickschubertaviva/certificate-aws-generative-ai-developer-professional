@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -692,78 +694,93 @@
 <!-- 26 -->
 <section class="slide">
   <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="1">
-    <b>1.</b> A chat app uses API Gateway REST API → Lambda (proxy) → Bedrock. Users wait 20+ seconds for anything to appear, and long answers fail at 29 seconds. What is the best fix with the least change?
+    <b>1.</b> A company runs a chat assistant behind an Amazon API Gateway Regional REST API. The API uses an Amazon Cognito user pool authorizer and usage plans, and a Lambda proxy integration calls a model on Amazon Bedrock. Users wait more than 20 seconds before any text appears, and long answers fail after 29 seconds. The company must keep the existing authorizer and usage plans, and users must see the first words of each answer within a few seconds.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Enable API Gateway endpoint caching</li>
-      <li>B. Set the integration’s <code>responseTransferMode</code> to <code>STREAM</code> and stream tokens from Lambda</li>
-      <li>C. Move to an HTTP API with a mapping template</li>
-      <li>D. Increase Lambda memory</li>
+      <li>A. Request an increase of the REST API integration timeout to 120 seconds through Service Quotas.</li>
+      <li>B. Set the integration's response transfer mode to <code>STREAM</code>, and update the Lambda function to stream the tokens.</li>
+      <li>C. Move the chat to an API Gateway WebSocket API, and push tokens to clients through the <code>@connections</code> API.</li>
+      <li>D. Enable API Gateway caching on the chat method, and raise the Bedrock SDK read timeout to 120 seconds.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. REST API response streaming works with Lambda proxy, improves time to first byte, and streams can last up to 15 minutes. Caching is not supported with streaming; memory doesn’t fix the timeout.</div>
+    <div class="why">✅ <b>B</b>. REST API response streaming works with Lambda proxy integrations and keeps API Gateway features such as authorizers and usage plans. Tokens reach the user as soon as they exist, and streams can last up to 15 minutes. A: a longer timeout stops the failures, but users still wait for the whole answer. C: WebSocket APIs have no built-in Cognito user pool authorizer, so the existing authorizer can't be kept. D: caching doesn't speed up the first token (and is turned off with streaming), and the 29-second integration timeout still applies.</div>
   </div>
   <div class="q" data-correct="3">
-    <b>2.</b> An app gets <code>ThrottlingException</code> from Bedrock even though CloudWatch shows actual token usage well under the TPM quota. Requests don’t set <code>maxTokens</code>.
+    <b>2.</b> A company's developers use Amazon Q Developer Pro in their IDEs. The inline suggestions are generic and often ignore the company's internal libraries and APIs, which are stored in private Git repositories. The company wants suggestions that use these internal libraries and does not want to train or host its own model.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Disable SDK retries</li>
-      <li>B. Switch from Converse to InvokeModel</li>
-      <li>C. Enable model invocation logging</li>
-      <li>D. Set <code>maxTokens</code> to a realistic value, and use backoff with jitter</li>
+      <li>A. Fine-tune a code model on Amazon Bedrock with the repositories, and build an IDE plugin that calls the model.</li>
+      <li>B. Turn on code references in Amazon Q Developer so that suggestions cite the internal repositories.</li>
+      <li>C. Run Amazon Q Developer code transformation on the repositories to align them with current language versions.</li>
+      <li>D. Create an Amazon Q Developer customization from the repositories through AWS CodeConnections, and give developers access.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Bedrock reserves input + max_tokens up front; unset, it uses the model’s maximum, so the reservation causes throttling. Backoff with jitter handles remaining bursts.</div>
+    <div class="why">✅ <b>D</b>. A customization uses the company's own code (from Amazon S3 or AWS CodeConnections) to tailor inline suggestions and chat to internal libraries and APIs, with no model to train or host. A: the company would train, host and maintain a model and a plugin. B: code references flag suggestions that match public open source code; they don't teach Q Developer the internal code. C: transformation upgrades language versions; it doesn't change what suggestions recommend.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A claims workflow must extract fields from uploaded forms, ask a model to assess the claim, and pause for an adjuster’s approval before paying – with retries and an audit trail.
-    <ul class="opts">
-      <li>A. Step Functions: BDA for extraction, Bedrock <code>InvokeModel</code> optimized integration, and a <code>.waitForTaskToken</code> approval step</li>
-      <li>B. One Lambda function that polls a database every minute for approval</li>
-      <li>C. Bedrock Flows with an Iterator node waiting for the adjuster</li>
-      <li>D. A WebSocket API that keeps the connection open until approval</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. Step Functions gives retries and execution history; task tokens pause for humans without idle compute; BDA extracts structured fields from documents.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway streaming</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions patterns</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway streaming</a> · <a href="https://repost.aws/knowledge-center/api-gateway-timeout-limit">API Gateway timeout</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/best-practices-code-generation/advanced-capabilities.html">Q Developer customizations</a> · <a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/code-reference.html">Code references</a></div>
 </section>
 
 <!-- 27 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,3">
+    <b>3.</b> An insurance company receives claim packages in Amazon S3 that contain claim forms, repair invoices and images of driver's licenses. The company must extract specific fields from every document type with the least custom code. Claims above $10,000 must pause for an adjuster's approval, which can take several days, without paying for compute while the claim waits. Failed steps must be retried, and every claim needs an execution history for audits.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Create an Amazon Bedrock Data Automation project with a custom blueprint for each document type.</li>
+      <li>B. Extract text with Amazon Textract, and write Lambda code that classifies each document and parses its fields.</li>
+      <li>C. Store pending claims in Amazon DynamoDB, and run a scheduled Lambda function that polls for the adjuster's decision.</li>
+      <li>D. Orchestrate each claim in Step Functions, and use a <code>.waitForTaskToken</code> task that sends the token to the adjuster.</li>
+      <li>E. Orchestrate each claim in Step Functions, and use the Run a Job (<code>.sync</code>) pattern to wait for the adjuster.</li>
+    </ul>
+    <div class="why">✅ <b>A, D</b>. Bedrock Data Automation blueprints extract the fields you define from many document types and pick the matching blueprint automatically. Step Functions adds declarative retries and execution history, and a task token pauses the workflow at no compute cost until the adjuster's app calls <code>SendTaskSuccess</code> or <code>SendTaskFailure</code>. B: custom classification and parsing code is what BDA removes. C: polling pays for repeated compute and gives no workflow audit history. E: <code>.sync</code> waits for an AWS job (such as model customization) to finish, not for a person.</div>
+  </div>
   <div class="q" data-correct="2">
-    <b>4.</b> Product managers with no coding skills want to build and iterate on a workflow that classifies a request, queries a knowledge base, and formats an answer. Developers want to release new versions without changing the calling app.
+    <b>4.</b> A company's product managers, who don't write code, want to build and change a workflow that classifies a customer request, queries a knowledge base in Amazon Bedrock, and formats the answer. Developers must be able to release a new version of the workflow, and roll back to an earlier version, without changing or redeploying the application that calls it.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Write a Strands agent and redeploy for each change</li>
-      <li>B. Amazon Q Developer inline suggestions</li>
-      <li>C. Amazon Bedrock Flows, publishing versions and pointing the app at a flow alias</li>
-      <li>D. API Gateway OpenAPI import</li>
+      <li>A. Build the workflow with the Strands Agents SDK, and deploy it to AWS Lambda behind an API.</li>
+      <li>B. Build the workflow in Amazon Bedrock Flows, and update the application to call each new flow version.</li>
+      <li>C. Build the workflow in Amazon Bedrock Flows, publish versions, and have the application call a flow alias.</li>
+      <li>D. Build the workflow with an Amplify AI kit conversation route, and deploy changes through Amplify.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Flows is a visual builder (condition, knowledge base, prompt nodes). Apps call <code>InvokeFlow</code> on an alias; you switch versions by updating the alias.</div>
+    <div class="why">✅ <b>C</b>. Bedrock Flows is a visual builder with condition, knowledge base and prompt nodes. The app calls <code>InvokeFlow</code> with a flow alias, so pointing the alias at a new or earlier version releases or rolls back with no app change. A: Strands is a code-first SDK. B: changing the version the app calls means changing the app on every release. D: Amplify AI kit routes are defined in code in <code>amplify/data/resource.ts</code>.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A team builds a code-first, open source agent that must use tools exposed by MCP servers and be observable with OpenTelemetry.
-    <ul class="opts">
-      <li>A. Amplify AI kit generation route</li>
-      <li>B. Strands Agents SDK</li>
-      <li>C. Bedrock Data Automation</li>
-      <li>D. Step Functions Distributed Map</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Strands is AWS’s open source, model-driven agent SDK with native MCP support and OpenTelemetry observability.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> Users say some answers are wrong. The team needs to see the exact prompts and model responses, and total tokens per IAM caller, with the least effort.
-    <ul class="opts">
-      <li>A. Look at the <code>InvocationLatency</code> metric</li>
-      <li>B. Turn on X-Ray active tracing only</li>
-      <li>C. Ask Amazon Q Developer to generate unit tests</li>
-      <li>D. Enable Bedrock model invocation logging to CloudWatch Logs and query with Logs Insights</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. Invocation logs hold input/output bodies and token counts with the caller identity; Logs Insights can <code>stats sum(...) by identity.arn</code>. Metrics and traces don’t show prompt text.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html">Strands Agents</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://aws.amazon.com/blogs/machine-learning/improve-visibility-into-amazon-bedrock-usage-and-performance-with-amazon-cloudwatch/">Bedrock + CloudWatch blog</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bda.html">Bedrock Data Automation</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions patterns</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html">Bedrock Flows</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_InvokeFlow.html">InvokeFlow</a></div>
 </section>
 
 <!-- 28 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>5.</b> A developer is building a code-first agent with an open source framework. The agent must call tools that the company already exposes through MCP servers, and it will run on Amazon Bedrock AgentCore Runtime. The operations team needs end-to-end traces that show the latency of each model call and tool call. Company standards require OpenTelemetry-based instrumentation.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Build the agent with Amazon Bedrock Agents, and set <code>agentCollaboration</code> to <code>SUPERVISOR</code>.</li>
+      <li>B. Build the agent with the Strands Agents SDK, and connect the MCP servers as tools.</li>
+      <li>C. Enable Amazon Bedrock model invocation logging, and query the logs with CloudWatch Logs Insights.</li>
+      <li>D. Instrument the agent with the AWS X-Ray SDK, and view the traces in the X-Ray console.</li>
+      <li>E. Instrument the agent with AWS Distro for OpenTelemetry, and use CloudWatch generative AI observability.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. Strands Agents is an open source, code-first SDK with native MCP support and built-in OpenTelemetry, and it deploys to AgentCore Runtime. ADOT sends the traces to CloudWatch generative AI observability, which shows end-to-end traces across model calls and tools. A: Bedrock Agents is a managed service, not an open source code-first framework. C: invocation logs show prompts and responses, not per-step trace latency for tool calls. D: the X-Ray SDK is in maintenance mode and isn't OpenTelemetry; AWS recommends ADOT.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>6.</b> An application calls a model on Amazon Bedrock through the Converse API and gets frequent <code>ThrottlingException</code> errors. CloudWatch shows that actual input and output tokens are well below the account's tokens-per-minute quota. Responses average 300 output tokens, and the requests don't set <code>maxTokens</code>. The company doesn't want to request a quota increase or pay for extra capacity.
+    <span class="stem">What should the developer do to resolve this issue?</span>
+    <ul class="opts">
+      <li>A. Set <code>maxTokens</code> in <code>inferenceConfig</code> to the P99 of observed output length plus headroom.</li>
+      <li>B. Purchase Provisioned Throughput for the model, and send the requests to the provisioned model.</li>
+      <li>C. Switch the SDK to adaptive retry mode, and raise the maximum number of retry attempts to 10.</li>
+      <li>D. Call the CountTokens API before each request, and reject prompts whose input exceeds a set limit.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Bedrock reserves input + <code>max_tokens</code> from the quota when a request starts. Unset, <code>maxTokens</code> defaults to the model's maximum, so the reservation causes throttling even though real usage is low. A realistic value fixes the cause at no extra cost. B: Provisioned Throughput is the extra capacity the company won't pay for. C: more retries hide some errors and add latency, but every request still reserves the model maximum. D: CountTokens estimates input tokens; the problem is the output reservation.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html">Strands Agents</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html">X-Ray SDK migration</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">Token counting</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch generative AI observability</a></div>
+</section>
+
+<!-- 29 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -840,13 +857,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

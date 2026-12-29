@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -702,79 +704,94 @@
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A company ingests product manuals into a data lake that feeds a RAG application. It must stop incomplete or duplicate records <b>before</b> they land, and send the exact failing records to a quarantine location.
-    <ul class="opts">
-      <li>A. Glue Data Quality on the Data Catalog table with rule recommendations</li>
-      <li>B. Glue Data Quality in a Glue ETL job (Evaluate Data Quality transform) with row-level outcome columns</li>
-      <li>C. A CloudWatch alarm on Lambda error count</li>
-      <li>D. A Data Wrangler Quick Model analysis</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. ETL-based data quality is <i>proactive</i> and supports identifying the records that failed (<code>DataQualityEvaluationResult</code>, etc.). Data Catalog evaluation doesn’t identify failing records.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="0">
-    <b>2.</b> The data team wants an email whenever a Glue Data Quality evaluation produces a score of 70% or lower, with as little custom code as possible.
+    <b>1.</b> A company runs an AWS Glue ETL job that loads product manual records from a raw Amazon S3 prefix into a curated prefix. An Amazon Bedrock knowledge base ingests the curated prefix. Some records arrive with an empty <code>doc_id</code> or with a <code>body</code> shorter than 50 characters, and these records produce useless chunks. The company must stop these records before they reach the curated prefix and must write the failing records to a quarantine prefix for review.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. EventBridge rule on “Data Quality Evaluation Results Available” with a numeric filter on <code>score</code> ≤ 0.7, targeting an SNS topic</li>
-      <li>B. A scheduled Lambda that polls every result each minute</li>
-      <li>C. AWS CloudTrail data events on the S3 bucket</li>
-      <li>D. A Data Wrangler Data Quality and Insights Report</li>
+      <li>A. Add an Evaluate Data Quality transform with DQDL rules to the Glue job, add row-level outcome columns, and route failed rows to the quarantine prefix.</li>
+      <li>B. Run AWS Glue Data Quality on the curated Data Catalog table with recommended rules, and copy the failing records to the quarantine prefix.</li>
+      <li>C. Have an analyst run a SageMaker Data Wrangler Data Quality and Insights Report on each load and remove the failing rows before publishing.</li>
+      <li>D. Configure an S3 event notification that invokes an AWS Lambda function to parse each new file, check every record, and move failing rows to quarantine.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Glue DQ emits EventBridge events on completion; AWS recommends EventBridge for alerts and documents a score-threshold pattern.</div>
+    <div class="why">✅ <b>A</b>. Data quality in an ETL job is proactive (bad data is filtered before it lands), and the row-level columns (<code>DataQualityEvaluationResult</code> = Passed/Failed) identify the exact records to quarantine, with no custom code. B: Data Catalog evaluation runs on data that has already landed and can't identify the failing records. C: a manual, visual report is not an automated gate. D: it works, but you write and maintain your own parsing and validation code.</div>
   </div>
-  <div class="q" data-correct="2">
-    <b>3.</b> A contact center wants Bedrock to summarize recorded calls. Summaries must attribute statements to agent vs customer, spell product names correctly, and must not contain card numbers.
+  <div class="q" data-correct="0,3">
+    <b>2.</b> A company runs a nightly AWS Glue ETL job that loads knowledge articles into a table that feeds an embedding pipeline for a RAG application. The job evaluates an AWS Glue Data Quality ruleset that contains the rule <code>RowCount &gt; 40000</code>. The table grows every month, so engineers update the threshold by hand, and partial loads are no longer detected. The company wants the check to fail when a load has noticeably fewer rows than recent loads, and wants the data engineering team to receive an email when an evaluation fails. The solution must require minimal custom code.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Send the audio files directly in a Converse <code>document</code> block</li>
-      <li>B. Amazon Comprehend DetectEntities on the audio</li>
-      <li>C. Amazon Transcribe batch jobs with speaker diarization, a custom vocabulary and PII redaction, then send the transcript to Bedrock</li>
-      <li>D. SageMaker Data Wrangler on the audio</li>
+      <li>A. Replace the fixed threshold with a dynamic DQDL rule such as <code>RowCount &gt; avg(last(3)) * 0.9</code>.</li>
+      <li>B. Schedule an AWS Lambda function every 5 minutes that reads the latest results and sends an email through Amazon SES.</li>
+      <li>C. Add a quarterly task for the engineers to raise the <code>RowCount</code> threshold to match the current table size.</li>
+      <li>D. Create an Amazon EventBridge rule for Glue Data Quality result events with a <code>FAILED</code> state, and target an Amazon SNS topic.</li>
+      <li>E. Have an analyst review a SageMaker Data Wrangler Data Quality and Insights Report after each nightly load.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Diarization labels speakers (spk_0…), custom vocabularies fix brand names, PII redaction removes sensitive data. Comprehend works on text, and document blocks don’t accept audio formats.</div>
+    <div class="why">✅ <b>A, D</b>. Dynamic rules compare each run with the history of previous runs (<code>last(k)</code>), so the threshold adapts as the table grows. Glue Data Quality emits a “Data Quality Evaluation Results Available” event, and AWS recommends an EventBridge rule that filters on the result and sends it to SNS. B: polling with Lambda is custom code. C: a manual threshold still drifts between updates and doesn't compare with recent loads. E: a manual review isn't an automated check or alert.</div>
   </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">Glue Data Quality</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/tutorial-data-quality.html">Glue DQ in ETL</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html">DQ alerts</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/diarization.html">Transcribe diarization</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/custom-vocabulary.html">Custom vocabularies</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html">PII redaction</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_DocumentBlock.html">DocumentBlock</a></div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html">Glue Data Quality</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/tutorial-data-quality.html">Glue DQ in ETL</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/dqdl.html">DQDL dynamic rules</a> · <a href="https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html">DQ alerts</a></div>
 </section>
 
 <!-- 27 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
   <div class="q" data-correct="3">
-    <b>4.</b> A Bedrock Knowledge Base answers poorly about financial reports because important numbers live in charts and tables inside PDFs.
+    <b>3.</b> A contact center stores recorded customer calls as audio files in Amazon S3. The company wants a model on Amazon Bedrock to summarize each call the next day. Each summary must attribute statements to the agent or to the customer and must spell the company's product names correctly. Card numbers that customers read out must not reach the model.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Keep the default parser and increase chunk size</li>
-      <li>B. Convert PDFs to .txt with a Lambda before ingestion</li>
-      <li>C. Use Amazon Transcribe on the PDFs</li>
-      <li>D. Configure Bedrock Data Automation or a foundation model as the parser for the data source</li>
+      <li>A. Send each recording to the model in a Converse API document block, and instruct the model to label the speakers and omit card numbers.</li>
+      <li>B. Run Amazon Transcribe batch jobs with speaker diarization, a custom vocabulary, and a vocabulary filter that masks card numbers.</li>
+      <li>C. Run Amazon Transcribe batch jobs with a custom vocabulary and PII redaction, and send the redacted transcripts to the model.</li>
+      <li>D. Run Amazon Transcribe batch jobs with speaker diarization, a custom vocabulary, and PII redaction, and send the transcripts to the model.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. The default parser outputs text only; BDA and FM parsers extract figures, charts and tables (with extra cost for all PDFs).</div>
-  </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A chat app must keep multi-turn context and be able to switch between models from different providers without rewriting the request format.
-    <ul class="opts">
-      <li>A. InvokeModel with each provider’s native body; send only the latest user message</li>
-      <li>B. Converse API: instructions in <code>system</code>, full history in <code>messages</code> with alternating <code>user</code>/<code>assistant</code> roles, resent on each call</li>
-      <li>C. Converse API with the system prompt sent as an <code>assistant</code> message</li>
-      <li>D. Rely on Bedrock to store the conversation between calls</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Converse gives one format across models; context is kept by including prior messages in every request. Bedrock doesn’t store your content.</div>
+    <div class="why">✅ <b>D</b>. Speaker diarization labels who said what (<code>spk_0</code>, <code>spk_1</code>…), a custom vocabulary fixes product names, and PII redaction removes card numbers before the transcript reaches the model. A: document blocks don't accept audio formats, and a prompt doesn't stop card numbers from reaching the model. B: a vocabulary filter only matches the exact words in its list, so it can't catch arbitrary card numbers. C: without diarization, statements can't be attributed to speakers.</div>
   </div>
   <div class="q" data-correct="2">
-    <b>6.</b> Before support tickets are embedded for RAG, a team wants to tag each with mentioned organizations, products and dates, and store a copy with personal data redacted. Processing runs nightly.
+    <b>4.</b> A company is creating an Amazon Bedrock knowledge base. The source data is 40,000 text-only PDF policy documents and 600 quarterly financial report PDFs. Many answers depend on numbers that appear only in charts and tables in the financial reports. The company wants accurate answers about the charts and tables and wants to keep parsing costs low.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
     <ul class="opts">
-      <li>A. Amazon Transcribe custom vocabulary</li>
-      <li>B. A Glue DQ <code>ColumnLength</code> rule</li>
-      <li>C. Amazon Comprehend entity detection for metadata, plus an asynchronous Comprehend PII redaction job</li>
-      <li>D. A SageMaker endpoint with <code>text/csv</code> input</li>
+      <li>A. Add all documents as one data source that uses the Amazon Bedrock default parser, and use hierarchical chunking.</li>
+      <li>B. Add all documents as one data source that uses a foundation model as the parser, with a custom parsing prompt.</li>
+      <li>C. Add the reports as a data source with the Bedrock Data Automation parser, and the policies as a default-parser data source.</li>
+      <li>D. Convert all PDFs to .txt files with an AWS Lambda function, and add the files as one data source that uses the default parser.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Comprehend detects ORGANIZATION, COMMERCIAL_ITEM, DATE… with confidence scores; PII <i>redaction</i> requires an async batch job — a good fit for a nightly run.</div>
+    <div class="why">✅ <b>C</b>. The parser is chosen per data source. Bedrock Data Automation extracts charts and tables from the financial reports, and the default parser handles the text-only policies with no parsing charge. A: the default parser outputs text only, so chart data is lost. B: it works, but the foundation model parser parses (and charges for) all 40,000 text-only PDFs too. D: converting to text loses the charts as well.</div>
   </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">KB parsing options</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-entities.html">Comprehend entities</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend PII</a></div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/transcribe/latest/dg/diarization.html">Transcribe diarization</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/custom-vocabulary.html">Custom vocabularies</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/vocabulary-filtering.html">Vocabulary filtering</a> · <a href="https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html">PII redaction</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_DocumentBlock.html">DocumentBlock</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-advanced-parsing.html">KB parsing options</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-customize-ingestion.html">Customize ingestion</a></div>
 </section>
 
 <!-- 28 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>5.</b> A chat assistant calls an Anthropic Claude model on Amazon Bedrock by using the InvokeModel API with the Anthropic Messages request body. The company wants to test models from other providers with minimal code changes. The assistant must keep context across the turns of a conversation. When Claude is used, the company must still set the Claude-specific <code>top_k</code> parameter.
+    <span class="stem">Which combination of actions will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Keep the InvokeModel API, and add a request-body builder for each provider's native format.</li>
+      <li>B. Migrate to the Converse API, and send all previous user and assistant messages in each request.</li>
+      <li>C. Set <code>top_k</code> in the <code>inferenceConfig</code> object of the Converse request.</li>
+      <li>D. Send only the latest user message in each Converse request, and pass a conversation ID in <code>requestMetadata</code>.</li>
+      <li>E. Pass <code>top_k</code> in the <code>additionalModelRequestFields</code> object of the Converse request.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. Converse uses one request format for all models that support messages, and context is kept by resending the conversation history, because Bedrock doesn't store it. Model-specific parameters such as <code>top_k</code> go in <code>additionalModelRequestFields</code>. A: a builder per provider is extra code for every new model. C: <code>inferenceConfig</code> holds only the base parameters (<code>maxTokens</code>, <code>stopSequences</code>, <code>temperature</code>, <code>topP</code>). D: <code>requestMetadata</code> is for filtering invocation logs; it doesn't restore earlier turns.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>6.</b> A company stores 200,000 English support tickets as text files in Amazon S3. Every night, before the tickets are embedded for a RAG application, the company wants to add metadata that lists the organizations, products, and dates mentioned in each ticket. The company must also store a copy of each ticket with personal data redacted.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
+    <ul class="opts">
+      <li>A. Train an Amazon Comprehend custom entity recognizer for organizations, products, and dates, and run an asynchronous PII redaction job.</li>
+      <li>B. Run an asynchronous Amazon Comprehend entity detection job for the metadata, and run an asynchronous Comprehend PII redaction job.</li>
+      <li>C. Run an asynchronous Amazon Comprehend entity detection job, and call the real-time DetectPiiEntities API to create the redacted copies.</li>
+      <li>D. Use an AWS Lambda function to send each ticket to a Bedrock model with a prompt that lists entities and rewrites the ticket without personal data.</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. The built-in entity types already include ORGANIZATION, COMMERCIAL_ITEM (products), and DATE with confidence scores, and Comprehend redacts PII only in an asynchronous job, which fits a nightly batch. A: custom entity recognition needs training data and a model, and these entity types are already built in. C: the real-time API only locates PII, so you would write the redaction code yourself. D: per-ticket prompts are custom code, and a prompt doesn't guarantee consistent redaction.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API reference</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/how-entities.html">Comprehend entities</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/custom-entity-recognition.html">Custom entity recognition</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/pii.html">Comprehend PII</a></div>
+</section>
+
+<!-- 29 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -847,13 +864,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

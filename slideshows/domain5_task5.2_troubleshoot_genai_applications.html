@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -581,79 +583,94 @@
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="1">
-    <b>1.</b> A summarization app on Amazon Bedrock returns HTTP 200, but many summaries end mid-sentence. No errors are logged. What is the most likely cause and fix?
+    <b>1.</b> A company runs a multi-turn assistant on Amazon Bedrock that uses the Converse API. The application sends the full chat history with every request. In long conversations, requests fail with a ValidationException that says "Input is too long for requested model." The compliance team has approved only the current model, which supports the CountTokens API. The assistant must keep the most recent turns of each conversation.
+    <span class="stem">What should the developer do to resolve this issue?</span>
     <ul class="opts">
-      <li>A. The context window is exceeded; switch to a model with a larger window</li>
-      <li>B. <code>stopReason</code> is <code>max_tokens</code>; increase <code>maxTokens</code> or ask for shorter output</li>
-      <li>C. The account is throttled; request a quota increase</li>
-      <li>D. A guardrail is blocking content; remove the guardrail</li>
+      <li>A. Configure the SDK to retry failed requests with exponential backoff and jitter.</li>
+      <li>B. Call CountTokens before each request, and trim or summarize the oldest turns when needed.</li>
+      <li>C. Increase the <code>maxTokens</code> value so that the model has more room to process the conversation.</li>
+      <li>D. Request an increase of the tokens-per-minute quota for the model in Service Quotas.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. A successful call that stops early is the output limit: Converse reports <code>stopReason = max_tokens</code>. Overflow and throttling produce errors; a guardrail shows <code>guardrail_intervened</code>.</div>
+    <div class="why">✅ <b>B</b>. CountTokens shows how many input tokens a request will use, so the application can trim or summarize older turns before it sends the request, keeping recent turns on the approved model. A: a ValidationException is not transient, so the same request fails again. C: the limit counts input tokens plus the requested <code>maxTokens</code>, so a larger value makes the error more likely. D: the error is about the context window, not the account quota.</div>
   </div>
   <div class="q" data-correct="3">
-    <b>2.</b> During peak hours a chatbot gets intermittent <b>ThrottlingException (429)</b> errors. Requests usually succeed when repeated. What should the developer do first?
+    <b>2.</b> A company runs a generative AI application on Amazon Bedrock in the us-east-1 Region. During peak hours, some requests fail with a 503 ServiceUnavailableException. CloudWatch shows that the account's token usage is well below its quota. Company policy requires that all inference data stays in the United States.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Fix the request body, because 429 means invalid parameters</li>
-      <li>B. Disable retries to reduce load</li>
-      <li>C. Switch to a different embedding model</li>
-      <li>D. Retry with exponential backoff and jitter, and check usage against the Service Quotas</li>
+      <li>A. Request a higher tokens-per-minute quota for the model in Service Quotas.</li>
+      <li>B. Retry with exponential backoff and jitter, and invoke the model through a global cross-Region inference profile.</li>
+      <li>C. Deploy a second copy of the application in us-west-2, and use Amazon Route 53 failover routing between the Regions.</li>
+      <li>D. Retry with exponential backoff and jitter, and invoke the model through the US geographic cross-Region inference profile.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. 429 throttling means the account quota was exceeded; retry with backoff + jitter, compare usage with RPM/TPM quotas and request an increase if needed. Invalid parameters are 400.</div>
+    <div class="why">✅ <b>D</b>. A 503 means high demand on the service, not the account quota. Backoff with jitter handles short spikes, and the US geographic profile routes requests to other US Regions with no extra infrastructure. A: the account is below its quota, so a higher quota doesn't help. B: a global profile can process requests outside the United States. C: a second stack with failover routing works but adds much more operational overhead.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> After a prompt template update, a support assistant gives off-topic answers. The team must see the exact prompts and responses sent to the model and query them. What should they use?
-    <ul class="opts">
-      <li>A. Enable Bedrock model invocation logging to CloudWatch Logs and query with Logs Insights</li>
-      <li>B. AWS CloudTrail management events for InvokeModel</li>
-      <li>C. The CloudWatch <code>InvocationLatency</code> metric</li>
-      <li>D. AWS Config rules</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. Model invocation logging captures full request and response bodies (it’s off by default) and can be queried with Logs Insights. CloudTrail records API activity, and metrics only give numbers.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">API error codes</a> · <a href="https://repost.aws/knowledge-center/bedrock-retry-exponential-backoff-api">re:Post KC – retries</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html">Count tokens</a> · <a href="https://repost.aws/knowledge-center/bedrock-validation-exception-errors">re:Post KC – ValidationException errors</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html">API error codes</a> · <a href="https://repost.aws/knowledge-center/bedrock-service-unavailable-error">re:Post KC – 503 Service Unavailable</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html">Cross-Region inference</a></div>
 </section>
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="2">
-    <b>4.</b> A Bedrock knowledge base often misses answers that contain exact part numbers like “XK-4471”, although the documents are synced. Which change most directly helps?
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>3.</b> A company stores its support-assistant prompt in Amazon Bedrock Prompt management. After a developer created and deployed a new prompt version, answer quality dropped. The team must find exactly which template changes caused the drop. Before the next deployment, the team must also prove with scores that a fixed prompt performs better on 80 sample inputs that have ground-truth answers.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Change the embedding model on the existing knowledge base</li>
-      <li>B. Lower <code>numberOfResults</code> to 1</li>
-      <li>C. Use hybrid search (semantic + keyword) on a supported vector store</li>
-      <li>D. Increase the model temperature</li>
+      <li>A. Run the old and new prompts against two different models in the Bedrock playground Compare mode.</li>
+      <li>B. Select the old and new prompt versions in Prompt management, and use Compare to view the differences.</li>
+      <li>C. Run simple prompt optimization on the new version, and deploy the rewritten prompt as the next version.</li>
+      <li>D. Enable model invocation logging, and review the responses that the new version generates in production.</li>
+      <li>E. Run an Advanced Prompt Optimization job that scores the prompt variants against the ground-truth samples.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Hybrid search adds keyword matching, which helps exact terms. You can’t change a KB’s embedding model, fewer results reduces recall, and temperature affects generation, not retrieval.</div>
+    <div class="why">✅ <b>B, E</b>. Version Compare shows a side-by-side diff of the two prompt versions, which identifies the change. Advanced Prompt Optimization scores prompt variants against samples with ground truth, which gives the required proof. A: playground Compare mode compares models and settings, not prompt versions. C: simple optimization rewrites one prompt without any scoring. D: logs show real responses, but they don't show the template diff or score against ground truth.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A team edited a prompt in Bedrock Prompt management and deployed it. Quality dropped. They need to see exactly what changed between the old and new prompt and test both with the same inputs.
+  <div class="q" data-correct="0">
+    <b>4.</b> A company's Amazon Bedrock knowledge base uses Amazon Titan Text Embeddings V2 and an Amazon OpenSearch Serverless vector store. The company wants to move to a different embedding model that handles multilingual questions better. The current knowledge base must keep serving users until the company confirms that the new model gives better retrieval results.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Search CloudTrail for UpdatePrompt events</li>
-      <li>B. Select both prompt versions and use Compare, then run them with the same variable values</li>
-      <li>C. Run simple prompt optimization on the new prompt</li>
-      <li>D. Create a new knowledge base</li>
+      <li>A. Create a new knowledge base with the new model, sync it, and compare both by using RAG evaluations.</li>
+      <li>B. Update the embedding model of the existing knowledge base, and start a new sync of the Amazon S3 data source.</li>
+      <li>C. Embed only newly added documents with the new model, and keep the existing vectors in the current index.</li>
+      <li>D. Change the vector index dimensions to match the new embedding model, and re-sync the existing knowledge base.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Prompt management’s version Compare shows a side-by-side diff and lets you run both versions with test variables. Optimization rewrites a prompt but doesn’t explain the regression.</div>
+    <div class="why">✅ <b>A</b>. A knowledge base's embedding model can't be changed, so a new knowledge base (with a vector index that matches the new model) is needed; the current one keeps serving users while RAG evaluations compare retrieval quality. B: the embedding model can't be changed after creation. C: queries and documents must use the same embedding model, so mixed vectors break retrieval. D: the knowledge base would still use the old embedding model, so the dimensions no longer match.</div>
   </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> An app uses the Converse API with <code>outputConfig.textFormat</code> and a JSON schema. Requests fail with a 400 ValidationException. What is the most likely schema problem?
-    <ul class="opts">
-      <li>A. The schema has too few properties</li>
-      <li>B. The client read timeout is too high</li>
-      <li>C. Temperature is set to 0</li>
-      <li>D. An object in the schema doesn’t set <code>additionalProperties: false</code></li>
-    </ul>
-    <div class="why">✅ <b>D</b>. Structured outputs require <code>additionalProperties: false</code> on every object; otherwise Bedrock returns a 400 ValidationException. Unsupported schema features also cause 400.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">KB query configuration</a> · <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-kb-embedding-model.html">KB embedding model</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-version-compare.html">Compare prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/advanced-prompt-optimization-how.html">Advanced Prompt Optimization</a> · <a href="https://docs.aws.amazon.com/help-panel/bedrock/latest/console/hp-kb-embedding-model.html">KB embedding model</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-eval-llm-results.html">RAG evaluation metrics</a></div>
 </section>
 
 <!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="2">
+    <b>5.</b> A company's RAG application on AWS Lambda retrieves chunks from an Amazon Bedrock knowledge base, calls an external pricing tool, and then invokes a model. The application is instrumented with AWS Distro for OpenTelemetry (ADOT). Since a new prompt version was released, p99 latency has doubled. The team must find which step is slow and must filter traces by prompt version.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Enable model invocation logging, and use CloudWatch Logs Insights to group model latency by prompt version.</li>
+      <li>B. Add the prompt version to each trace as X-Ray metadata, and analyze the traces in CloudWatch generative AI observability.</li>
+      <li>C. Add the prompt version to each trace as an X-Ray annotation, and analyze the traces in CloudWatch generative AI observability.</li>
+      <li>D. Enable AWS CloudTrail data events for the Retrieve API, and compare event times with the Lambda function's logs.</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. End-to-end traces show how long retrieval, the tool call, and the model each take, and annotations are indexed, so traces can be filtered by prompt version. A: invocation logs cover only the model call, not retrieval or the tool. B: metadata isn't indexed, so it can't be used to filter traces. D: CloudTrail is an audit trail of API calls, not a per-step latency breakdown.</div>
+  </div>
+  <div class="q" data-correct="0,2">
+    <b>6.</b> A company extracts invoice data with the Amazon Bedrock Converse API. The model supports structured outputs. Downstream systems need valid JSON that matches a fixed schema, but some responses contain extra text or miss required fields. Other responses end in the middle of the JSON, and their <code>stopReason</code> is <code>max_tokens</code>.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Configure <code>outputConfig.textFormat</code> with the JSON schema, and set <code>additionalProperties</code> to false on every object.</li>
+      <li>B. Add an instruction to the system prompt to return only valid JSON, and set the temperature to 0.</li>
+      <li>C. Increase the <code>maxTokens</code> value so that it is higher than the longest expected invoice output.</li>
+      <li>D. Configure a closing curly brace as a stop sequence so that the model stops after the JSON object.</li>
+      <li>E. Retry the request with exponential backoff and jitter whenever the response fails JSON parsing.</li>
+    </ul>
+    <div class="why">✅ <b>A, C</b>. Structured outputs use constrained decoding so the response follows the schema, which requires <code>additionalProperties: false</code> on every object. A <code>max_tokens</code> stop reason means the output was cut off, so <code>maxTokens</code> must be higher than the longest real output. B: prompt instructions and low temperature don't guarantee valid JSON. D: a closing brace in a nested object would stop the output early. E: retries add cost and latency and still don't guarantee a valid response.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html">CloudWatch GenAI observability</a> · <a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-api-segmentdocuments.html">X-Ray annotations and metadata</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html">Structured outputs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html">Converse API – stopReason</a></div>
+</section>
+
+<!-- 27 -->
 <section class="slide">
   <div class="kicker">Wrap-up</div>
   <h2>Summary</h2>
@@ -733,13 +750,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

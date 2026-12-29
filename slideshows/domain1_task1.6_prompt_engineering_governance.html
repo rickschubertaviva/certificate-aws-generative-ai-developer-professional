@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -200,7 +202,7 @@
   <h2>Enforcing guardrails and guarding only part of a prompt</h2>
   <div class="grid3">
     <div class="card o"><h3>Force a guardrail with IAM</h3>Use the IAM condition key <code>bedrock:GuardrailIdentifier</code> on InvokeModel, InvokeModelWithResponseStream, Converse and ConverseStream. Allow the call only with your guardrail, and add an <b>explicit Deny</b> with <code>StringNotEquals</code> for any other value.</div>
-    <div class="card b"><h3>Organization and account enforcement</h3>Apply guardrails across accounts with <b>AWS Organizations Bedrock policies</b> or account-level enforcement. When several apply, the protection is the <b>union</b> of them and the <b>most restrictive</b> setting wins.</div>
+    <div class="card b"><h3>Organization and account enforcement</h3>Apply guardrails across accounts with <b>AWS Organizations Bedrock policies</b> or account-level enforcement. The org guardrail works <b>in conjunction with</b> account-level and request-level guardrails; Bedrock policies attached at root/OU/account resolve into <b>one effective policy</b> (not a union).</div>
     <div class="card g"><h3>Guard only user input</h3>Wrap only the user's text so your trusted system instructions aren't flagged:
       <ul>
         <li><b>InvokeModel</b>: input tags <code>&lt;amazon-bedrock-guardrails-guardContent_xyz&gt;</code> with your own <code>tagSuffix</code>.</li>
@@ -579,79 +581,94 @@
 
 <!-- 23 -->
 <section class="slide">
-  <div class="kicker">Practice · Part 1</div>
-  <h2>Check yourself (click an answer)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="1">
-    <b>1.</b> A company has 40 teams calling Amazon Bedrock. Security requires that <b>every</b> Converse and InvokeModel call uses the approved guardrail, even if a developer forgets to add it.
+    <b>1.</b> A company has 40 development teams that call foundation models through the Amazon Bedrock InvokeModel and Converse APIs. The security team has created an approved guardrail. Every model call in the account must use this guardrail, even if a developer forgets to add it to the request. The company wants to enforce this with the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Add "follow the safety policy" to every system prompt</li>
-      <li>B. IAM policies with the <code>bedrock:GuardrailIdentifier</code> condition key and an explicit deny for other values</li>
-      <li>C. Turn on CloudTrail data events for ApplyGuardrail</li>
-      <li>D. A CloudWatch alarm on InvocationClientErrors</li>
+      <li>A. Add instructions to the system prompt of every managed prompt that tell the model to follow the company's safety policy.</li>
+      <li>B. Attach IAM policies that allow model calls only when the <code>bedrock:GuardrailIdentifier</code> condition key matches the approved guardrail, with an explicit deny for other values.</li>
+      <li>C. Turn on CloudTrail data events for the ApplyGuardrail API, and review the trail each week for model calls that did not use the guardrail.</li>
+      <li>D. Ask every team to send requests through a shared AWS Lambda function that calls the ApplyGuardrail API before it invokes the model.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. The condition key makes the guardrail a requirement for the call. Prompt text can be ignored or jailbroken, CloudTrail only audits, and alarms only detect after the fact.</div>
+    <div class="why">✅ <b>B</b>. The IAM condition key makes the approved guardrail a requirement of the API call itself, so a request without it is denied, and there is nothing extra to run. A: prompt instructions can be ignored or jailbroken and don't enforce anything. C: CloudTrail only audits after the fact and doesn't block calls. D: developers can still call Bedrock directly and bypass the function, and the function adds code to maintain.</div>
   </div>
-  <div class="q" data-correct="2">
-    <b>2.</b> Compliance auditors need to review the <b>exact prompts and model responses</b> sent through Bedrock over the last 90 days.
+  <div class="q" data-correct="3">
+    <b>2.</b> A company runs a customer-support chatbot that calls the Amazon Bedrock Converse API. Users report that the assistant forgets details that they gave earlier in the same conversation. Conversations must be removed automatically about 24 hours after they start, but exact deletion timing is not critical. The company wants the solution with the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. CloudTrail event history</li>
-      <li>B. CloudWatch runtime metrics InputTokenCount/OutputTokenCount</li>
-      <li>C. Enable Bedrock model invocation logging to S3 and/or CloudWatch Logs</li>
-      <li>D. S3 Versioning on the prompt template bucket</li>
+      <li>A. Pass the same session ID in the <code>requestMetadata</code> field of each Converse request so that Bedrock links the turns together.</li>
+      <li>B. Train an Amazon Comprehend custom classifier on past conversations, and add the predicted intent of each message to the prompt.</li>
+      <li>C. Store each turn in Amazon DynamoDB by session ID, and run a scheduled Lambda function every hour that scans for and deletes old sessions.</li>
+      <li>D. Store each turn in Amazon DynamoDB by session ID with a TTL attribute, and send recent turns with each Converse request.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Invocation logging captures full request and response data. CloudTrail records who called what, not the content, and metrics are only numbers.</div>
+    <div class="why">✅ <b>D</b>. The Converse API is stateless, so the app must store the history and send it again. DynamoDB TTL deletes expired items in the background (usually within a few days) with no code and no write throughput. A: <code>requestMetadata</code> only tags invocation logs; Bedrock still keeps no conversation state. B: intent recognition doesn't give the model the earlier details. C: it works, but a scheduled scan function is more code and cost to run than TTL.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A support chatbot must ask the user for a missing order number, and continue the same workflow only when the user replies, which could be hours later. Idle compute cost must be minimal.
-    <ul class="opts">
-      <li>A. Step Functions task with <code>.waitForTaskToken</code>; the app calls SendTaskSuccess with the user's answer</li>
-      <li>B. A Lambda function that polls DynamoDB every second until the answer appears</li>
-      <li>C. A Bedrock Flows Iterator node</li>
-      <li>D. Increase the model's maxTokens</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. The callback pattern pauses the workflow until the token is returned (use a heartbeat timeout). Polling Lambda wastes compute, and Iterator is for arrays.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Guardrails IAM enforcement</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html">Step Functions callback</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Guardrails IAM enforcement</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html">DynamoDB TTL</a></div>
 </section>
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · Part 2</div>
-  <h2>Check yourself (click an answer)</h2>
-  <div class="q" data-correct="3">
-    <b>4.</b> A team wants reusable prompt templates with variables, side-by-side comparison of variants, and the ability to roll production back to a known-good prompt quickly.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,2">
+    <b>3.</b> A financial services company uses Amazon Bedrock InvokeModel and Converse calls in one AWS Region. Auditors require two records, both retained for 7 years: which IAM principal called which model, when, and from which source IP address; and the full text of every prompt and model response.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Hard-code prompts in Lambda environment variables</li>
-      <li>B. Store prompts in DynamoDB with TTL</li>
-      <li>C. Bedrock Guardrails denied topics</li>
-      <li>D. Bedrock Prompt Management with versions; the app calls the versioned prompt ARN</li>
+      <li>A. Create an AWS CloudTrail trail that delivers management events to an Amazon S3 bucket with a 7-year retention policy.</li>
+      <li>B. Turn on S3 Versioning for the bucket that stores the company's prompt templates.</li>
+      <li>C. Turn on Amazon Bedrock model invocation logging with an Amazon S3 bucket in the same Region as the destination.</li>
+      <li>D. Create Amazon CloudWatch alarms on the Bedrock <code>Invocations</code> and <code>InputTokenCount</code> metrics.</li>
+      <li>E. Configure CloudTrail advanced event selectors to capture InvokeModel request and response bodies as data events.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Prompt Management provides <code>{{variables}}</code>, variant comparison and immutable version snapshots. Roll back by pointing to the earlier version.</div>
-  </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A Bedrock Flow must classify a request, then send refunds to a knowledge base, technical questions to an agent, and everything else to a general prompt.
-    <ul class="opts">
-      <li>A. Iterator + Collector nodes</li>
-      <li>B. Prompt node for classification + Condition node with ordered conditions and a default branch</li>
-      <li>C. Three separate flows chosen randomly</li>
-      <li>D. DoWhile node with maxIterations = 3</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. A Condition node checks conditions in order (first match wins) and sends everything else to the default connection. Iterator and DoWhile are for looping.</div>
+    <div class="why">✅ <b>A, C</b>. InvokeModel and Converse are CloudTrail management events, which record the identity, time, source IP and model, and a trail keeps them in S3 beyond the 90-day event history. Model invocation logging (off by default) captures the full request and response, which CloudTrail does not. B: versioning tracks template changes, not model calls. D: metrics are counts, not records of who said what. E: InvokeModel is a management event and CloudTrail doesn't record prompt or response content.</div>
   </div>
   <div class="q" data-correct="2">
-    <b>6.</b> After a new prompt version is released, users say answers are "longer and slower", but no errors occur. The team wants automatic alerts for similar regressions in future.
+    <b>4.</b> A team stores a document-extraction prompt in Amazon Bedrock Prompt Management. Before each new prompt version is released, the team must run 500 edge-case inputs (empty text, very long text, other languages and injection attempts) in parallel. Each response must be checked against a JSON schema, and the release must be blocked if fewer than 95% of cases pass. The team wants the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Turn on S3 Versioning</li>
-      <li>B. Add chain-of-thought to the prompt</li>
-      <li>C. CloudWatch alarms / anomaly detection on Bedrock OutputTokenCount and InvocationLatency, plus metric filters on validation logs</li>
-      <li>D. CloudTrail management events</li>
+      <li>A. Run a test script on an Amazon EC2 instance that sends each case to the new version and writes the results to a spreadsheet for review.</li>
+      <li>B. Build a Bedrock flow that uses an Iterator node to send each case to the new version and a Collector node to gather the results.</li>
+      <li>C. Use an AWS Step Functions Map state to run each case against the new version, a Lambda function to validate it, and a Choice state for the threshold.</li>
+      <li>D. Create a CloudWatch Synthetics canary that sends the edge cases to the production prompt every 5 minutes and alarms on failures.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Token and latency metrics show the change, and alarms or anomaly detection alert automatically. CoT would make it <i>worse</i>, and CloudTrail and S3 don't measure quality.</div>
+    <div class="why">✅ <b>C</b>. The Map state runs the test cases in parallel, Lambda checks each output against the schema, and the Choice state gates the release on the pass rate, all serverless. A: a server to manage and a manual review. B: the Iterator node sends items one at a time, not in parallel, and adds no pass/fail gate. D: canaries monitor the live prompt after release, so they can't block a release.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html">Prompt versions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows nodes</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Bedrock runtime metrics</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock + CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html">CloudTrail event history</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html">Step Functions – Inline Map</a></div>
 </section>
 
 <!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="0">
+    <b>5.</b> An insurance company uses a model on Amazon Bedrock to decide whether claims meet several eligibility rules. The answers are often wrong on claims that need multiple steps of reasoning, and reviewers cannot see how the model reached each decision. Customers must see only the final decision. A response time of several seconds is acceptable.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Instruct the model to reason step by step inside <code>&lt;thinking&gt;</code> tags and to give the decision inside <code>&lt;output&gt;</code> tags, and show customers only the output.</li>
+      <li>B. Set the temperature inference parameter to 0 so that the model returns the same decision every time for the same claim.</li>
+      <li>C. Prefill the assistant turn with <code>{</code> and add a stop sequence so that the model returns the decision as a JSON object.</li>
+      <li>D. Add three few-shot examples to the prompt that show a claim and its correct final decision without any explanation.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Structured chain-of-thought improves accuracy on multi-step problems and keeps the reasoning available for reviewers, while the app shows only the <code>&lt;output&gt;</code> part. The extra latency is acceptable here. B: a lower temperature makes answers more consistent, not more correct, and shows no reasoning. C: prefill controls the format only. D: examples without reasoning give reviewers nothing to inspect.</div>
+  </div>
+  <div class="q" data-correct="1,4">
+    <b>6.</b> A company is building an Amazon Bedrock flow for incoming customer emails. A managed prompt classifies each email as refund, technical or other. Refund emails must go to a knowledge base, technical emails to an agent, and all other emails to a general prompt. Customer email addresses must be removed before the text reaches any model.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Add an Iterator node after the classification prompt that sends the email to each of the three branches in turn.</li>
+      <li>B. Add a Condition node after the classification prompt with one condition for each category and a default branch for other emails.</li>
+      <li>C. Add a prompt node before the classification prompt that instructs a model to remove email addresses from the text.</li>
+      <li>D. Add a DoWhile node that runs the classification prompt again until the category matches one of the branches.</li>
+      <li>E. Add an inline code node before the classification prompt that removes email addresses from the input text.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. A Condition node checks its conditions in order and sends anything unmatched to the default branch, which routes each category correctly. An inline code node runs Python before any prompt node, so the addresses are removed before a model sees them. A: the Iterator node loops over array items; it doesn't route by category. C: the raw email would already reach a model. D: a loop doesn't route emails, and the default branch already handles "other".</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/nova/latest/userguide/prompting-chain-of-thought.html">Nova – Chain-of-thought</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/design-a-prompt.html">Bedrock – Design a prompt</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows node types</a></div>
+</section>
+
+<!-- 26 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -733,13 +750,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

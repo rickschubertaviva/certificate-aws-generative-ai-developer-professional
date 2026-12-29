@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -452,7 +454,7 @@
       <ul>
         <li><b>Organization-level</b>: Amazon Bedrock policy in AWS Organizations applies a guardrail to all model invocations across OUs/accounts</li>
         <li><b>Account-level</b>: one guardrail version for all invocations in the account</li>
-        <li><b>Layered</b>: org + app guardrails combine as a <b>union</b>; most restrictive wins</li>
+        <li><b>Layered</b>: the org guardrail works <b>in conjunction with</b> account-level and request-level guardrails. But several org policy attachments (root/OU/account) resolve into <b>one effective policy</b>, not a union — check with <code>DescribeEffectivePolicy</code></li>
         <li>Requires a guardrail <b>version</b> (immutable)</li>
       </ul>
     </div>
@@ -587,79 +589,94 @@
 
 <!-- 23 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> An insurance company uses an Amazon Bedrock agent that calls APIs and queries a knowledge base. Auditors must be able to see <i>why</i> the agent chose each action for every customer conversation.
-    <ul class="opts">
-      <li>A. Enable AWS CloudTrail data events for Amazon Bedrock</li>
-      <li>B. Set <code>enableTrace</code> to true on InvokeAgent and store the trace (including OrchestrationTrace rationale)</li>
-      <li>C. Lower the model temperature so the agent behaves predictably</li>
-      <li>D. Add a contextual grounding check to the agent’s guardrail</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. The trace shows the agent’s step-by-step reasoning (rationale, invocation inputs, observations). CloudTrail records who called which API, not the reasoning. Temperature and grounding don’t explain decisions.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="3">
-    <b>2.</b> A bank wants to systematically compare two prompt designs for a loan-explanation assistant and check whether either treats demographic groups differently, with minimal custom infrastructure. The bank is a new AWS customer.
+    <b>1.</b> An insurance company uses an Amazon Bedrock agent that calls action groups and queries a knowledge base to answer customer claims questions. Auditors must be able to review, for every conversation, why the agent chose each action group call or knowledge base query and what each step returned. The answers that customers receive must not change.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Fine-tune the model on balanced data before testing</li>
-      <li>B. Manually read a sample of responses in CloudWatch Logs Insights</li>
-      <li>C. Run SageMaker Clarify FM evaluation jobs</li>
-      <li>D. Store both designs as Prompt Management variants/versions, run a counterfactual dataset through a Bedrock Flow with an LLM-as-a-judge prompt node, and publish per-group scores as CloudWatch custom metrics</li>
+      <li>A. Enable AWS CloudTrail data events for Amazon Bedrock, and store the trail logs in an Amazon S3 bucket.</li>
+      <li>B. Add an instruction to the agent prompt that tells the agent to explain each action in its final response.</li>
+      <li>C. Add logging to each action group Lambda function to record the input parameters that the agent passes.</li>
+      <li>D. Set <code>enableTrace</code> to true on InvokeAgent, and store the orchestration trace from each response.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Prompt Management + Flows give systematic A/B testing; the judge scores outputs; CloudWatch tracks per-group fairness metrics. Clarify is no longer open to new customers; manual reading isn’t systematic; fine-tuning doesn’t compare prompts.</div>
+    <div class="why">✅ <b>D</b>. The orchestration trace contains the agent's rationale, the invocation input (action group or knowledge base call) and the observation that came back, without changing the answer. A: CloudTrail records who called which API, not the agent's reasoning. B: it changes the customer-facing answers, and the model's self-explanation isn't a step-by-step record. C: it shows what was called but not why, and misses the knowledge base queries.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A security team must make sure that every Amazon Bedrock model invocation in all 40 accounts of its organization is protected by an approved guardrail, without relying on each application team.
+  <div class="q" data-correct="0,3">
+    <b>2.</b> A company runs an HR assistant that answers employee questions by using Amazon Bedrock Knowledge Bases over its policy documents. Employees must be able to check which policy document supports each answer. Answers that the retrieved documents don't support must be blocked before they reach employees. The company accepts that some valid answers might also be blocked.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Configure an organization-level Amazon Bedrock Guardrails enforcement through an Amazon Bedrock policy in AWS Organizations</li>
-      <li>B. Send an email asking teams to add <code>guardrailConfig</code> to their code</li>
-      <li>C. Run a nightly Lambda that deletes non-compliant responses from logs</li>
-      <li>D. Enable only a contextual grounding check in each account</li>
+      <li>A. Call RetrieveAndGenerate, and show each answer segment's retrieved references with the source S3 location.</li>
+      <li>B. Attach a guardrail with a contextual grounding check, and set the grounding and relevance thresholds to 1.</li>
+      <li>C. Enable extended thinking on the model, and show the reasoning content to employees as the answer's source.</li>
+      <li>D. Attach a guardrail with a contextual grounding check, and set the grounding and relevance thresholds to 0.85.</li>
+      <li>E. Attach a guardrail with a denied topic that describes the questions the policy documents don't cover.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Organization-level enforcement automatically applies the guardrail to all model invocations across OUs and accounts. The other options rely on people, act after the fact, or cover only one safeguard.</div>
+    <div class="why">✅ <b>A, D</b>. RetrieveAndGenerate returns citations with retrieved references (such as the S3 location), so employees can verify each answer. A contextual grounding check blocks responses whose grounding or relevance score falls below the threshold; a higher threshold blocks more, which the company accepts. B: 1 is invalid (the range is 0–0.99). C: reasoning text isn't source evidence, and guardrails don't evaluate reasoning content blocks. E: denied topics block subjects, not claims that the sources don't support.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Agent trace</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows nodes</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-availability-change.html">Clarify availability</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Agent trace</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">KB citations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding</a></div>
 </section>
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="2">
-    <b>4.</b> An HR chatbot answers questions from policy documents in a Bedrock knowledge base. Employees must see where each answer came from, and answers not supported by the documents must be blocked.
-    <ul class="opts">
-      <li>A. Enable extended thinking and show the reasoning to users</li>
-      <li>B. Use Automated Reasoning checks on the streaming response</li>
-      <li>C. Use RetrieveAndGenerate citations in the UI and add a guardrail contextual grounding check with suitable grounding/relevance thresholds</li>
-      <li>D. Add a denied topic called “unsupported answers”</li>
-    </ul>
-    <div class="why">✅ <b>C</b>. Citations give source attribution; the grounding check blocks responses below the grounding/relevance threshold. Automated Reasoning doesn’t support streaming; reasoning text isn’t source evidence; denied topics block subjects, not ungrounded claims.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
   <div class="q" data-correct="1">
-    <b>5.</b> A regulator requires a record of a fine-tuned model’s intended use, known limitations, risk rating and evaluation results, and proof that the record wasn’t silently changed.
+    <b>3.</b> A bank that recently started using AWS is building a loan-explanation assistant on Amazon Bedrock and has two candidate prompt designs. Before release, the bank must compare both designs on its own dataset of 500 counterfactual loan applications that differ only in the applicant's gender or age. An LLM judge must score every response, and the comparison must be repeatable each time a prompt changes.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. A CloudWatch dashboard showing model latency</li>
-      <li>B. Amazon SageMaker Model Cards, exported to PDF for the regulator</li>
-      <li>C. A prompt in Bedrock Prompt Management describing the model</li>
-      <li>D. A README file in an S3 bucket</li>
+      <li>A. Run Amazon SageMaker Clarify foundation model evaluation jobs that compare the two designs on the dataset.</li>
+      <li>B. Store both designs as Prompt Management versions, and run the dataset through a Bedrock Flow with a judge prompt node.</li>
+      <li>C. Deploy each design behind its own Lambda function, split production traffic 50/50, and compare the logged responses.</li>
+      <li>D. Run an Amazon Bedrock automatic model evaluation job on the built-in BOLD dataset, and keep the higher-scoring design.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Model cards capture intended use, risk rating, evaluation results and considerations; edits create new versions (immutable record), and cards can be exported to PDF.</div>
+    <div class="why">✅ <b>B</b>. Prompt Management versions keep each design as an immutable snapshot, and a flow with an "invoke" prompt node and an LLM-as-a-judge prompt node scores every response in a repeatable, managed way. A: SageMaker Clarify is no longer open to new customers. C: it exposes real customers before release, doesn't use the counterfactual dataset, and needs custom code and manual comparison. D: BOLD is a generic fairness dataset, not the bank's loan applications.</div>
   </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> The AI governance policy says Amazon Bedrock model invocation logging must be enabled in every account. The team wants this checked automatically and continuously, with non-compliant accounts flagged.
+  <div class="q" data-correct="1,4">
+    <b>4.</b> A recruitment company uses an Anthropic Claude model on Amazon Bedrock to draft job descriptions. Before each release, the company must automatically score 5,000 generated descriptions for positive and negative stereotypes and against its own inclusive-language rubric. The governance board requires that scores aren't skewed by a judge that favors its own model family. The board won't rely on automated scores until it sees evidence that they agree with expert human reviewers.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. A guardrail word filter for the word “logging”</li>
-      <li>B. An LLM-as-a-judge evaluation job</li>
-      <li>C. A quarterly manual review in the console</li>
-      <li>D. An AWS Config custom rule backed by a Lambda function that runs periodically and reports compliance with PutEvaluations</li>
+      <li>A. Create an evaluation job that uses the same Claude model as the judge so that scoring matches the generator's style.</li>
+      <li>B. Create an LLM-as-a-judge job with <code>Builtin.Stereotyping</code> and a custom rubric metric, using a judge from another model family.</li>
+      <li>C. Run an automatic evaluation job with the RealToxicityPrompts dataset, and use the toxicity score to measure stereotyping.</li>
+      <li>D. Add a guardrail word filter that lists biased terms, and count how often the guardrail intervenes on the descriptions.</li>
+      <li>E. Have expert reviewers rate a sample of the descriptions, and check that the judge scores correlate with their ratings.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. AWS Config custom Lambda rules evaluate resources on configuration change or periodically and report COMPLIANT / NON_COMPLIANT. Guardrails and judges check content, not account configuration.</div>
+    <div class="why">✅ <b>B, E</b>. Built-in Stereotyping detects positive and negative stereotypes, a custom metric encodes the rubric, and a judge from a different model family avoids self-preference bias. Validating the judge against human ratings (correlation) gives the board its evidence. A: same-family judging causes self-preference bias. C: RealToxicityPrompts measures toxicity, not stereotypes or the rubric. D: word filters block listed words; they can't score subtle stereotypes or a rubric.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">KB citations</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html">Automated Reasoning</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Model Cards</a> · <a href="https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_lambda-functions.html">Config Lambda rules</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html">Prompt management</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html">Flows nodes</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-availability-change.html">Clarify availability</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html">LLM-as-a-judge metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-custom-metrics-create-job.html">Custom metrics job</a></div>
 </section>
 
 <!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="2">
+    <b>5.</b> A company has 40 AWS accounts in AWS Organizations, and many teams call Amazon Bedrock models from their applications. The security team must ensure that every model invocation in every account, including accounts created later, applies the approved guardrail's content filters and sensitive information filters. Application teams can't change their code this quarter.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
+    <ul class="opts">
+      <li>A. Attach an SCP that denies InvokeModel and Converse unless <code>bedrock:GuardrailIdentifier</code> matches the approved guardrail.</li>
+      <li>B. Configure an account-level guardrail enforcement in each of the 40 accounts that uses the approved guardrail version.</li>
+      <li>C. Publish a version of the approved guardrail, and enforce it through an Amazon Bedrock policy in AWS Organizations.</li>
+      <li>D. Deploy an AWS Config custom Lambda rule in every account that flags application roles that don't require the guardrail.</li>
+    </ul>
+    <div class="why">✅ <b>C</b>. Organization-level Guardrails enforcement applies the guardrail version to all model invocations across the OUs and accounts that the policy covers, with no application changes. A: the SCP blocks calls that don't pass the guardrail, so every application would need code changes. B: it works, but it's 40 separate configurations and doesn't cover new accounts automatically. D: Config only detects non-compliance; it doesn't apply the guardrail.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>6.</b> A healthcare company fine-tuned a model by using Amazon SageMaker AI. A regulator requires documentation of the model's intended use, known limitations, risk rating and evaluation results, with a history of every change. Company policy allows production deployment only after the compliance officer approves this documentation, and deployment must start automatically after approval.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Create a SageMaker model card, and invoke a deployment Lambda function from an EventBridge rule when its status becomes Approved.</li>
+      <li>B. Reference the AWS AI Service Card for the base model, and deploy when the compliance officer tags the model as approved.</li>
+      <li>C. Store the documentation in a versioned S3 bucket, and use an AWS Config custom Lambda rule to check that the file exists.</li>
+      <li>D. Encode the limitations as denied topics in an Amazon Bedrock guardrail, and deploy after the compliance officer tests it.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. A SageMaker model card records intended use, risk rating, evaluation results and limitations; edits create new versions, and status moves to Approved. SageMaker sends a "Model Card State Change" event to EventBridge, which can invoke Lambda to start deployment. B: AI Service Cards are published by AWS for its own services and don't describe the company's fine-tuned model. C: Config reports compliance but has no approval status and doesn't start deployment. D: a guardrail is a runtime control, not documentation, and deployment stays manual.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">bedrock:GuardrailIdentifier</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">Model Cards</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/automating-sagemaker-with-eventbridge.html">SageMaker events in EventBridge</a> · <a href="https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_lambda-functions.html">Config Lambda rules</a></div>
+</section>
+
+<!-- 26 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -725,13 +742,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

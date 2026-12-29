@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -489,79 +491,94 @@
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> Users of a streaming chat assistant on Amazon Bedrock complain it “takes ages before anything appears”, but complete answers arrive in normal time. Which metric should the team alarm on?
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
+  <div class="q" data-correct="3">
+    <b>1.</b> A company runs a streaming chat assistant that calls a foundation model on Amazon Bedrock through the ConverseStream API. After the team deployed a new system prompt, the p50 InvocationLatency for the model increased by 40%. The team must determine whether the responses became longer or the model is generating tokens more slowly. The team does not want to change application code.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. InvocationLatency</li>
-      <li>B. TimeToFirstToken</li>
-      <li>C. InvocationThrottles</li>
-      <li>D. OutputTokenCount</li>
+      <li>A. Create a CloudWatch alarm on the TimeToFirstToken metric and compare its values with the previous week.</li>
+      <li>B. Instrument the application to record stream start and end times and publish them as custom metrics in embedded metric format.</li>
+      <li>C. Enable AWS X-Ray tracing on the AWS Lambda function that calls the model and compare the segment durations.</li>
+      <li>D. Create a CloudWatch metric math expression for output tokens per second and compare its p50 before and after the change.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. TimeToFirstToken measures how long until the first token arrives (streaming APIs). InvocationLatency runs until the last token. Throttles and token counts don’t measure the waiting time.</div>
+    <div class="why">✅ <b>D</b>. OTPS = OutputTokenCount ÷ (InvocationLatency − TimeToFirstToken) uses metrics that Bedrock already publishes. If OTPS is unchanged, the answers just got longer; if it dropped, generation slowed. A: TTFT only shows the wait for the first token, not generation speed. B: requires code changes. C: X-Ray shows that the call took longer, not why.</div>
   </div>
-  <div class="q" data-correct="2">
-    <b>2.</b> A regulator asks a bank to show the exact prompts and model responses behind specific customer decisions from last quarter, queried with SQL. What should have been enabled?
+  <div class="q" data-correct="0,3">
+    <b>2.</b> A company serves several client applications from one Amazon Bedrock model. Each application sends its name as request metadata, and model invocation logging to CloudWatch Logs is enabled. Token usage has strong daily and weekly patterns. The company must be alerted within minutes of unusual token usage without false alarms during normal peaks, and must identify which application caused a spike.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. CloudTrail management events only</li>
-      <li>B. CloudWatch runtime metrics for AWS/Bedrock</li>
-      <li>C. Bedrock model invocation logging to S3, queried with Athena</li>
-      <li>D. AWS Cost Anomaly Detection</li>
+      <li>A. Create a CloudWatch alarm that uses an anomaly detection band on the InputTokenCount metric.</li>
+      <li>B. Create an AWS Cost Anomaly Detection monitor for Amazon Bedrock with SNS alerts.</li>
+      <li>C. Create a static-threshold CloudWatch alarm on InputTokenCount set to the highest weekly peak.</li>
+      <li>D. Create a CloudWatch Contributor Insights rule on the invocation log group keyed on the application name.</li>
+      <li>E. Enable AWS CloudTrail data events for InvokeModel and query them with Amazon Athena.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Invocation logging captures full request and response data. S3 logs are JSON you can query with Athena. CloudTrail shows who called the API, not the content. Metrics are aggregates.</div>
+    <div class="why">✅ <b>A, D</b>. An anomaly detection band learns daily and weekly seasonality, so it flags real bursts quickly without firing at every normal peak. Contributor Insights shows the top contributors from the logs in real time. B: runs about 3 times a day on data that can be up to 24 hours old. C: misses bursts that stay below the weekly peak, such as at night. E: InvokeModel is a management event, and CloudTrail doesn't record token counts.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> Token usage has strong weekday and weekend patterns. A static threshold alarm on InputTokenCount fires every Monday morning. The team still wants to catch real token bursts quickly. What should they do?
-    <ul class="opts">
-      <li>A. Use a CloudWatch anomaly detection alarm on the token metric</li>
-      <li>B. Rely on AWS Cost Anomaly Detection alone</li>
-      <li>C. Raise the static threshold to the highest Monday value</li>
-      <li>D. Turn off the alarm on Mondays</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. Anomaly detection learns hourly, daily and weekly seasonality and trends. Cost Anomaly Detection runs about 3× a day on data that can be up to 24 h old, which is too slow. Options C and D hide real bursts.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html">Runtime metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html">Anomaly detection</a> · <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html">Cost Anomaly Detection</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-otps.html">Monitor output tokens per second</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html">Anomaly detection</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContributorInsights.html">Contributor Insights</a> · <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html">Cost Anomaly Detection</a></div>
 </section>
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="3">
-    <b>4.</b> An agent calls a dozen MCP tools through Amazon Bedrock AgentCore Gateway. End-to-end responses are slow. The team must find which tool’s backend is responsible.
-    <ul class="opts">
-      <li>A. Bedrock InvocationLatency by ModelId</li>
-      <li>B. CloudTrail management events</li>
-      <li>C. Cost Explorer grouped by service</li>
-      <li>D. Gateway TargetExecutionTime, grouped by the tool <code>Name</code> dimension</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. TargetExecutionTime isolates the time spent in the target (e.g. Lambda), and the Name dimension identifies the tool. Model latency and CloudTrail can’t attribute time to individual tools.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
   <div class="q" data-correct="1">
-    <b>5.</b> On an Amazon OpenSearch Service domain used for RAG, new vector documents suddenly fail to index while searches still work. Which metric most directly explains this?
+    <b>3.</b> A financial services company uses the Amazon Bedrock Converse API to draft responses to customer complaints. Auditors require the company to retrieve the exact prompt and model response for any request from the past year, together with the IAM principal that made the call. Auditors query the records with SQL.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. SearchRequestLatency</li>
-      <li>B. KNNGraphMemoryUsagePercentage reaching 100% (circuit breaker)</li>
-      <li>C. Bedrock InvocationThrottles</li>
-      <li>D. KNNHitCount</li>
+      <li>A. Enable AWS CloudTrail data events for Amazon Bedrock with advanced event selectors and query the trail with Amazon Athena.</li>
+      <li>B. Enable Bedrock model invocation logging to Amazon S3, catalog the logs with AWS Glue, and query them with Amazon Athena.</li>
+      <li>C. Update the application to write each prompt and response to Amazon DynamoDB and export the table to Amazon S3 for Athena.</li>
+      <li>D. Create a CloudWatch dashboard of InputTokenCount and OutputTokenCount by ModelId and export its data each month.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. When k-NN graph memory hits 100%, the circuit breaker triggers and new indexing is rejected. Fix by adding memory or nodes, or by reducing the vector footprint (e.g. quantization, which auto-optimize can recommend).</div>
+    <div class="why">✅ <b>B</b>. Invocation logging records the full request, response and metadata, including <code>identity.arn</code>. Logs in S3 are JSON that Glue and Athena can query with SQL. A: Converse is a management event, and CloudTrail never records prompt or response text. C: works, but adds custom code and a table to maintain. D: metrics are aggregates without content.</div>
   </div>
   <div class="q" data-correct="2">
-    <b>6.</b> A team will switch its RAG assistant to a new FM version and must prove it does <b>not hallucinate more</b> than the current one before go-live.
+    <b>4.</b> A company runs an agent that calls 12 tools through Amazon Bedrock AgentCore Gateway. Some tools are AWS Lambda functions, and others are partner REST APIs registered as OpenAPI targets. The p90 response time of the agent has doubled. The team must identify which tool's backend is responsible.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Compare CloudWatch InvocationLatency for both models</li>
-      <li>B. Enable CloudTrail data events for Retrieve</li>
-      <li>C. Run a golden-dataset evaluation (prompts + referenceResponse, RAG Faithfulness/Correctness) for both versions as a CI/CD gate</li>
-      <li>D. Wait for user complaints after release</li>
+      <li>A. Graph the Amazon Bedrock InvocationLatency metric by the ModelId dimension.</li>
+      <li>B. Review the AWS CloudTrail events for the gateway and compare the event timestamps.</li>
+      <li>C. Graph the gateway TargetExecutionTime metric by the tool Name dimension.</li>
+      <li>D. Create CloudWatch alarms on the Duration metric of each Lambda function that backs a tool.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. A ground-truth (golden) dataset with Bedrock evaluations, e.g. Faithfulness for RAG, measures hallucination before release. Latency and CloudTrail say nothing about factual quality.</div>
+    <div class="why">✅ <b>C</b>. TargetExecutionTime measures the time spent in each target (Lambda, OpenAPI and others), and the Name dimension identifies the tool, with no extra setup. A: measures the model, not the tools. B: CloudTrail is for auditing API calls, not for measuring tool execution time. D: misses the OpenAPI targets.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-gateway-metrics.html">Gateway metrics</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/managedomains-cloudwatchmetrics.html">OpenSearch k-NN metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-metrics.html">KB evaluation metrics</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-prompt-datasets.html">Evaluation datasets</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock CloudTrail</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-gateway-metrics.html">Gateway metrics</a></div>
 </section>
 
 <!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>5.</b> A company stores RAG embeddings in HNSW vector indexes on an Amazon OpenSearch Service domain. After a large batch of new documents was ingested, indexing requests are rejected, but searches still succeed. The KNNGraphMemoryUsagePercentage metric is at 100%. The company can accept a small reduction in recall.
+    <span class="stem">Which combination of steps will resolve the issue? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Increase the number of replica shards for the vector indexes.</li>
+      <li>B. Add data nodes or move to an instance type with more memory.</li>
+      <li>C. Increase the <code>ef_search</code> value for the vector indexes.</li>
+      <li>D. Raise the maximum OpenSearch Compute Unit (OCU) capacity for indexing.</li>
+      <li>E. Reindex the vectors with quantization to reduce their memory footprint.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. At 100% graph memory the k-NN circuit breaker rejects new indexing. More memory raises the limit, and quantization shrinks the graphs at a small cost in recall. A: each replica holds another copy of the graphs, so memory use doubles. C: ef_search is a query-time setting and doesn't reduce graph memory. D: OCUs apply to OpenSearch Serverless, not to a domain.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>6.</b> A company uses an Amazon Bedrock agent with several action groups. For some requests, the agent calls the refund action group when the user only asked about an order status. The developers must find out why the agent chose that action group for these specific requests.
+    <span class="stem">What should the developers do to investigate this issue?</span>
+    <ul class="opts">
+      <li>A. Set enableTrace to true on InvokeAgent calls and review the rationale in the orchestration trace.</li>
+      <li>B. Enable AWS CloudTrail data events for InvokeAgent by using advanced event selectors.</li>
+      <li>C. Create a CloudWatch alarm on the agent's ModelInvocationCount metric for each InvokeAgent call.</li>
+      <li>D. Run an Amazon Bedrock model evaluation job with a golden dataset against the agent's model.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. The OrchestrationTrace shows the agent's rationale and which action group it invoked, with the inputs and observations, for each request. B: shows who called the agent and when, not its reasoning. C: shows how many model steps were taken, not why. D: scores overall model quality but doesn't explain these agent decisions.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/knn.html">k-NN search</a> · <a href="https://docs.opensearch.org/latest/search-plugins/knn/knn-index/">k-NN memory estimation</a> · <a href="https://docs.opensearch.org/latest/vector-search/optimizing-storage/knn-vector-quantization/">Vector quantization</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html">Track agent reasoning using trace</a></div>
+</section>
+
+<!-- 28 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -627,13 +644,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

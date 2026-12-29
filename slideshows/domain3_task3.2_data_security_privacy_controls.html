@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -531,76 +533,90 @@
 <!-- 21 -->
 <section class="slide">
   <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A bank’s Lambda functions in private subnets (no NAT gateway) must call Amazon Bedrock <code>Converse</code>. Traffic must not traverse the internet, and only the app’s role may invoke models through that path.
-    <ul class="opts">
-      <li>A. Add a NAT gateway and restrict the security group to Bedrock IP ranges</li>
-      <li>B. Create an interface VPC endpoint for <code>bedrock-runtime</code> with private DNS and a custom endpoint policy allowing only that role</li>
-      <li>C. Create an interface VPC endpoint for <code>bedrock</code> (control plane) with the default policy</li>
-      <li>D. Use a gateway VPC endpoint for Amazon Bedrock</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Inference APIs use the <code>bedrock-runtime</code> endpoint; private DNS keeps the normal hostname; the default endpoint policy allows full access, so a custom one is needed. NAT uses the internet path; the control-plane endpoint doesn’t serve <code>Converse</code>.</div>
-  </div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="3">
-    <b>2.</b> A security team must guarantee that no one in any account of the organization can invoke a Bedrock model directly without a guardrail.
+    <b>1.</b> A healthcare company runs a RAG application on AWS Lambda functions in private subnets that have no NAT gateway. The functions call the <code>RetrieveAndGenerate</code> API on an Amazon Bedrock knowledge base. Security policy requires that the traffic does not traverse the internet and that only the application's IAM role can use the private path to Amazon Bedrock.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Turn on model invocation logging and review logs weekly</li>
-      <li>B. Ask developers to add <code>guardrailIdentifier</code> to their code</li>
-      <li>C. Enable Amazon Macie in all accounts</li>
-      <li>D. An SCP that denies <code>bedrock:InvokeModel*</code> when <code>bedrock:GuardrailIdentifier</code> is null</li>
+      <li>A. Create an interface VPC endpoint for <code>bedrock-agent-runtime</code> with private DNS, and keep the default endpoint policy.</li>
+      <li>B. Create an interface VPC endpoint for <code>bedrock-runtime</code> with private DNS, and attach an endpoint policy that allows only the application role.</li>
+      <li>C. Add a NAT gateway to the VPC, and attach an IAM policy to the application role that allows only <code>RetrieveAndGenerate</code>.</li>
+      <li>D. Create an interface VPC endpoint for <code>bedrock-agent-runtime</code> with private DNS, and attach an endpoint policy that allows only the application role.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. The <code>bedrock:GuardrailIdentifier</code> condition key can be used in IAM policies and SCPs to enforce guardrails. Logging only detects after the fact; Macie scans S3.</div>
+    <div class="why">✅ <b>D</b>. <code>RetrieveAndGenerate</code> is served by the <code>bedrock-agent-runtime</code> endpoint, private DNS keeps the default hostname, and a custom endpoint policy limits which principals can use the endpoint. A: the default endpoint policy allows full access. B: <code>bedrock-runtime</code> serves <code>InvokeModel</code>/<code>Converse</code>, not <code>RetrieveAndGenerate</code>. C: a NAT gateway sends the traffic over the internet.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> Before ingesting thousands of contracts from S3 into a Bedrock Knowledge Base, a team must produce redacted copies with PII replaced by its type (e.g. <code>NAME</code>).
+  <div class="q" data-correct="1">
+    <b>2.</b> A company has 40 member accounts in AWS Organizations, and developers in every account invoke foundation models on Amazon Bedrock. The security team must prevent any model invocation that does not use the company's approved guardrail, including calls that developers make directly with the AWS SDK. The team wants the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Amazon Comprehend asynchronous PII job, mode <code>ONLY_REDACTION</code>, <code>MaskMode = REPLACE_WITH_PII_ENTITY_TYPE</code></li>
-      <li>B. Amazon Comprehend <code>ContainsPiiEntities</code></li>
-      <li>C. Amazon Macie automated sensitive data discovery</li>
-      <li>D. S3 Lifecycle expiration rule</li>
+      <li>A. Enable model invocation logging in every account, and create a CloudWatch alarm that notifies the team about invocations that have no guardrail.</li>
+      <li>B. Attach an SCP to the organization root that denies Bedrock model invocation unless <code>bedrock:GuardrailIdentifier</code> matches the approved guardrail ARN.</li>
+      <li>C. Add a policy statement with the <code>bedrock:GuardrailIdentifier</code> condition key to every IAM role that invokes models in each of the 40 accounts.</li>
+      <li>D. Deploy an Amazon API Gateway API with a Lambda function that adds the approved guardrail to each request, and tell developers to call the API.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Comprehend redaction requires an async batch job; <code>REPLACE_WITH_PII_ENTITY_TYPE</code> swaps PII for its type. <code>ContainsPiiEntities</code> only returns labels; Macie reports findings but doesn’t redact.</div>
+    <div class="why">✅ <b>B</b>. The <code>bedrock:GuardrailIdentifier</code> condition key works in SCPs, so one policy at the root blocks every invocation without the approved guardrail in all accounts. A: logging and alarms only detect calls after they happen. C: this prevents the calls but means maintaining policies on every role in 40 accounts. D: developers can still call Amazon Bedrock directly, and the proxy adds infrastructure to run.</div>
   </div>
 </section>
 
 <!-- 22 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,3">
+    <b>3.</b> A company will ingest 50,000 contracts from several Amazon S3 buckets into an Amazon Bedrock knowledge base. The compliance team needs a report of which objects contain sensitive data, including the company's internal employee ID format. Before ingestion, the company must also create copies of the contracts in which names, addresses and phone numbers are replaced by their entity type.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Run an Amazon Macie sensitive data discovery job on the buckets with a custom data identifier for the employee ID format.</li>
+      <li>B. Attach a Bedrock guardrail with a sensitive information filter set to ANONYMIZE to the knowledge base queries.</li>
+      <li>C. Call the Amazon Comprehend <code>ContainsPiiEntities</code> API for each contract, and ingest the contracts that it labels.</li>
+      <li>D. Run an Amazon Comprehend asynchronous PII job in <code>ONLY_REDACTION</code> mode with <code>MaskMode</code> set to <code>REPLACE_WITH_PII_ENTITY_TYPE</code>.</li>
+      <li>E. Run an Amazon Comprehend asynchronous PII job in <code>ONLY_OFFSETS</code> mode, and ingest the job output into the knowledge base.</li>
+    </ul>
+    <div class="why">✅ <b>A, D</b>. A Macie discovery job reports sensitive data in S3 objects and can use custom data identifiers such as employee IDs. A Comprehend async job in <code>ONLY_REDACTION</code> mode creates redacted copies, and <code>REPLACE_WITH_PII_ENTITY_TYPE</code> puts the entity type in place of each value. B: a guardrail acts at query time, so the PII is still stored in the vector store. C: <code>ContainsPiiEntities</code> only returns labels and doesn't redact. E: <code>ONLY_OFFSETS</code> returns PII locations, not redacted documents.</div>
+  </div>
   <div class="q" data-correct="2">
-    <b>4.</b> A contact-centre app summarises calls with a Bedrock model. Summaries must stay useful, but customer names and emails must never appear in outputs. A compliance officer later finds raw emails in CloudWatch invocation logs.
+    <b>4.</b> A contact center uses a model on Amazon Bedrock to summarize customer calls. Agents need the summaries to stay readable, but customer names and email addresses must not appear in the summaries. Model invocation logging to Amazon CloudWatch Logs must stay on for audits, and only the security team may see raw PII in those logs.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Guardrail with BLOCK for NAME/EMAIL; nothing else needed</li>
-      <li>B. Disable CloudTrail</li>
-      <li>C. Guardrail sensitive info filter with mask (ANONYMIZE) for NAME/EMAIL, plus a CloudWatch Logs data protection policy on the invocation log group</li>
-      <li>D. Move the logs to S3 Glacier</li>
+      <li>A. Configure a guardrail sensitive information filter that blocks NAME and EMAIL, and add a CloudWatch Logs data protection policy to the log group.</li>
+      <li>B. Configure a guardrail sensitive information filter that masks NAME and EMAIL with ANONYMIZE, and rely on the guardrail to mask the invocation logs.</li>
+      <li>C. Configure a guardrail sensitive information filter that masks NAME and EMAIL with ANONYMIZE, and add a CloudWatch Logs data protection policy to the log group.</li>
+      <li>D. Configure a guardrail sensitive information filter that masks NAME and EMAIL with ANONYMIZE, and turn off model invocation logging.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Masking keeps summaries useful (<code>{NAME}</code>); BLOCK would reject the whole response. Guardrail masking doesn’t apply to invocation logs, which keep the original input — CloudWatch Logs data protection masks them.</div>
-  </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A data lake feeds a fine-tuning pipeline. Data scientists in each country may see only their country’s rows, and nobody outside HR may see the <code>salary</code> column. There are hundreds of tables.
-    <ul class="opts">
-      <li>A. One IAM policy per table using S3 prefixes</li>
-      <li>B. AWS Lake Formation data filters (row + column / cell-level), managed at scale with LF-Tags</li>
-      <li>C. Amazon Macie custom data identifiers</li>
-      <li>D. Bedrock Knowledge Base metadata filters</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Lake Formation data filters give row-, column- and cell-level security; LF-TBAC is recommended for large numbers of catalog objects. Macie only discovers data; KB metadata filters are for RAG retrieval and aren’t an authorization boundary.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> An auditor asks for a record of which IAM principals called <code>RetrieveAndGenerate</code> on a Knowledge Base last month. The trail only shows <code>InvokeModel</code> calls.
-    <ul class="opts">
-      <li>A. Enable model invocation logging retroactively</li>
-      <li>B. Check Amazon Macie findings</li>
-      <li>C. Query CloudWatch metric <code>Invocations</code></li>
-      <li>D. Configure CloudTrail advanced event selectors for data events on <code>AWS::Bedrock::KnowledgeBase</code> going forward</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. <code>Retrieve</code>/<code>RetrieveAndGenerate</code> are CloudTrail <b>data events</b>, not logged by default; <code>InvokeModel</code> is a management event. Logging can’t be applied retroactively, and metrics don’t identify principals.</div>
+    <div class="why">✅ <b>C</b>. ANONYMIZE replaces values with <code>{NAME}</code> or <code>{EMAIL}</code>, so the summary stays useful. The invocation log still holds the original input, so a CloudWatch Logs data protection policy masks it, and only principals with <code>logs:Unmask</code> see the raw data. A: BLOCK rejects the whole response. B: guardrail masking doesn't apply to invocation logs. D: the audit requires logging to stay on.</div>
   </div>
 </section>
 
 <!-- 23 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>5.</b> A law firm uses a model on Amazon Bedrock in a single AWS Region to draft documents. Firm policy states that Amazon Bedrock must not retain prompts or responses. The application stores chat transcripts in an Amazon S3 bucket that has versioning enabled, and transcripts must be permanently deleted, including all object versions, after 30 days.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Set the Amazon Bedrock data retention mode to <code>default</code> for the account in the Region.</li>
+      <li>B. Set the Amazon Bedrock data retention mode to <code>none</code> for the account in the Region.</li>
+      <li>C. Create an S3 Lifecycle rule with an expiration action that expires current object versions after 30 days.</li>
+      <li>D. Encrypt the Amazon Bedrock resources with a customer managed AWS KMS key.</li>
+      <li>E. Create an S3 Lifecycle rule that expires current versions after 30 days and deletes noncurrent versions with <code>NoncurrentVersionExpiration</code>.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. Retention mode <code>none</code> means Bedrock doesn't write inputs or outputs to durable storage. In a versioned bucket, expiring the current version leaves older versions, so the rule also needs <code>NoncurrentVersionExpiration</code>. A: under <code>default</code>, AWS may retain inputs and outputs for abuse detection. C: noncurrent versions stay in the bucket. D: KMS encryption protects data at rest but doesn't stop retention.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>6.</b> An insurance company uses a model on Amazon Bedrock to draft letters to customers. Customer policy numbers must not be included in any prompt that is sent to the model. However, each final letter that the customer receives must contain the customer's real policy number.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Tokenize the policy numbers before each call, keep the token mapping in a secure vault, and detokenize the generated letter.</li>
+      <li>B. Configure a guardrail sensitive information filter with a regex for policy numbers and set the input action to ANONYMIZE.</li>
+      <li>C. Configure a guardrail sensitive information filter with a regex for policy numbers and set the input action to BLOCK.</li>
+      <li>D. Send the policy numbers in the prompt, and set the Amazon Bedrock data retention mode to <code>none</code>.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Tokenization keeps the real value in a separate secure store, so the model sees only tokens and authorized code can restore the numbers in the letter. B: masking can't be reversed, so the letter would contain a placeholder instead of the number. C: BLOCK rejects every request that contains a policy number. D: the policy numbers are still sent to the model.</div>
+  </div>
+</section>
+
+<!-- 24 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -666,13 +682,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

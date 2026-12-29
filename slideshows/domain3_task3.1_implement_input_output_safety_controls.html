@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -542,79 +544,94 @@
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A company hosts an open-weight LLM on a SageMaker AI endpoint. It wants the same denied topics and PII masking it already configured in an Amazon Bedrock guardrail, with minimal custom code.
-    <ul class="opts">
-      <li>A. Re-create the rules in a Lambda function with regular expressions</li>
-      <li>B. Call the Bedrock <code>ApplyGuardrail</code> API on inputs and outputs</li>
-      <li>C. Migrate the model to Bedrock first, because guardrails only work with Bedrock models</li>
-      <li>D. Attach AWS WAF to the SageMaker endpoint</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. <code>ApplyGuardrail</code> is separate from the FM and can assess any text, including from SageMaker-hosted or third-party models. WAF has no PII masking or denied-topic logic.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="3">
-    <b>2.</b> A RAG assistant for insurance claims sometimes adds facts that are not in the retrieved documents. The team wants to block such responses automatically.
+    <b>1.</b> A healthcare company hosts a fine-tuned open-weight LLM on an Amazon SageMaker AI real-time endpoint, and the model must stay on this endpoint. The company already has an Amazon Bedrock guardrail that blocks denied topics and masks PII for its Bedrock-based applications. The company wants the SageMaker application to apply the same policies to every prompt and response in real time.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Increase the content filter strength for Misconduct to HIGH</li>
-      <li>B. Add the invented terms to a word filter</li>
-      <li>C. Enforce a JSON Schema on the output</li>
-      <li>D. Enable a contextual grounding check with a suitable grounding threshold</li>
+      <li>A. Use an AWS Lambda function to call Amazon Comprehend toxicity and PII detection on each prompt and response.</li>
+      <li>B. Import the model into Amazon Bedrock by using Custom Model Import, and pass the guardrail in each request.</li>
+      <li>C. Attach an AWS WAF web ACL with managed rule groups to the API that fronts the SageMaker endpoint.</li>
+      <li>D. Call the Amazon Bedrock ApplyGuardrail API with the existing guardrail on each prompt and each response.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Grounding checks whether the response is supported by the source. New information counts as ungrounded, and responses below the threshold are blocked. A schema only controls format.</div>
+    <div class="why">✅ <b>D</b>. <code>ApplyGuardrail</code> is separate from the model, so it can assess text from a SageMaker-hosted model. Reusing the existing guardrail (<code>source</code> INPUT for prompts, OUTPUT for responses) applies the same denied topics and PII masking with no new rules to maintain. A: Comprehend has no denied topics, and the policies would have to be rebuilt and kept in sync separately. B: the model must stay on the SageMaker endpoint. C: WAF can't detect denied topics or mask PII.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> An app uses <code>InvokeModel</code> with a guardrail that has the prompt attack filter set to HIGH. Its own system prompt (“You are a banking assistant…”) keeps getting blocked.
+  <div class="q" data-correct="1">
+    <b>2.</b> A company's customer-service chatbot streams responses from Amazon Bedrock by using the ConverseStream API with a guardrail. To reduce latency, a developer set the guardrail stream processing mode to asynchronous. During testing, some streamed responses showed customers' email addresses, although the guardrail's sensitive information filter is configured to mask email addresses. Compliance requires that PII is masked before any text reaches the customer.
+    <span class="stem">What should the developer do to resolve this issue?</span>
     <ul class="opts">
-      <li>A. Wrap only the user input in <code>amazon-bedrock-guardrails-guardContent_&lt;suffix&gt;</code> tags with a random suffix per request</li>
-      <li>B. Lower the prompt attack strength to NONE</li>
-      <li>C. Move the system prompt into a word filter allow-list</li>
-      <li>D. Switch to asynchronous streaming mode</li>
+      <li>A. Increase the content filter strength for model responses to HIGH in the guardrail.</li>
+      <li>B. Change the stream processing mode to synchronous so that chunks are checked before they are sent.</li>
+      <li>C. Call the ApplyGuardrail API with the source set to OUTPUT after the full response has streamed.</li>
+      <li>D. Add the customers' email addresses to a custom word filter in the guardrail.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Input tags separate user input from developer instructions, so only the tagged content is checked for prompt attacks. A random suffix stops attackers from closing the tag. Option B removes the protection.</div>
+    <div class="why">✅ <b>B</b>. Synchronous mode buffers chunks and applies the policies before they reach the user. Asynchronous mode sends chunks immediately and doesn't support PII masking. A: content filters cover harmful categories such as hate and violence, not PII. C: the customer has already seen the streamed text. D: word filters are exact matches and can't list every customer's address, and asynchronous mode still sends chunks before checking them.</div>
   </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html">ApplyGuardrail API</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding check</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tagging.html">Apply tags to user input</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html">Use the ApplyGuardrail API</a> · <a href="https://docs.aws.amazon.com/comprehend/latest/dg/trust-safety.html">Comprehend – Trust and safety</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-streaming.html">Configure streaming response behavior</a></div>
 </section>
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,3">
+    <b>3.</b> An insurance company runs a claims assistant that uses an Amazon Bedrock knowledge base. The application calls the Retrieve API and then sends the retrieved chunks and the question to a model with a custom prompt. Reviewers found that some answers contain facts that are not in the retrieved documents. Claims agents must be able to trace every answer back to its source documents, and unsupported answers must be blocked automatically without anyone writing a rules policy.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Switch to the RetrieveAndGenerate API, and show the returned citations to the claims agents.</li>
+      <li>B. Enforce a JSON Schema on the model's responses by using structured outputs.</li>
+      <li>C. Ask the model to rate its own confidence, and discard answers that score below 0.8.</li>
+      <li>D. Add a contextual grounding check to a guardrail, and set a grounding threshold.</li>
+      <li>E. Add an Automated Reasoning policy that is built from the claims guidelines to a guardrail.</li>
+    </ul>
+    <div class="why">✅ <b>A, D</b>. <code>RetrieveAndGenerate</code> returns citations that link parts of the answer to the knowledge-base sources. A contextual grounding check blocks responses whose grounding score is below the threshold, because new information counts as ungrounded, and it needs no policy authoring. B: a schema controls format, not facts. C: the generating model sounds confident even when it makes things up. E: Automated Reasoning needs a domain expert to build a policy, and it returns findings instead of blocking.</div>
+  </div>
   <div class="q" data-correct="2">
-    <b>4.</b> A CISO requires that <b>every</b> Amazon Bedrock model invocation in all member accounts of the organization is evaluated by a central guardrail, without relying on each application team.
+    <b>4.</b> A finance company wants a chatbot that answers questions such as “What was total revenue by region last quarter?” The data is stored in Amazon Redshift and is updated every day. Answers must use exact figures from the data warehouse, and many questions need aggregations across millions of rows. The company wants to minimize custom code.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Ask each team to add <code>guardrailConfig</code> to their Converse calls</li>
-      <li>B. Enable Amazon Comprehend toxicity detection in each account</li>
-      <li>C. Configure organization-level guardrail enforcement with an Amazon Bedrock policy in AWS Organizations</li>
-      <li>D. Use a SageMaker model card to document the guardrail</li>
+      <li>A. Export the tables to Amazon S3 each night, and ingest the files into a vector-based knowledge base.</li>
+      <li>B. Fine-tune a model each month on the latest financial reports from the data warehouse.</li>
+      <li>C. Create an Amazon Bedrock knowledge base with a structured data store that queries Redshift.</li>
+      <li>D. Prompt a model with the table schemas to write SQL, and run the SQL from an AWS Lambda function.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Org-level enforcement applies a guardrail to all Bedrock model invocations across OUs and accounts. Option A depends on every team doing it.</div>
+    <div class="why">✅ <b>C</b>. A structured data store turns the question into SQL that runs on Redshift, so the figures come from the database and no embeddings are needed. A: semantic search returns a few text chunks, so the model can't compute exact totals across millions of rows. B: a fine-tuned model goes stale between runs and can still invent numbers. D: this works, but the company must build and maintain the SQL generation and execution code itself.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A finance chatbot must answer “What was revenue by region last quarter?” with exact figures from Amazon Redshift. Hallucinated numbers are unacceptable.
-    <ul class="opts">
-      <li>A. Fine-tune the FM on last quarter’s report</li>
-      <li>B. Use a Bedrock Knowledge Base connected to a structured data store, so questions become SQL run against Redshift</li>
-      <li>C. Raise the temperature so the model explores more answers</li>
-      <li>D. Embed the Redshift tables into a vector store and use semantic search</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Text-to-SQL gets the numbers from the database itself, so the results are deterministic. Structured data stores don’t need embeddings. Fine-tuning goes stale and can still hallucinate.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> A team wants to find prompt injection and system-prompt leakage weaknesses in every release <b>before</b> it reaches production.
-    <ul class="opts">
-      <li>A. Rely on the FM provider’s built-in safety training</li>
-      <li>B. Review CloudWatch logs once a quarter</li>
-      <li>C. Turn on Comprehend PII detection</li>
-      <li>D. Add automated red-team test suites (based on the OWASP Top 10 for LLMs) to the CI/CD pipeline and tune guardrails from the results</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. AWS guidance: systematic, automated adversarial testing aligned with OWASP, built into CI/CD so every version is tested before deployment.</div>
-  </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-structured-create.html">KB structured data store</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-hardening.html">Adversarial testing</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-generate.html">Query a knowledge base</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html">Contextual grounding check</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-structured-create.html">KB structured data store</a></div>
 </section>
 
 <!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="0">
+    <b>5.</b> A bank's assistant calls the InvokeModel API with a guardrail that has the prompt attack filter set to HIGH for inputs. Each prompt contains a long system prompt with developer instructions, followed by the user's message. A developer wrapped the entire prompt in guardrail input tags, and now the guardrail blocks legitimate requests because it flags the system prompt as a prompt attack. The bank must keep the same level of protection and must prevent users from escaping the evaluated part of the prompt.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Wrap only the user's message in guardrail input tags, and generate a random tag suffix for each request.</li>
+      <li>B. Wrap only the user's message in guardrail input tags that use the same fixed tag suffix for every request.</li>
+      <li>C. Keep the tags around the entire prompt, and lower the prompt attack filter strength for inputs to LOW.</li>
+      <li>D. Keep the tags around the entire prompt, and change the prompt attack filter action for inputs to detect.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Input tags tell the guardrail which content comes from the user, so the system prompt is no longer checked. A random suffix per request stops an attacker from closing the tag and adding content after it. B: a fixed suffix lets an attacker close the tag. C: a lower strength reduces protection. D: detect mode only reports attacks and no longer blocks them.</div>
+  </div>
+  <div class="q" data-correct="1,4">
+    <b>6.</b> A company exposes a research assistant through an Amazon API Gateway REST API. The assistant calls the Converse API with a guardrail that has the prompt attack filter enabled. The assistant also has a tool that fetches content from external web pages and returns it to the model as a tool result. A penetration test found that instructions hidden in a fetched web page changed the assistant's behavior, and that one client sent thousands of injection attempts within a few minutes.
+    <span class="stem">Which combination of steps will address both findings? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Raise the prompt attack filter strength for inputs to HIGH in the existing guardrail.</li>
+      <li>B. Call the ApplyGuardrail API on the fetched web content before the tool returns it to the model.</li>
+      <li>C. Add an API Gateway request validator with a JSON schema model for the request body.</li>
+      <li>D. Attach AWS WAF managed rule groups to the API stage to inspect requests for injection patterns.</li>
+      <li>E. Attach an AWS WAF web ACL with a rate-based rule to the API Gateway stage.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. The prompt attack filter doesn't evaluate tool results, so the fetched content must be checked separately, for example with <code>ApplyGuardrail</code>. A WAF rate-based rule limits how many requests one client can send, which stops brute-force attempts. A: tool results still aren't evaluated, whatever the strength. C: a request validator checks the body shape, not the request rate. D: the fetched web pages never pass through API Gateway, and AWS states that a WAF alone isn't enough against indirect prompt injection.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tagging.html">Apply tags to user input</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-prompt-attack.html">Detect prompt attacks</a> · <a href="https://docs.aws.amazon.com/cross-service/latest/secure-payments-app/securing-payments-api-waf.html">Protect an API with AWS WAF</a> · <a href="https://docs.aws.amazon.com/whitepapers/latest/navigating-security-landscape-genai/threats-and-mitigations.html">Threats and mitigations</a></div>
+</section>
+
+<!-- 28 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -682,13 +699,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

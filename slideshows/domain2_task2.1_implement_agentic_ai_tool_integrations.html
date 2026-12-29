@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -601,77 +603,91 @@ with mcp:
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A support agent must remember each customer’s preferred language and product interests across separate chat sessions weeks apart, without resending full chat histories.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
+  <div class="q" data-correct="3">
+    <b>1.</b> A retail company is building a shopping assistant with the Strands Agents SDK on Amazon Bedrock. Several tools read and update the customer ID and the current shopping cart, which change during the conversation. To keep input token costs low, this data must not be sent to the model on each turn.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Increase the sliding-window size of the conversation manager</li>
-      <li>B. Use Amazon Bedrock AgentCore Memory with a long-term user preference strategy</li>
-      <li>C. Store preferences in Strands invocation state</li>
-      <li>D. Put the full history into the system prompt each time</li>
+      <li>A. Add the customer ID and the shopping cart to the system prompt, and update the prompt after each change.</li>
+      <li>B. Append the shopping cart to the conversation history after each change, and use the summarizing conversation manager.</li>
+      <li>C. Pass the customer ID and the shopping cart as invocation state each time the application calls the agent.</li>
+      <li>D. Store the customer ID and the shopping cart in agent state, and read and update them from the tools.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. AgentCore long-term memory extracts insights (like preferences) across sessions. Sliding windows and invocation state only cover the current conversation/invocation.</div>
-  </div>
-  <div class="q" data-correct="2">
-    <b>2.</b> A document workflow always runs the same 4 LLM steps (extract → classify → summarize → draft). The team needs per-step retries with backoff, an audit trail, and minimal glue code.
-    <ul class="opts">
-      <li>A. A Strands Swarm of four agents</li>
-      <li>B. One Lambda function that calls the model four times</li>
-      <li>C. Step Functions prompt chaining using the optimized Amazon Bedrock InvokeModel integration</li>
-      <li>D. An agent with a very large context window</li>
-    </ul>
-    <div class="why">✅ <b>C</b>. Fixed steps = deterministic workflow. Step Functions calls Bedrock directly, has built-in Retry/backoff and keeps execution history. A swarm is for dynamic handoffs.</div>
+    <div class="why">✅ <b>D</b>. Agent state is JSON-serializable key-value data that tools can read and write. It is kept outside the context, so it costs no tokens and lasts across turns. A and B: the system prompt and the conversation history are sent to the model on every call (summarizing only shortens older messages). C: invocation state lasts for a single invocation, so cart updates made by tools are lost on the next turn.</div>
   </div>
   <div class="q" data-correct="0">
-    <b>3.</b> Before an agent issues a refund over $500, a manager must approve. Approval may take up to 3 days.
+    <b>2.</b> An insurance company processes claim documents in four fixed steps: extract, classify, summarize, and draft a reply. Each step is one call to a model on Amazon Bedrock. The company needs automatic retries with backoff when a step is throttled and a per-step audit trail of every run. The team wants to write as little custom code as possible.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. A Step Functions task with <code>.waitForTaskToken</code>; an approval link via API Gateway calls <code>SendTaskSuccess</code>/<code>SendTaskFailure</code>; set <code>TimeoutSeconds</code></li>
-      <li>B. A Lambda function that polls an inbox in a loop</li>
-      <li>C. Raise the Lambda timeout to the maximum and wait</li>
-      <li>D. Use Amazon A2I for all new workflows</li>
+      <li>A. Create a Step Functions state machine with one Task state per step that uses the optimized Bedrock InvokeModel integration and a Retry field.</li>
+      <li>B. Create a Step Functions state machine in which each Task state invokes a Lambda function that calls the Bedrock InvokeModel API.</li>
+      <li>C. Write one Lambda function that calls the model four times in sequence and implements retries with backoff in code.</li>
+      <li>D. Build a Strands Swarm of four agents that hand off the claim to each other after each step is complete.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. The callback pattern pauses the execution (up to a year) until the token returns. Lambda can’t wait days; A2I is closed to new customers.</div>
+    <div class="why">✅ <b>A</b>. The steps are fixed, so a workflow fits. The optimized integration calls Bedrock with no glue code, Retry adds backoff, and the execution history records every step. B: works, but adds four Lambda functions to write and maintain. C: retries and audit logging must be built by hand, and there is no per-step execution history. D: a swarm is for handoffs decided at run time, not a fixed sequence, and has no per-step Retry.</div>
   </div>
 </section>
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="3">
-    <b>4.</b> A pricing API used as an agent tool sometimes fails for minutes at a time. Retries pile up and slow down the whole system.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,3">
+    <b>3.</b> A company runs agents built with the Strands Agents SDK that call tools to update customer records. In one incident, an agent called the same tool hundreds of times in a single invocation. In another, a developer created an agent role with full administrator access. Security requires a hard limit on tool calls per invocation, and no agent role may exceed a set of approved actions, even though developers create the roles.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Increase <code>MaxAttempts</code> to 50</li>
-      <li>B. Remove the tool from the agent</li>
-      <li>C. Raise the Lambda memory size</li>
-      <li>D. Add a circuit breaker: check a DynamoDB status item, fail fast while it’s open, and let TTL close it later</li>
+      <li>A. Register a Strands hook on BeforeToolCallEvent that counts tool calls and cancels calls above the limit.</li>
+      <li>B. Add an instruction to the agent's system prompt that tells the model to stop after 10 tool calls.</li>
+      <li>C. Run IAM Access Analyzer unused access analysis, and remove the unused permissions that it finds.</li>
+      <li>D. Require a permissions boundary that allows only the approved actions on every agent role.</li>
+      <li>E. Lower the timeout of each tool's Lambda function to 3 seconds so that each tool call ends sooner.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. A circuit breaker stops calls to a failing dependency and fails fast, preventing cascading failures. More retries make the overload worse.</div>
-  </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> An MCP server needs persistent streaming sessions, warm in-memory caches and large native libraries, and must reach private databases in a VPC.
-    <ul class="opts">
-      <li>A. AWS Lambda behind API Gateway</li>
-      <li>B. Amazon ECS service behind an internal Application Load Balancer</li>
-      <li>C. Run it on each developer’s laptop over stdio</li>
-      <li>D. Amazon S3 static website hosting</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. AWS guidance puts complex, sessionful, streaming, heavy MCP servers on ECS. Lambda suits stateless, bursty tools.</div>
+    <div class="why">✅ <b>A, D</b>. A hook runs in code before every tool call, so it enforces the limit (like a LimitToolCounts hook) whatever the model decides. A permissions boundary caps a role's maximum permissions, so even a role with an administrator policy can't exceed the approved actions. B: a prompt is not a hard limit; the model can ignore it. C: Access Analyzer reports unused access after the fact; it doesn't stop a new role from exceeding the approved actions. E: shorter timeouts don't limit the number of calls.</div>
   </div>
   <div class="q" data-correct="2">
-    <b>6.</b> Developers can create IAM roles for new agents, but security requires that no agent role can ever exceed a set of approved actions.
+    <b>4.</b> A company's English-language support chatbot sends every request to Amazon Nova Pro on Amazon Bedrock. Most questions are simple, but some need the larger model to be answered well. The company wants to lower inference cost without reducing answer quality on complex questions. The team does not want to build or maintain its own routing logic.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Tell developers to follow least privilege</li>
-      <li>B. Put the rules in the agent’s system prompt</li>
-      <li>C. Require a permissions boundary on every agent role</li>
-      <li>D. Use a larger model that follows instructions better</li>
+      <li>A. Send each request to Nova Lite, Nova Pro, and a third model in parallel, and use an LLM-as-a-judge to pick the best answer.</li>
+      <li>B. Switch all requests to Amazon Nova Lite, and reduce the maximum number of output tokens to lower the cost further.</li>
+      <li>C. Use Amazon Bedrock Intelligent Prompt Routing with a prompt router that chooses between Nova Lite and Nova Pro.</li>
+      <li>D. Train a classifier in Amazon SageMaker AI that labels requests as simple or complex, and route them in a Lambda function.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. A permissions boundary caps the maximum permissions; effective access is the intersection with the identity policy. Prompts are not a security control.</div>
+    <div class="why">✅ <b>C</b>. Intelligent Prompt Routing is one serverless endpoint that predicts response quality per request and routes between models of the same family (Nova Lite and Nova Pro are supported), so simple questions go to the cheaper model. It is optimized for English prompts. A: an ensemble calls several models per request, which raises cost. B: Nova Lite alone lowers quality on complex questions. D: a custom classifier and router is the routing logic the team doesn't want to build and maintain.</div>
   </div>
 </section>
 
 <!-- 27 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1">
+    <b>5.</b> A company's agent proposes customer refunds. A Step Functions workflow must get a manager's approval before it issues any refund over $500. Managers sometimes take up to 3 days to respond. The refund must be issued as soon as the manager approves, and a request with no response after 3 days must be escalated to a supervisor.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Invoke a Lambda function that polls a DynamoDB table for the manager's decision until the refund is approved or rejected.</li>
+      <li>B. Use a <code>.waitForTaskToken</code> Task with an API Gateway approval link, set <code>TimeoutSeconds</code> to 3 days, and catch <code>States.Timeout</code> to escalate.</li>
+      <li>C. Use a <code>.waitForTaskToken</code> Task with an API Gateway approval link, and escalate when the default task timeout expires.</li>
+      <li>D. Add a Wait state of 3 days, and then use a Choice state to read the manager's decision from a DynamoDB table.</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. The callback pattern pauses the execution until the approval link returns the token with <code>SendTaskSuccess</code>, so the refund continues as soon as the manager approves. <code>TimeoutSeconds</code> raises <code>States.Timeout</code> after 3 days, and Catch routes it to escalation. A: a Lambda function runs for at most 30 minutes, not 3 days. C: callback tasks have no default timeout, so an ignored request waits up to the one-year execution limit. D: the Wait state always waits the full 3 days, even if the manager approves on day one.</div>
+  </div>
+  <div class="q" data-correct="1,4">
+    <b>6.</b> A company has 20 AWS Lambda functions that perform order operations. Several agent teams want to call these functions as MCP tools, and the company does not want to write or host MCP server code. Agents sometimes send invalid parameters, such as an unknown order status. The agent must then be able to correct its input and try again instead of ending the agent loop.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Package the functions into an MCP server container, and run it on Amazon ECS behind an internal Application Load Balancer.</li>
+      <li>B. Add the functions as Lambda targets of an Amazon Bedrock AgentCore Gateway, and connect the agents to the gateway.</li>
+      <li>C. Let the functions throw unhandled exceptions on invalid input so that the invocation fails immediately.</li>
+      <li>D. List the allowed values in each tool description, and rely on the model to send only valid parameters.</li>
+      <li>E. Validate the parameters in each function, and return a structured error with a clear message for invalid input.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. AgentCore Gateway turns existing Lambda functions into MCP tools without writing a server, so every agent uses the same tool contract. Validating input and returning a readable error lets the model fix its input and retry. A: requires writing and running MCP server code. C: an unhandled exception ends the loop instead of helping the agent recover. D: model-generated input is untrusted; descriptions help, but they don't guarantee valid input.</div>
+  </div>
+</section>
+
+<!-- 28 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -739,13 +755,21 @@ with mcp:
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

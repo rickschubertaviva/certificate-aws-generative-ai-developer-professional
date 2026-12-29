@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -572,79 +574,94 @@
 
 <!-- 23 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A bank must retain every prompt sent to and response returned by its Amazon Bedrock chatbot so compliance staff can review individual conversations.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
+  <div class="q" data-correct="3">
+    <b>1.</b> A contact center uses a foundation model on Amazon Bedrock to summarize customer calls for its agents. The summaries must still be returned to the agents, but customer names and email addresses must not appear in them. The company wants to avoid building and maintaining custom redaction code.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Rely on AWS CloudTrail management events for <code>Converse</code></li>
-      <li>B. Enable Amazon Bedrock model invocation logging to CloudWatch Logs and/or S3</li>
-      <li>C. Create CloudWatch alarms on <code>InvocationsIntervened</code></li>
-      <li>D. Enable GuardDuty AI Protection</li>
+      <li>A. Configure a Bedrock guardrail sensitive information filter with the Block action for NAME and EMAIL on model output.</li>
+      <li>B. Call Amazon Comprehend PII detection on each summary from an AWS Lambda function and redact the returned offsets.</li>
+      <li>C. Apply a CloudWatch Logs data protection policy to the log group that receives model invocation logs.</li>
+      <li>D. Configure a Bedrock guardrail sensitive information filter with the Mask action for NAME and EMAIL on model output.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Invocation logging captures full request/response bodies plus metadata. CloudTrail records API activity without the payload; guardrail metrics and GuardDuty don’t store conversations.</div>
-  </div>
-  <div class="q" data-correct="2">
-    <b>2.</b> A security team must ensure a corporate guardrail is applied to every Amazon Bedrock inference call in all accounts of the organization, without changing application code.
-    <ul class="opts">
-      <li>A. An AWS Organizations tag policy requiring a <code>guardrail</code> tag</li>
-      <li>B. Ask each team to pass <code>guardrailConfig</code> in every request</li>
-      <li>C. An Amazon Bedrock policy in AWS Organizations referencing the versioned guardrail</li>
-      <li>D. An AWS Config rule that reports noncompliance</li>
-    </ul>
-    <div class="why">✅ <b>C</b>. Bedrock policies (organization-level enforcement) automatically apply the guardrail to all model invocations in targeted accounts. Option B needs code changes; D only detects.</div>
+    <div class="why">✅ <b>D</b>. Mask replaces each entity with a placeholder such as <code>{NAME}</code> or <code>{EMAIL}</code> and returns the rest of the summary, with no custom code. A: Block rejects the whole summary, so agents get nothing. B: works, but you build and run the Lambda redaction logic yourself. C: masks only the logs; agents still see the PII in the response.</div>
   </div>
   <div class="q" data-correct="0">
-    <b>3.</b> Model risk management requires versioned, tamper-evident documentation of each model’s intended use and risk rating, created automatically by the ML pipeline and exportable for auditors.
+    <b>2.</b> A company has 40 AWS accounts in AWS Organizations, and new accounts are added every month. The security team must ensure that an approved guardrail is applied to every Amazon Bedrock inference call in every account. Application teams must not have to change their code.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Create SageMaker Model Cards through the <code>CreateModelCard</code> API / SageMaker Python SDK and export them to PDF</li>
-      <li>B. Write a wiki page per model</li>
-      <li>C. Store a README next to model artifacts in S3</li>
-      <li>D. Use CloudTrail Lake queries</li>
+      <li>A. Create an Amazon Bedrock policy in AWS Organizations that references a version of the guardrail, and attach it to the organization root.</li>
+      <li>B. Attach an IAM policy to each application role that denies <code>bedrock:Converse</code> unless <code>bedrock:GuardrailIdentifier</code> matches the guardrail.</li>
+      <li>C. Deploy the AWS Config conformance pack for Amazon Bedrock to all accounts with automatic remediation.</li>
+      <li>D. Configure account-level guardrail enforcement with the guardrail version in the organization's management account.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Model cards hold intended use and risk rating, are created programmatically, create a new version on every edit (except status), and export to PDF.</div>
+    <div class="why">✅ <b>A</b>. A Bedrock policy attached at the root applies the guardrail automatically to Bedrock inference calls in all current and future accounts, with no per-call change. B: callers must add the guardrail to every request (code change), and each role in each account needs the policy. C: Config checks resource configuration after the fact; it doesn't add a guardrail to inference calls. D: account-level enforcement covers only the account it is configured in.</div>
   </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards-faqs.html">Model card FAQs</a></div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Sensitive information filters</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html">Guardrails enforcements</a> · <a href="https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_bedrock.html">Amazon Bedrock policies</a></div>
 </section>
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="3">
-    <b>4.</b> An internal assistant built on Amazon Bedrock Knowledge Bases must show users which source document supports each part of the answer, and let them restrict answers to their own department’s documents.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,2">
+    <b>3.</b> An insurance company's assistant calls the <code>Retrieve</code> API on an Amazon Bedrock knowledge base and then sends the results to a model with the <code>Converse</code> API. Compliance officers must be able to review the exact prompt and response of every conversation. Auditors must also be able to see which IAM principals retrieved data from the knowledge base. The application runs in a single account and Region.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Fine-tune the model on all department documents</li>
-      <li>B. Add the department name to the system prompt only</li>
-      <li>C. Enable CloudTrail data events for the knowledge base</li>
-      <li>D. Add <code>.metadata.json</code> files with a department attribute, filter on it at query time, and return the <code>citations</code> from <code>RetrieveAndGenerate</code></li>
+      <li>A. Enable Bedrock model invocation logging to an S3 bucket in the same account and Region.</li>
+      <li>B. Enable Bedrock model invocation logging that delivers directly to an S3 bucket in the central log-archive account.</li>
+      <li>C. Create a CloudTrail trail with advanced event selectors for <code>AWS::Bedrock::KnowledgeBase</code> data events.</li>
+      <li>D. Create a CloudTrail Lake event data store for management events and query it for <code>Retrieve</code> calls.</li>
+      <li>E. Enable Amazon GuardDuty AI Protection and export its findings to an S3 bucket for the auditors.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Metadata files enable filtering; citations map spans of generated text to retrieved references. CloudTrail audits calls but doesn’t attribute content.</div>
-  </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A contact centre summarizes calls with an FM. Summaries must still be produced, but customer names and email addresses must never appear in them.
-    <ul class="opts">
-      <li>A. Guardrails sensitive information filter with action <b>Block</b></li>
-      <li>B. Guardrails sensitive information filter with action <b>Mask</b> for NAME and EMAIL</li>
-      <li>C. A denied topic called “personal data”</li>
-      <li>D. Delete the logs after 1 day</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Mask replaces the entities with <code>{NAME}</code>/<code>{EMAIL}</code> and keeps the rest; Block would reject the whole summary.</div>
+    <div class="why">✅ <b>A, C</b>. Invocation logging records the full request and response of <code>Converse</code> calls. <code>Retrieve</code> is a CloudTrail data event, so it is logged only when you add data event selectors for the knowledge base. B: the logging destination must be in the same account and Region. D: <code>Retrieve</code> isn't a management event, so it won't be in that store. E: GuardDuty reports suspicious activity only; it isn't a record of every retrieval.</div>
   </div>
   <div class="q" data-correct="2">
-    <b>6.</b> A company fears leaked access keys could be used to run large volumes of expensive Bedrock inference. They want managed, automatic detection.
+    <b>4.</b> A financial services company fine-tunes models in an Amazon SageMaker AI pipeline. The model risk policy requires documentation of each model's intended use and risk rating. Every change to the documentation must be kept as a separate version, the SageMaker Clarify evaluation results must be included, and auditors need a PDF copy.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. SageMaker Model Monitor data-quality checks</li>
-      <li>B. SageMaker Model Cards with a high risk rating</li>
-      <li>C. Amazon GuardDuty AI Protection</li>
-      <li>D. AWS Glue Data Catalog lineage</li>
+      <li>A. Add a pipeline step that writes a JSON document to a versioned S3 bucket, and use AWS Lambda to render a PDF.</li>
+      <li>B. Add the intended use, risk rating, and Clarify metrics as tags on the model package in SageMaker Model Registry.</li>
+      <li>C. Add a pipeline step that calls <code>CreateModelCard</code> with the Clarify report S3 URI, and export the card to PDF.</li>
+      <li>D. Store the intended use and risk rating as table properties of the training dataset in the AWS Glue Data Catalog.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. GuardDuty AI Protection analyzes CloudTrail events and raises <code>Impact:IAMUser/CostHarvesting</code> and anomalous-invocation findings.</div>
+    <div class="why">✅ <b>C</b>. A SageMaker model card holds intended use and risk rating, parses Clarify reports from an S3 URI, creates a new version on every edit, and exports to PDF. A: works, but you build and maintain the format, versioning, and PDF rendering. B: tags can be overwritten without a version history and can't be exported as a report. D: the Data Catalog describes data, not the model, and has no PDF export.</div>
   </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">KB document metadata</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html">Sensitive information filters</a> · <a href="https://docs.aws.amazon.com/guardduty/latest/ug/findings-ai-protection.html">GuardDuty AI Protection findings</a></div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html">Bedrock CloudTrail data events</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/model-cards.html">SageMaker Model Cards</a></div>
 </section>
 
 <!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1">
+    <b>5.</b> A company prepares data for a RAG application with AWS Glue Spark ETL jobs. The jobs join several tables from the AWS Glue Data Catalog and write curated tables to Amazon S3. Auditors require the company to show which source columns fed each curated column and which IAM role ran each job. The company wants to avoid changing the job scripts.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
+    <ul class="opts">
+      <li>A. Add code to each job that writes the source-to-target column mappings and the job role to an Amazon DynamoDB table.</li>
+      <li>B. Run the jobs on AWS Glue 6.1 or later, and grant the job role the <code>glue:PostLineageEvent</code> permission.</li>
+      <li>C. Schedule an AWS Glue crawler on the curated S3 prefixes to keep the Data Catalog table schemas up to date.</li>
+      <li>D. Enable CloudTrail data events for the S3 buckets that the jobs read from and write to.</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Data Catalog lineage is on by default for Glue 6.1+ Spark jobs, records column-level lineage and the IAM role of each run, and needs no script change. A: requires changing every script. C: crawlers register schemas but don't record lineage. D: S3 data events show object access, not which columns fed which.</div>
+  </div>
+  <div class="q" data-correct="1,4">
+    <b>6.</b> A company's Amazon Bedrock assistant calls the <code>ApplyGuardrail</code> API on every user prompt with a guardrail that includes a sensitive information filter. The security team wants an automatic alert when the number of prompts that the sensitive information filter intervenes on rises well above its normal pattern. The team also wants an automatic alert when stolen credentials are used to run unusually high token volumes against Bedrock models. The team wants to write as little custom code as possible.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Deploy the AWS Config conformance pack for Amazon Bedrock and send compliance changes to Amazon SNS.</li>
+      <li>B. Create a CloudWatch anomaly detection alarm on <code>InvocationsIntervened</code> for the sensitive information policy on input.</li>
+      <li>C. Enable CloudTrail data events for the guardrail and run a weekly CloudTrail Lake query for interventions.</li>
+      <li>D. Configure SageMaker Model Monitor data quality monitoring on the Bedrock model's input prompts.</li>
+      <li>E. Enable Amazon GuardDuty AI Protection and route its findings to Amazon SNS with an EventBridge rule.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. <code>InvocationsIntervened</code> in <code>AWS/Bedrock/Guardrails</code> can be filtered by policy type and content source, and an anomaly detection alarm alerts when it leaves its normal band. GuardDuty AI Protection raises <code>Impact:IAMUser/CostHarvesting</code> findings, which EventBridge can send to SNS. A: Config checks resource configuration, not traffic. C: a weekly query isn't an automatic alert. D: Model Monitor watches SageMaker endpoints, not Bedrock models, and isn't open to new customers.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-glue-etl.html">Lineage for AWS Glue ETL jobs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-guardrails-cw-metrics.html">Guardrails CloudWatch metrics</a> · <a href="https://docs.aws.amazon.com/guardduty/latest/ug/findings-ai-protection.html">GuardDuty AI Protection findings</a> · <a href="https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html">GuardDuty findings with EventBridge</a></div>
+</section>
+
+<!-- 26 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -708,13 +725,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -625,79 +627,94 @@
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A legal assistant on Amazon Bedrock sends the same 20,000-token contract with every follow-up question a user asks in a session. Costs and latency are high. What is the MOST effective change?
-    <ul class="opts">
-      <li>A. Move the workload to Bedrock batch inference</li>
-      <li>B. Enable prompt caching with a checkpoint after the contract, placing the contract before the user’s question</li>
-      <li>C. Add a CloudFront distribution in front of the chat API</li>
-      <li>D. Increase <code>maxTokens</code> so the model answers in one turn</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. A long, repeated, static prefix is the classic prompt-caching case. Cache reads are billed at a reduced rate and skip recomputation. Batch is for offline jobs and doesn’t support prompt caching. CloudFront doesn’t cache POST chat calls. A larger <code>maxTokens</code> doesn’t reduce input cost.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="3">
-    <b>2.</b> A support chatbot gets many questions that mean the same thing but are worded differently (“reset my password” / “I forgot my password”). The team wants to avoid calling the FM for these.
+    <b>1.</b> A company runs a customer-facing assistant on an Anthropic Claude model in Amazon Bedrock. Each request has about 1,500 input tokens and sets <code>max_tokens</code> to 32,000, but responses average 400 tokens. During peak hours the application receives <code>ThrottlingException</code> errors, although the CloudWatch <code>InputTokenCount</code> and <code>OutputTokenCount</code> sums are well below the tokens-per-minute quota. The company must not raise its quota or its price per token, and response latency must not increase.
+    <span class="stem">What should the developer do to resolve this issue?</span>
     <ul class="opts">
-      <li>A. Bedrock prompt caching</li>
-      <li>B. An exact-match cache keyed on a SHA-256 hash of the prompt</li>
-      <li>C. Increase the Knowledge Base <code>numberOfResults</code></li>
-      <li>D. A semantic cache using embeddings and vector search in ElastiCache for Valkey</li>
+      <li>A. Request an increase to the model's tokens-per-minute quota by using Service Quotas.</li>
+      <li>B. Send the assistant's requests to the model by using the Priority service tier.</li>
+      <li>C. Send the assistant's requests to the model by using the Flex service tier.</li>
+      <li>D. Set <code>max_tokens</code> for each request type to match the expected response length.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. A semantic cache matches on <i>meaning</i> using embeddings and returns the cached answer without calling the FM. An exact hash only matches identical text. Prompt caching still calls the model. More RAG results adds tokens.</div>
+    <div class="why">✅ <b>D</b>. Bedrock reserves input tokens plus <code>max_tokens</code> against the TPM quota when a request arrives, so a 32,000-token limit for 400-token answers uses up quota and causes throttling. A right-sized limit fixes this at no extra cost. A: the company must not raise its quota. B: Priority costs more and shares the same on-demand quota. C: Flex shares the same quota, and requests may take longer.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> An app gets <code>ThrottlingException</code> errors on Bedrock even though CloudWatch shows actual input + output tokens well below the TPM quota. Each request sets <code>max_tokens</code> to 32,000 but typically generates about 500 tokens.
+  <div class="q" data-correct="1,4">
+    <b>2.</b> A company runs a customer-support chatbot on Amazon Bedrock. Every request starts with the same 5,000-token system prompt that contains support policies and tool definitions, followed by the user's question. Logs show that about 40% of questions are rewordings of a few common questions, such as "How do I reset my password?" and "I forgot my password." Users expect answers in real time. The company wants to answer the reworded questions without invoking the model and to lower the input cost of the requests that still reach the model.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Right-size <code>max_tokens</code> to the expected output length</li>
-      <li>B. Immediately request a quota increase</li>
-      <li>C. Switch to the Priority service tier</li>
-      <li>D. Turn off model invocation logging</li>
+      <li>A. Store responses in an Amazon DynamoDB table keyed on a SHA-256 hash of the normalized prompt.</li>
+      <li>B. Add a semantic cache that uses embeddings and vector search in Amazon ElastiCache for Valkey.</li>
+      <li>C. Place an Amazon CloudFront distribution with a long default TTL in front of the chat POST API.</li>
+      <li>D. Collect incoming questions and submit them as Bedrock batch inference jobs every 15 minutes.</li>
+      <li>E. Enable Bedrock prompt caching with a cache checkpoint after the system prompt and before the question.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Bedrock reserves input + <code>max_tokens</code> when a request arrives, so oversized values use up the TPM quota and cause throttling. Priority is about latency and shares the same on-demand quota. Logging doesn’t affect quotas.</div>
+    <div class="why">✅ <b>B, E</b>. A semantic cache matches questions by meaning, so rewordings return a cached answer without a model call. Prompt caching bills the repeated 5,000-token prefix at the reduced cache-read rate on the remaining calls. A: an exact-match hash only hits for identical text, so rewordings miss. C: CloudFront doesn't cache POST responses. D: batch jobs aren't real time, and prompt caching isn't supported with batch inference.</div>
   </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html">ElastiCache semantic caching</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a></div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html">How tokens are counted</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html">Service tiers</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html">Prompt caching</a> · <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching.html">ElastiCache semantic caching</a></div>
 </section>
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0">
+    <b>3.</b> A company runs an English-language internal assistant on Amazon Bedrock that sends every request to Amazon Nova Pro. Analysis shows that most requests are simple lookups, but about 20% need multi-step reasoning. Traffic varies widely during the day. The company wants to lower cost without reducing answer quality on the complex requests. The team is small and wants the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Use a Bedrock Intelligent Prompt Routing router for Nova Pro and Nova Lite, with Nova Lite as the fallback model.</li>
+      <li>B. Build an AWS Lambda function that classifies each request and sends it to Nova Lite or Nova Pro.</li>
+      <li>C. Replace Nova Pro with Nova Lite for all requests, and shorten the system prompt.</li>
+      <li>D. Purchase Provisioned Throughput for Nova Pro with a 6-month commitment term.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Intelligent Prompt Routing predicts response quality per request within one model family and sends a request to Nova Pro only when it is predicted to be better by more than the response quality difference. It is a managed endpoint, so there is no routing code to run. B: a custom router works but adds code to build, test and maintain. C: Nova Lite alone may lower quality on the complex 20%. D: a long commitment for variable traffic pays for idle capacity and still uses the larger model for every request.</div>
+  </div>
   <div class="q" data-correct="2">
-    <b>4.</b> A company’s English-language assistant uses one Amazon Nova model for every request. Most requests are simple, but some need deeper reasoning. They want to cut cost without hurting quality and without writing routing logic.
+    <b>4.</b> A company hosts 12 fine-tuned open-weight LLMs on 12 separate Amazon SageMaker AI real-time endpoints, each on its own GPU instance. Each model receives traffic for only a few hours each day, and average GPU utilization is below 15%. The models must keep running on GPUs. Users accept a delay of several minutes for the first request after a model has been idle.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
     <ul class="opts">
-      <li>A. Always use the largest Nova model</li>
-      <li>B. Bedrock batch inference for all requests</li>
-      <li>C. Bedrock Intelligent Prompt Routing with a smaller Nova model as fallback and a response quality difference threshold</li>
-      <li>D. Provisioned Throughput with a 6-month commitment</li>
+      <li>A. Move each model to a SageMaker Serverless Inference endpoint with the maximum memory size.</li>
+      <li>B. Purchase a SageMaker Savings Plan that covers the 12 endpoints at their current instance size.</li>
+      <li>C. Deploy the models as inference components on a shared endpoint, and allow components to scale to zero.</li>
+      <li>D. Use SageMaker Inference Recommender to choose a smaller GPU instance type for each endpoint.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Intelligent Prompt Routing predicts response quality per request and routes within one model family. It uses the larger model only when it is predicted to be better by more than your threshold. No custom orchestration is needed.</div>
+    <div class="why">✅ <b>C</b>. Inference components let several models share one endpoint's GPUs, scale each model separately, and scale to zero when idle. The cold start is acceptable here. A: Serverless Inference doesn't support GPUs. B: a Savings Plan lowers the rate but still pays for 12 mostly idle instances. D: smaller instances help, but 12 endpoints still run around the clock at low utilization.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A team hosts 12 fine-tuned open-weight LLMs on separate SageMaker AI real-time endpoints. Most models get traffic only a few hours a day, and GPU utilization is low.
-    <ul class="opts">
-      <li>A. Move each model to SageMaker Serverless Inference with GPUs</li>
-      <li>B. Consolidate the models as inference components on a shared endpoint, with per-model auto scaling that can scale copies to zero</li>
-      <li>C. Buy Savings Plans for all 12 endpoints at current size</li>
-      <li>D. Add CloudFront in front of the endpoints</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Inference components put multiple models on shared infrastructure, scale each model separately, and can scale to zero (accepting cold starts). Serverless Inference has no GPUs. Committing to over-provisioned endpoints locks in waste.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> An analytics team must summarize 3 million archived call transcripts by next week at the lowest cost. Some records include tool definitions (<code>toolConfig</code>) in the Converse format.
-    <ul class="opts">
-      <li>A. Call the Converse API in a loop using the Priority tier</li>
-      <li>B. Create a batch inference job with the Converse invocation type, keeping <code>toolConfig</code></li>
-      <li>C. Buy Provisioned Throughput and run batch inference on the provisioned model</li>
-      <li>D. Create a batch inference job with the InvokeModel invocation type, formatting each record in the model’s native request format</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. Batch inference is the low-cost, offline option (about 50% cheaper on select models). Tool calling isn’t supported with the Converse invocation type in batch, so use InvokeModel format. Batch isn’t supported for provisioned models, and Priority costs more.</div>
-  </div>
-<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-deploy-models.html">Inference components</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html">Scale to zero</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html">Serverless Inference feature exclusions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Batch inference</a></div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints-deploy-models.html">Inference components</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html">Scale to zero</a> · <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints.html">Serverless Inference feature exclusions</a></div>
 </section>
 
 <!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1">
+    <b>5.</b> An analytics company must summarize 3 million archived call transcripts by using a model on Amazon Bedrock that supports batch inference. Results are needed within 5 days, and no user waits for them. Each request includes a tool definition that the model uses to return the summary in a fixed JSON structure.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
+    <ul class="opts">
+      <li>A. Create a batch inference job with the Converse invocation type, and include <code>toolConfig</code> in each record.</li>
+      <li>B. Create a batch inference job with the InvokeModel invocation type, and use the model's native request format.</li>
+      <li>C. Purchase Provisioned Throughput for the model, and run a batch inference job on the provisioned model.</li>
+      <li>D. Call the Converse API with <code>toolConfig</code> from an AWS Step Functions Distributed Map on the Standard tier.</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. Batch inference is the low-cost option for offline work (about 50% cheaper than on-demand for select models), and tool calling in batch needs the InvokeModel type with the native request format. A: tool calling isn't supported with the Converse invocation type in batch. C: batch inference isn't supported for provisioned models. D: it works, but every request is billed at the on-demand Standard price.</div>
+  </div>
+  <div class="q" data-correct="0,3">
+    <b>6.</b> A company's RAG chatbot calls the Retrieve API on an Amazon Bedrock knowledge base with <code>numberOfResults</code> set to 15. It then calls the Converse API with the retrieved chunks and the full conversation history. CloudWatch shows that <code>InputTokenCount</code> per request grows steadily during long conversations. The company must lower input tokens per request and keep answer accuracy at the current level, which it measures on an evaluation dataset.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Test lower <code>numberOfResults</code> values on the evaluation dataset, and use the lowest value that keeps accuracy.</li>
+      <li>B. Switch to a model that has a larger context window so that the full conversation history still fits.</li>
+      <li>C. Lower <code>maxTokens</code> in <code>inferenceConfig</code> so that the model returns shorter responses.</li>
+      <li>D. Send only the most recent Q&amp;A pairs, and choose the number of pairs by testing on the evaluation dataset.</li>
+      <li>E. Route the requests through Bedrock Intelligent Prompt Routing so that simple requests use a smaller model.</li>
+    </ul>
+    <div class="why">✅ <b>A, D</b>. Fewer retrieved chunks and a sliding window of recent history both cut input tokens, and testing each value on the evaluation dataset protects accuracy. B: a larger context window lets the input keep growing instead of reducing it. C: <code>maxTokens</code> limits output tokens, not input, and can cut answers off. E: routing changes the price per token, but the same input tokens are still sent.</div>
+  </div>
+<div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html">Batch inference</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-data.html">Format batch inference data</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-test-config.html">Knowledge base query configuration</a> · <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-costs-of-generative-ai-applications-on-aws/">Optimizing costs of generative AI applications on AWS</a></div>
+</section>
+
+<!-- 27 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -769,13 +786,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

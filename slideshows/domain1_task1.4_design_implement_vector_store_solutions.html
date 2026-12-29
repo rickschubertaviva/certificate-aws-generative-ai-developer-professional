@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -576,79 +578,94 @@ report.pdf.metadata.json
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A legal team stores contracts as PDFs in S3 and uses a customer-managed Bedrock knowledge base. Users must restrict answers to a specific department and to contracts signed after a given date.
-    <ul class="opts">
-      <li>A. Add S3 object tags for department and date; the KB filters on tags automatically</li>
-      <li>B. Add a <code>.metadata.json</code> file per PDF with department and date, and pass a metadata filter in the Retrieve request</li>
-      <li>C. Create a separate AWS account per department</li>
-      <li>D. Put the department and date in the prompt and hope the FM ignores other contracts</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. The S3 connector reads metadata from sidecar <code>fileName.extension.metadata.json</code> files; filters (<code>equals</code>, <code>greaterThan</code>, <code>andAll</code>…) narrow retrieval. Tags aren’t described as KB metadata sources; prompting doesn’t filter retrieval.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="3">
-    <b>2.</b> A RAG app on an OpenSearch Service domain has one huge vector index and high search latency. Which change follows AWS sharding guidance?
+    <b>1.</b> A financial services company must keep embeddings of 1.5 billion archived documents searchable for 10 years. Auditors query the archive about 50 times each day through an Amazon Bedrock knowledge base, and a response time of a few seconds is acceptable. The company wants to keep storage and compute costs as low as possible.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
     <ul class="opts">
-      <li>A. Use thousands of 1 GB shards to maximize parallelism</li>
-      <li>B. Keep a single primary shard so queries don’t fan out</li>
-      <li>C. Change the primary shard count in place on the live index whenever needed</li>
-      <li>D. Reindex into a new index sized for ~10–30 GiB shards, planned with room for growth, and switch via an alias</li>
+      <li>A. Use an Amazon OpenSearch Serverless vector search collection that Amazon Bedrock quick-creates as the vector store.</li>
+      <li>B. Use Amazon Aurora PostgreSQL with the pgvector extension and an HNSW index as the vector store.</li>
+      <li>C. Use an Amazon OpenSearch Service managed cluster that keeps all HNSW graphs in memory as the vector store.</li>
+      <li>D. Use an Amazon S3 Vectors vector index as the vector store for the knowledge base.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Search workloads target 10–30 GiB shards; primary shard count can’t easily be changed, so plan it before indexing and use reindex + aliases. Too many small shards waste CPU/memory.</div>
+    <div class="why">✅ <b>D</b>. S3 Vectors is AWS's cost-optimized vector store for large, rarely queried data: up to 2 billion vectors per index, about 100 ms or more latency, and up to 90% lower cost than specialized vector databases. A: vector search collections keep all data on hot storage and bill compute in OCUs, which costs far more than S3 Vectors for this rarely queried archive. B: AWS positions pgvector for millions of vectors, not billions. C: in-memory graphs for 1.5 billion vectors need large, always-on instances that this light query load doesn't justify.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> Documents in an S3 data source change a few times a day. The team wants the knowledge base refreshed every night with no servers to manage and no full re-embedding.
+  <div class="q" data-correct="0,3">
+    <b>2.</b> A law firm stores 40,000 contracts as PDF files in an Amazon S3 bucket that is the data source for an Amazon Bedrock knowledge base. The department of each contract is stored only as an S3 object tag. In the chat application, users pick a department and a date from drop-down lists. Answers must use only contracts from the selected department that were signed after the selected date.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. EventBridge Scheduler schedule that calls <code>StartIngestionJob</code> for the data source</li>
-      <li>B. Delete and re-create the knowledge base nightly</li>
-      <li>C. An EC2 cron job that re-embeds every document</li>
-      <li>D. Switch to a larger embedding model</li>
+      <li>A. Create a <code>.metadata.json</code> file for each PDF with department and signing date attributes, and sync the data source.</li>
+      <li>B. Add the signing date as a user-defined <code>x-amz-meta-*</code> header so the knowledge base can filter on it with the tag.</li>
+      <li>C. Turn on implicit filtering so that the knowledge base derives the department and date filters from each question.</li>
+      <li>D. Send a Retrieve request with an <code>andAll</code> filter that combines <code>equals</code> on department and <code>greaterThan</code> on the date.</li>
+      <li>E. Set <code>includeForEmbedding</code> to true for the department attribute so that matching contracts rank higher.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Sync is incremental — only added, modified or deleted documents are processed. EventBridge Scheduler can call the API directly through a universal target (or via Lambda).</div>
+    <div class="why">✅ <b>A, D</b>. The S3 connector reads metadata from sidecar <code>.metadata.json</code> files, and a Retrieve filter with <code>andAll</code>, <code>equals</code> and <code>greaterThan</code> removes every contract outside the selected department and date. B: S3 tags and <code>x-amz-meta-*</code> headers aren't read as knowledge base metadata. C: implicit filtering guesses filters from the question text, so it doesn't reliably apply the values picked in the drop-down lists. E: <code>includeForEmbedding</code> only influences similarity scores; it doesn't exclude other departments.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">S3 connector – metadata files</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Metadata filters</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/bp-sharding.html">Choosing the number of shards</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Sync</a> · <a href="https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-targets-universal.html">Scheduler universal targets</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-options.html">Vector database options (S3 Vectors)</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-an-aws-vector-database-for-rag-use-cases/vector-db-comparison.html">Vector database comparison</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/collection-groups-capacity-limits.html">OpenSearch Serverless capacity limits</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html">S3 connector – metadata files</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Metadata filters</a></div>
 </section>
 
 <!-- 25 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
   <div class="q" data-correct="2">
-    <b>4.</b> A wrong price list must be corrected in a knowledge base (S3 data source) and be searchable within minutes, without waiting for the nightly sync.
+    <b>3.</b> A company uses a customer-managed Amazon Bedrock knowledge base for its HR policies. The S3 data source uses fixed-size chunking with 200-token chunks. Retrieval finds the exact passage that matches each question, but answers often miss conditions that are stated elsewhere in the same policy section. The company wants to keep the precise matching and give the model the surrounding section.
+    <span class="stem">What should the developer do to resolve this issue?</span>
     <ul class="opts">
-      <li>A. Upload the fixed file to S3 and wait for the nightly sync</li>
-      <li>B. Run <code>IngestKnowledgeBaseDocuments</code> and <code>StartIngestionJob</code> at the same time to be safe</li>
-      <li>C. Use <code>IngestKnowledgeBaseDocuments</code> for the corrected file, and also update the file in S3 so the next sync doesn’t overwrite it</li>
-      <li>D. Change the chunking strategy on the data source</li>
+      <li>A. Increase the number of results in the Retrieve request from 5 to 50 so more chunks reach the model.</li>
+      <li>B. Edit the existing data source to use hierarchical chunking, and then start a new sync of the data source.</li>
+      <li>C. Create a new data source that uses hierarchical chunking, sync it, and delete the original data source.</li>
+      <li>D. Create a new data source that uses fixed-size chunking with 2,000-token chunks, and sync it.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Direct ingestion makes changes available in one step, but for S3 sources it isn’t reflected in S3 — mirror the change there. AWS says not to run both APIs concurrently; chunking can’t be changed after creation.</div>
+    <div class="why">✅ <b>C</b>. Hierarchical chunking searches small child chunks for precision and then returns their parent chunk for broader context. The chunking strategy can't be changed after the data source is connected, so a new data source is needed. A: more results add unrelated chunks and don't guarantee the rest of the section. B: the chunking strategy of an existing data source can't be changed. D: large chunks give context but lose the precise matching.</div>
   </div>
   <div class="q" data-correct="1">
-    <b>5.</b> An enterprise wants an assistant over SharePoint and Confluence content. Users must only see documents they are allowed to see. The team wants minimal infrastructure.
+    <b>4.</b> A company runs a RAG application on an Amazon OpenSearch Service domain. One vector index holds 600 GiB of data in 4 primary shards, and the application queries the index through an index alias. Search latency has grown as the index has grown. The company must reduce search latency without changing application code.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Customer-managed KB on a self-managed OpenSearch cluster with a custom crawler</li>
-      <li>B. Amazon Bedrock Managed Knowledge Base with native SharePoint and Confluence connectors and ACLs enabled</li>
-      <li>C. Copy all documents to one public S3 bucket</li>
-      <li>D. Fine-tune an FM on the documents</li>
+      <li>A. Reindex the data into a new index whose k-NN field uses <code>on_disk</code> mode, and point the alias to it.</li>
+      <li>B. Reindex the data into a new index with about 35 primary shards of 20 GiB each, and point the alias to it.</li>
+      <li>C. Reindex the data into a new index with 3,000 primary shards of 200 MB each, and point the alias to it.</li>
+      <li>D. Move the vectors into an Amazon S3 Vectors index, and update the application to query that index.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Managed KB provides native SharePoint/Confluence connectors, managed storage and ACL-aware retrieval with no vector DB to run.</div>
+    <div class="why">✅ <b>B</b>. AWS recommends 10–30 GiB shards when search latency matters, and the alias switches the application to the new index without code changes. A: <code>on_disk</code> mode saves memory but adds a rescoring phase and raises latency. C: thousands of tiny shards waste CPU and memory and can cause performance problems. D: S3 Vectors has higher latency, and the application code must change.</div>
   </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> A product catalog lives in DynamoDB. The team needs similarity search over item embeddings but does not want to operate a separate vector database or replication pipeline.
-    <ul class="opts">
-      <li>A. Export to S3 daily and scan with Athena</li>
-      <li>B. Use DynamoDB <code>Scan</code> with a filter expression on the embedding</li>
-      <li>C. Stand up a self-managed vector DB on EC2</li>
-      <li>D. Add a DynamoDB vector index and query it with <code>SearchVectors</code></li>
-    </ul>
-    <div class="why">✅ <b>D</b>. DynamoDB vector indexes store embeddings with operational data and do ANN search via <code>SearchVectors</code>. If full-text/hybrid search were also required, zero-ETL to OpenSearch would fit.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Direct ingestion</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html">Managed KB connectors</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html">ACL awareness</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html">DynamoDB vector indexes</a> · <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ddb-and-amazon-bedrock.html">DynamoDB zero-ETL</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-customize-ingestion.html">Customize ingestion (chunking can't be changed)</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/bp-sharding.html">Choosing the number of shards</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/amazon-opensearch-service-lens/aosperf01-bp01.html">OpenSearch Lens (aliases)</a> · <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/cost-optimization.html">Disk-optimized vector search</a></div>
 </section>
 
 <!-- 26 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="0">
+    <b>5.</b> A company stores engineering documents in a proprietary document management system (DMS) that will remain the system of record. Amazon Bedrock has no native connector for the DMS. The DMS can send a webhook when a document is created, updated, or deleted. The company wants a knowledge base in which changes are searchable within minutes and users can filter by the DMS author and project fields.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
+    <ul class="opts">
+      <li>A. Create a custom data source, and have the webhook invoke a Lambda function URL that ingests each change with author and project metadata.</li>
+      <li>B. Export changed documents and <code>.metadata.json</code> files from the DMS to Amazon S3 every night, and sync the S3 data source after each export.</li>
+      <li>C. Run a crawler on Amazon EC2 that polls the DMS every 5 minutes, creates embeddings, and writes them to a self-managed OpenSearch cluster.</li>
+      <li>D. Migrate the documents to SharePoint, and use a Bedrock Managed Knowledge Base with the native SharePoint connector and its metadata.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. A custom data source needs no sync job: <code>IngestKnowledgeBaseDocuments</code> and <code>DeleteKnowledgeBaseDocuments</code> apply each change directly and attach metadata per document, and a Lambda function URL can receive the webhook without extra servers. B: a nightly export doesn't make changes searchable within minutes. C: EC2 instances and a self-managed cluster add operational overhead. D: the DMS must stay the system of record.</div>
+  </div>
+  <div class="q" data-correct="1,4">
+    <b>6.</b> An Amazon Bedrock knowledge base uses an Amazon S3 data source with 50,000 documents, and about 100 documents change each day. The company wants the knowledge base refreshed every night without managing servers and without re-embedding unchanged documents. Sometimes a corrected document must become searchable within minutes and must stay correct after later syncs.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Run a cron job on an Amazon EC2 instance that calls <code>StartIngestionJob</code> for the data source every night.</li>
+      <li>B. Create an EventBridge Scheduler schedule that calls <code>StartIngestionJob</code> every night through a universal target.</li>
+      <li>C. Call <code>IngestKnowledgeBaseDocuments</code> with each corrected document, and leave the old version in Amazon S3.</li>
+      <li>D. Delete and re-create the data source every night so that the vector index is fully rebuilt from Amazon S3.</li>
+      <li>E. Call <code>IngestKnowledgeBaseDocuments</code> with each corrected document, and upload the same file to Amazon S3.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. A scheduled sync is incremental, so only added, changed or deleted documents are processed, and EventBridge Scheduler calls the API with no servers. Direct ingestion makes a correction searchable in one step, and updating S3 too keeps the next sync from overwriting it. A: the EC2 instance is a server to manage. C: changes ingested directly aren't written to S3, so the next sync restores the old version. D: rebuilding the data source re-embeds all 50,000 documents.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/custom-data-source-connector.html">Connect to a custom data source</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html">Ingest changes directly into a KB</a> · <a href="https://aws.amazon.com/blogs/aws/announcing-aws-lambda-function-urls-built-in-https-endpoints-for-single-function-microservices/">Lambda function URLs (webhooks)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html">Incremental sync</a> · <a href="https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-targets-universal.html">Scheduler universal targets</a></div>
+</section>
+
+<!-- 27 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -714,13 +731,21 @@ report.pdf.metadata.json
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

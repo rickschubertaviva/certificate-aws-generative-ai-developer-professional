@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -724,79 +726,94 @@ CREATE INDEX ON bedrock_integration.bedrock_kb
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A legal team’s RAG app retrieves precise clauses, but answers lack the surrounding section context. They use Bedrock Knowledge Bases on OpenSearch Serverless and want minimal custom code.
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
+  <div class="q" data-correct="0">
+    <b>1.</b> A law firm uses an Amazon Bedrock knowledge base with an Amazon OpenSearch Serverless vector store to answer questions about contracts. Retrieval must match the exact short clause that answers a question. However, the model also needs the full surrounding contract section to interpret that clause correctly. The firm wants to use built-in knowledge base features and does not want to write or maintain custom code.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Switch to no chunking so each contract is one chunk</li>
-      <li>B. Use hierarchical chunking (small child chunks for search, parent chunks returned)</li>
-      <li>C. Increase fixed-size overlap to 99%</li>
-      <li>D. Write a custom Lambda that appends the whole document to each chunk</li>
+      <li>A. Configure hierarchical chunking with small child chunks for search and larger parent chunks for context.</li>
+      <li>B. Configure semantic chunking with a breakpointPercentileThreshold of 99 to create larger, topic-based chunks.</li>
+      <li>C. Configure fixed-size chunking with maxTokens set to 4,000 and an overlap of 20 percent.</li>
+      <li>D. Set the chunking strategy to NONE, and add a custom transformation Lambda function that splits by section.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Hierarchical chunking searches small child chunks and returns their larger parents: precise and with context. No chunking produces blurry vectors on huge texts; a Lambda adds custom code.</div>
+    <div class="why">✅ <b>A</b>. Hierarchical chunking searches the small child chunks (precise matches) and returns their parent chunks (full context), all as a built-in setting. B and C: larger chunks give the model more context, but each chunk is also what gets searched, so clause-level precision drops. D: a custom Lambda function is custom code to write and maintain.</div>
   </div>
   <div class="q" data-correct="3">
-    <b>2.</b> Support engineers search manuals by exact error codes (e.g. “E-4012”) and by natural language descriptions. Semantic-only results miss exact codes. The KB uses Aurora PostgreSQL with the recommended indexes.
+    <b>2.</b> A company's Amazon Bedrock knowledge base stores 80 million English text chunks in Amazon OpenSearch Serverless. It uses Amazon Titan Text Embeddings V2 with 1,024 dimensions, and vector storage costs are too high. Tests show that 256-dimension vectors give acceptable search quality. The company must keep using Bedrock Knowledge Bases and OpenSearch Serverless.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Increase embedding dimensions to 3,072</li>
-      <li>B. Move to Amazon S3 Vectors</li>
-      <li>C. Use semantic chunking</li>
-      <li>D. Set <code>overrideSearchType</code> to <code>HYBRID</code></li>
+      <li>A. Switch the knowledge base to Amazon Titan Embeddings G1 – Text, and re-ingest the data source.</li>
+      <li>B. Switch the knowledge base to Cohere Embed Multilingual v3, and re-ingest the data source.</li>
+      <li>C. Request 256-dimension embeddings for user queries only, and keep the existing 1,024-dimension index.</li>
+      <li>D. Create a new knowledge base and index that use Titan Text Embeddings V2 at 256 dimensions, and re-ingest.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Hybrid search combines keyword and semantic matching and is supported on Aurora (with the text index). S3 Vectors is vector-only; dimensions and chunking don’t add keyword matching.</div>
+    <div class="why">✅ <b>D</b>. Titan Text Embeddings V2 supports 256 dimensions in Knowledge Bases, which shrinks every stored vector. The index dimension must match the model output, so the data is re-embedded into a new index. A: Titan G1 – Text produces 1,536 dimensions, which is larger. B: Cohere Embed v3 produces 1,024 dimensions, so storage doesn't shrink. C: query and document vectors must use the same model and dimension, so search breaks.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A company must embed 40 million archived documents for a new index. Results aren’t needed for several days and cost should be minimal.
-    <ul class="opts">
-      <li>A. Bedrock batch inference with Titan Text Embeddings V2, JSONL input in S3</li>
-      <li>B. A Lambda function calling InvokeModel synchronously for each document on a schedule</li>
-      <li>C. Provisioned Throughput for the embedding model</li>
-      <li>D. Call RetrieveAndGenerate for each document</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. Batch inference suits large, non-urgent jobs and supports Titan Text Embeddings V2 (match results by <code>recordId</code>). Per-call Lambda hits RPM throttling; PT is for steady online traffic; RetrieveAndGenerate is a query API.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">Chunking</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Search type</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-supported.html">Batch inference models</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html">How content chunking works</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html">Supported embedding models and dimensions</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html">Titan Text Embeddings</a></div>
 </section>
 
 <!-- 27 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>3.</b> A company is building a support assistant with an Amazon Bedrock knowledge base. Engineers search product manuals both by exact error codes, such as "E-4012", and by natural-language descriptions of problems. Semantic-only search often misses chunks that contain the exact error code. The solution must match both exact codes and meaning, and the database team requires the vectors to be stored in Amazon Aurora PostgreSQL.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Create an Amazon OpenSearch Service managed domain with VPC-only access, and use it as the vector store.</li>
+      <li>B. Use an Aurora PostgreSQL cluster with pgvector 0.5.0 or later and the RDS Data API as the vector store.</li>
+      <li>C. Store the vectors in an Amazon S3 Vectors index, and set overrideSearchType to HYBRID in Retrieve requests.</li>
+      <li>D. Increase numberOfResults to 50 so that chunks with the exact error code are more likely to be returned.</li>
+      <li>E. Create a GIN full-text index on the chunk text column, and set overrideSearchType to HYBRID in Retrieve requests.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. Aurora PostgreSQL with pgvector 0.5.0+ and the RDS Data API is a supported knowledge base store in the team's engine. The GIN text index enables hybrid search on Aurora, which combines keyword matching for codes with semantic matching. A: not PostgreSQL, and VPC-only OpenSearch managed domains aren't supported for Knowledge Bases. C: S3 Vectors supports semantic search only. D: more results add tokens but still don't add keyword matching.</div>
+  </div>
   <div class="q" data-correct="2">
-    <b>4.</b> A RAG app sends 20 chunks to the model. The right answers are usually in the retrieved set, but rarely in the top 5. The team wants to send fewer chunks to cut cost without losing quality.
+    <b>4.</b> A company runs a RAG application in the us-east-1 Region. The application calls the Retrieve API on an Amazon Bedrock knowledge base and sends the top 20 chunks to the model. The relevant chunk is almost always in those 20 results, but it is rarely in the top 5. The company wants to send only 5 chunks to reduce token costs without lowering answer quality.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Increase <code>numberOfResults</code> to 50</li>
-      <li>B. Apply a Bedrock guardrail to the retrieved chunks</li>
-      <li>C. Add a reranker model (e.g. Amazon Rerank or Cohere Rerank) in the Retrieve call and keep the top few</li>
-      <li>D. Switch the embedding model to binary vectors</li>
+      <li>A. Add Amazon Rerank 1.0 to the reranking configuration of the Retrieve request, and keep the top 5 results.</li>
+      <li>B. Set numberOfResults to 5 in the Retrieve request, and keep the knowledge base's default ranking.</li>
+      <li>C. Add Cohere Rerank 3.5 to the reranking configuration of the Retrieve request, and keep the top 5 results.</li>
+      <li>D. Host a cross-encoder reranker on an Amazon SageMaker AI endpoint, and call it from AWS Lambda to keep 5.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. A reranker reorders candidates by relevance so you can send fewer, better chunks. More results add tokens; guardrails don’t apply to retrieved references; binary vectors save storage, not ranking quality.</div>
+    <div class="why">✅ <b>C</b>. A reranker rescores the 20 candidates so the relevant chunk moves into the top 5 (<code>numberOfRerankedResults</code>), and Cohere Rerank 3.5 is available in us-east-1. A: Amazon Rerank 1.0 isn't supported in us-east-1. B: the default ranking rarely puts the relevant chunk in the top 5, so quality drops. D: works, but you run and scale an endpoint and extra code.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> Users ask questions like “How did EMEA and APAC Q3 sales compare, and which grew faster?” A single retrieval misses half the facts. The app uses RetrieveAndGenerate.
-    <ul class="opts">
-      <li>A. Use a larger generation model</li>
-      <li>B. Enable query decomposition (<code>QUERY_DECOMPOSITION</code>) in the orchestration configuration</li>
-      <li>C. Switch from hybrid to semantic search</li>
-      <li>D. Use fixed-size chunks of 8,192 tokens</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Query decomposition splits the complex question into sub-queries so each part is retrieved. A bigger model can’t answer from facts that were never retrieved.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> Several agent teams (different frameworks) need the same secured access to internal search APIs (defined in OpenAPI) and Lambda-based KB lookups, with least custom integration code.
-    <ul class="opts">
-      <li>A. Each team writes its own HTTP client and stores API keys in code</li>
-      <li>B. Put every document into each agent’s system prompt</li>
-      <li>C. Share one Python library and copy it into every repository</li>
-      <li>D. Expose the APIs and Lambda functions as MCP tools through Amazon Bedrock AgentCore Gateway</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. AgentCore Gateway turns OpenAPI and Lambda targets into MCP-compatible tools behind one endpoint, with inbound/outbound auth, usable from any MCP-compatible framework.</div>
-  </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html">Rerank</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Query decomposition</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">AgentCore Gateway</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html">Vector store prerequisites (Aurora, OpenSearch)</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Search type</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html">Reranking Regions and models</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_VectorSearchBedrockRerankingConfiguration.html">VectorSearchBedrockRerankingConfiguration</a></div>
 </section>
 
 <!-- 28 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="0,3">
+    <b>5.</b> An HR assistant calls the RetrieveAndGenerate API on an Amazon Bedrock knowledge base that uses Amazon OpenSearch Serverless. Users ask multi-part questions, such as "How do parental leave rules differ between Germany and Spain?", and answers often cover only one country. Users also type internal abbreviations such as "PTO", but the policy documents only use full terms such as "paid time off". The company wants complete answers to multi-part questions and correct retrieval for abbreviated queries.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Set the query transformation type to QUERY_DECOMPOSITION in the RetrieveAndGenerate orchestration configuration.</li>
+      <li>B. Switch the RetrieveAndGenerate request to a larger and more capable text generation model.</li>
+      <li>C. Set overrideSearchType to HYBRID so that keyword matching finds chunks that relate to the abbreviations.</li>
+      <li>D. Add an AWS Lambda function that calls a small FM to expand abbreviations before the knowledge base query.</li>
+      <li>E. Change to fixed-size chunking with maxTokens set to 8,192 so that each chunk covers more countries.</li>
+    </ul>
+    <div class="why">✅ <b>A, D</b>. Query decomposition splits the question into one sub-query per country, so facts for both are retrieved. Query expansion with a small, fast FM turns "PTO" into the terms the documents actually use. B: a bigger model can't use facts that were never retrieved. C: keyword search can't match "PTO" because the documents never contain it. E: very large chunks give less precise vectors and more tokens.</div>
+  </div>
+  <div class="q" data-correct="1">
+    <b>6.</b> Four teams build agents with different frameworks, including Strands Agents and LangGraph. All agents need the same retrieval tools: an internal search REST API that is described by an OpenAPI specification, and AWS Lambda functions that query knowledge bases. The REST API requires OAuth tokens. The company wants consistent, secured tool access with the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
+    <ul class="opts">
+      <li>A. Define the tools in each team's Converse API toolConfig, and have each team handle tool calls and OAuth tokens.</li>
+      <li>B. Add the OpenAPI specification and Lambda functions as targets of an Amazon Bedrock AgentCore Gateway.</li>
+      <li>C. Run a self-hosted MCP server for each team on Amazon ECS, and implement OAuth token handling in each server.</li>
+      <li>D. Publish the API and Lambda functions through Amazon API Gateway, and have each team write tool wrappers.</li>
+    </ul>
+    <div class="why">✅ <b>B</b>. AgentCore Gateway turns OpenAPI specs and Lambda functions into MCP tools behind one managed endpoint, with inbound auth and outbound OAuth to the API, and any MCP-compatible framework can use it. A: every team re-implements tool execution and token handling. C: works, but four servers to run and secure. D: each team still writes and maintains framework-specific integration code.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html">Query decomposition</a> · <a href="https://aws.amazon.com/blogs/machine-learning/from-rag-to-fabric-lessons-learned-from-building-real-world-rags-at-genaiic-part-1/">AWS ML Blog – query rewriting</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">AgentCore Gateway</a> · <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-schema-openapi.html">OpenAPI targets – outbound authorization</a></div>
+</section>
+
+<!-- 29 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -882,13 +899,21 @@ CREATE INDEX ON bedrock_integration.bedrock_kb
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

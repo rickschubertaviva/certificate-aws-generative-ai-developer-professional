@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -567,79 +569,94 @@
 
 <!-- 23 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="1">
-    <b>1.</b> A bank wants to add GenAI summaries to an on-premises loan system. The system exposes an HTTP service reachable only inside a VPC (via Direct Connect). The GenAI web app must call it through a managed API without exposing it to the internet.
+    <b>1.</b> A bank is adding a generative AI loan-summary feature to its mobile app. The feature must retrieve applicant data from a legacy loan service that runs on Amazon EC2 instances behind an internal Network Load Balancer in private subnets. The app needs one managed REST API that authenticates users with an existing Amazon Cognito user pool, validates request bodies, and returns the legacy data in the response. The legacy service must not be reachable from the internet.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Lambda function URL in front of the legacy service</li>
-      <li>B. API Gateway private integration using a VPC link</li>
-      <li>C. Make the legacy service public and use an EventBridge API destination</li>
-      <li>D. Amazon SNS topic subscribed by the legacy service</li>
+      <li>A. Create a Lambda function URL with the NONE auth type that forwards requests to the Network Load Balancer, and validate requests in the function code.</li>
+      <li>B. Create an API Gateway REST API with a Cognito user pool authorizer and a request validator, and integrate it with the Network Load Balancer through a VPC link.</li>
+      <li>C. Move the legacy service behind an internet-facing Application Load Balancer, and configure an API Gateway REST API with an HTTP proxy integration to it.</li>
+      <li>D. Create an API Gateway REST API with a Cognito user pool authorizer, and publish each request to an Amazon SNS topic that the legacy service subscribes to.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. A VPC link connects API Gateway routes to private resources in a VPC. Function URLs are public-only; making the service public violates the requirement; SNS is pub/sub, not request/response.</div>
+    <div class="why">✅ <b>B</b>. A VPC link connects API Gateway to private resources such as an NLB, so the backend stays private, and REST APIs support Cognito user pool authorizers and request validation natively. A: function URLs support only AWS_IAM or NONE auth, so the Cognito user pool isn't used and validation becomes custom code. C: an internet-facing load balancer exposes the legacy service. D: SNS is publish/subscribe, so the API can't return the legacy data in the response.</div>
   </div>
   <div class="q" data-correct="3">
-    <b>2.</b> Support tickets arrive in bursts. A Lambda function calls Amazon Bedrock for each ticket and often gets throttled during spikes; some tickets are lost. What is the best fix?
+    <b>2.</b> A company's SaaS ticketing system sends ticket-created events to an Amazon EventBridge partner event bus. An EventBridge rule invokes an AWS Lambda function that calls Amazon Bedrock to summarize each ticket. During incidents, thousands of tickets arrive within minutes, Bedrock returns throttling errors, and some tickets are never summarized. Summaries can be delayed by up to 30 minutes, but every ticket must eventually be summarized.
+    <span class="stem">Which solution will meet these requirements MOST cost-effectively?</span>
     <ul class="opts">
-      <li>A. Increase the Lambda timeout</li>
-      <li>B. Use a Lambda function URL instead of API Gateway</li>
-      <li>C. Call Bedrock synchronously from the ticketing system</li>
-      <li>D. Put an SQS queue (with a dead-letter queue) between ticket events and the Lambda function</li>
+      <li>A. Purchase Amazon Bedrock Provisioned Throughput that is sized for the peak ticket rate, and keep the existing rule and function.</li>
+      <li>B. Increase the reserved concurrency of the Lambda function so that more tickets are summarized in parallel during spikes.</li>
+      <li>C. Have the ticketing system call an Amazon API Gateway REST API instead, and use a usage plan to throttle the requests.</li>
+      <li>D. Route the rule to an Amazon SQS queue with a dead-letter queue, and set maximum concurrency on the SQS event source mapping.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. SQS decouples producers from the Bedrock caller and absorbs spikes; the DLQ keeps messages that fail after retries. The others don’t address bursts or loss.</div>
+    <div class="why">✅ <b>D</b>. The queue absorbs the spike and maximum concurrency caps how many function instances call Bedrock at once; the 30-minute tolerance lets the backlog drain, and the DLQ keeps messages that keep failing. A: Provisioned Throughput is billed hourly for capacity sized for rare peaks. B: more parallel calls cause more throttling, and EventBridge invokes Lambda asynchronously, so events that still fail after the retries are discarded. C: usage-plan throttling rejects excess requests instead of buffering them, so tickets are still lost.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> Security requires that every Bedrock inference call in an account applies the corporate guardrail, regardless of developer code.
-    <ul class="opts">
-      <li>A. IAM policy using the <code>bedrock:GuardrailIdentifier</code> condition key with an explicit deny when it doesn’t match</li>
-      <li>B. Metadata filtering in the knowledge base</li>
-      <li>C. API Gateway usage plan</li>
-      <li>D. A code-review checklist</li>
-    </ul>
-    <div class="why">✅ <b>A</b>. The condition key denies Invoke/Converse requests that don’t carry the configured guardrail. The others don’t enforce guardrails.</div>
-  </div>
-  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/understanding-vpc-links-in-amazon-api-gateway-private-integrations/">VPC links</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html">Function URLs</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf04-bp01.html">SQS + DLQs</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html">Enforce guardrails</a></div>
+  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/compute/understanding-vpc-links-in-amazon-api-gateway-private-integrations/">VPC links</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-enable-cognito-user-pool.html">Cognito user pool authorizer</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/furls-http-invoke-decision.html">Function URLs vs API Gateway</a> · <a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf04-bp01.html">SQS + DLQs</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html">SQS maximum concurrency</a> · <a href="https://docs.aws.amazon.com/help-panel/lambda/latest/console/configuration-async.html">Lambda async retries</a></div>
 </section>
 
 <!-- 24 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
+  <div class="q" data-correct="0,2">
+    <b>3.</b> A financial services company has 300 analysts who sign in with the company's Microsoft Entra ID. The analysts work in four AWS accounts in AWS Organizations and must use Amazon Bedrock from the console and the AWS CLI. Security requires that access is managed centrally from corporate groups, that no long-term credentials are issued, and that analysts can invoke only the Amazon Nova Lite model.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Connect Microsoft Entra ID to AWS IAM Identity Center, and assign permission sets to the analyst group in the four accounts.</li>
+      <li>B. Create an IAM user for each analyst in each account, and store the access keys in AWS Secrets Manager with 90-day rotation.</li>
+      <li>C. Add a policy to the permission set that allows <code>bedrock:InvokeModel</code> only on the Nova Lite model and inference profile ARNs.</li>
+      <li>D. Attach the AmazonBedrockFullAccess managed policy, and configure an Amazon Bedrock guardrail that blocks requests to other models.</li>
+      <li>E. Create an Amazon Cognito identity pool in each account that exchanges Entra ID tokens for temporary credentials of an analyst role.</li>
+    </ul>
+    <div class="why">✅ <b>A, C</b>. Identity Center federates the existing IdP, issues short-term credentials and manages access centrally across accounts through permission sets; a permission set policy scoped to the Nova Lite model and inference profile ARNs enforces least privilege. B: IAM user access keys are long-term credentials. D: guardrails filter content, they don't restrict which models can be invoked, so full access stays open. E: identity pools vend credentials to end users of an app; four separate pools aren't central workforce access, and AWS recommends Identity Center for human users.</div>
+  </div>
   <div class="q" data-correct="2">
-    <b>4.</b> A hospital must keep patient documents inside its own data center by law, but wants a RAG chatbot using AWS APIs and tools.
+    <b>4.</b> A healthcare provider is building a RAG assistant for clinicians. A national regulation requires that patient records, embeddings and model inference stay inside the provider's own data center. No AWS Region exists in the country, and the provider wants to use the same AWS APIs and tools that it uses in the cloud.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Bedrock Knowledge Base with a global cross-Region inference profile</li>
-      <li>B. AWS Wavelength Zone</li>
-      <li>C. AWS Outposts with a self-hosted model and local vector store</li>
-      <li>D. Bedrock in the nearest Region with metadata filtering</li>
+      <li>A. Deploy the model and vector store on Amazon EC2 instances in an AWS Wavelength Zone of a local telecom carrier.</li>
+      <li>B. Use an Amazon Bedrock knowledge base in the nearest Region, and invoke the model through a geographic cross-Region inference profile.</li>
+      <li>C. Install AWS Outposts in the data center, and self-host the model and vector store there with documents in S3 on Outposts.</li>
+      <li>D. Deploy the model and vector store on Amazon EC2 instances in an AWS Local Zone in the same metro area.</li>
     </ul>
-    <div class="why">✅ <b>C</b>. Outposts runs AWS infrastructure on-premises; a fully local RAG keeps documents on the Outpost. Wavelength is the 5G carrier edge; global CRIS routes worldwide; metadata filtering isn’t a residency control.</div>
+    <div class="why">✅ <b>C</b>. Outposts brings AWS infrastructure, services and APIs into the customer's data center, so a fully local RAG keeps records, embeddings and inference on premises. A: Wavelength Zones sit in telecom carrier networks, not in the provider's data center. B: data leaves the country for the Region and the profile's destination Regions. D: a Local Zone is AWS infrastructure near a city, not inside the provider's data center.</div>
   </div>
-  <div class="q" data-correct="1">
-    <b>5.</b> A team updates prompts weekly. They want each new prompt version automatically tested for quality and prompt-injection resistance, and production traffic shifted gradually with automatic rollback on errors.
-    <ul class="opts">
-      <li>A. Manual testing in the Bedrock playground, then update <code>$LATEST</code></li>
-      <li>B. CodePipeline with a CodeBuild evaluation stage (fail below threshold) and security tests, then CodeDeploy canary on a Lambda alias with CloudWatch alarms</li>
-      <li>C. Deploy straight to prod and watch dashboards</li>
-      <li>D. API Gateway usage plans</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. AWS GenAIOps guidance adds an evaluation gate and adversarial tests to CI/CD; CodeDeploy shifts traffic and rolls back automatically when an alarm fires.</div>
-  </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> An enterprise uses Bedrock, a SageMaker AI endpoint and an external LLM provider. It needs one entry point with central auth, per-team budgets, standard logging and the same guardrails for all providers.
-    <ul class="opts">
-      <li>A. Give each team the provider API keys directly</li>
-      <li>B. One Lambda function URL per provider</li>
-      <li>C. Only enable Bedrock model invocation logging</li>
-      <li>D. A generative AI gateway (e.g. AWS Multi-Provider Generative AI Gateway guidance)</li>
-    </ul>
-    <div class="why">✅ <b>D</b>. An AI gateway centralizes auth, keys, quotas/budgets, routing and logging, and the AWS guidance supports Bedrock Guardrails regardless of provider. Invocation logging alone covers only Bedrock calls.</div>
-  </div>
-  <div class="src">Sources: <a href="https://aws.amazon.com/blogs/machine-learning/implement-rag-while-meeting-data-residency-requirements-using-aws-hybrid-and-edge-services/">RAG with data residency</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-hardening.html">GenAIOps CI/CD</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-deployments.html">CodeDeploy canary</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-architecting.html">AI gateways</a> · <a href="https://aws.amazon.com/blogs/machine-learning/streamline-ai-operations-with-the-multi-provider-generative-ai-gateway-reference-architecture/">Multi-Provider Gateway</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers.html">Identity providers and federation</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_id-based-policy-examples.html">Bedrock IAM examples</a> · <a href="https://aws.amazon.com/blogs/machine-learning/implement-rag-while-meeting-data-residency-requirements-using-aws-hybrid-and-edge-services/">RAG with data residency</a> · <a href="https://docs.aws.amazon.com/wavelength/latest/developerguide/what-is-wavelength.html">Wavelength</a> · <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/hybrid-cloud-best-practices/resiliency.html">Local Zones</a></div>
 </section>
 
 <!-- 25 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="0">
+    <b>5.</b> A company's customer-service assistant runs in an AWS Lambda function that is invoked through an alias. The team updates the prompt templates every week. Each release must fail automatically if answer quality on a versioned evaluation dataset drops below a threshold or if prompt-injection tests fail. In production, traffic must shift gradually, and the release must roll back automatically if error alarms fire.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
+    <ul class="opts">
+      <li>A. Use AWS CodePipeline with an AWS CodeBuild stage that runs the evaluation and prompt-injection tests, then deploy with an AWS CodeDeploy canary linked to CloudWatch alarms.</li>
+      <li>B. Use AWS CodePipeline with an AWS CodeBuild stage that runs unit tests on the function code, then deploy with an AWS CodeDeploy canary linked to CloudWatch alarms.</li>
+      <li>C. Use AWS CodePipeline with an AWS CodeBuild stage that runs the evaluation and prompt-injection tests, then add a manual approval and shift the alias all at once.</li>
+      <li>D. Run a self-managed Jenkins server on Amazon EC2 that runs the evaluation and prompt-injection tests, then deploy with an AWS CodeDeploy canary linked to CloudWatch alarms.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. CodeBuild fails the pipeline when evaluation scores or security tests fail, and CodeDeploy shifts alias traffic in a canary and rolls back automatically when an alarm fires, all with managed services. B: unit tests don't measure answer quality or prompt-injection resistance. C: shifting all traffic at once isn't gradual and has no automatic rollback. D: works, but a self-managed Jenkins server adds patching and scaling overhead.</div>
+  </div>
+  <div class="q" data-correct="1,4">
+    <b>6.</b> A company has eight business units that call Amazon Bedrock models from their own applications in a shared AWS account. Finance wants to charge back Bedrock spend to each business unit. The compliance team needs a central record of every prompt and model response for audits.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Use AWS CloudTrail to log the Bedrock API calls, and use the trail as the audit record of prompts and responses.</li>
+      <li>B. Enable Amazon Bedrock model invocation logging, and deliver the logs to Amazon S3 and Amazon CloudWatch Logs.</li>
+      <li>C. Create an Amazon API Gateway usage plan for each business unit, and use the usage plan quotas to split the Bedrock bill.</li>
+      <li>D. Add a business-unit tag to each Lambda function that calls Bedrock, and activate the tag as a cost allocation tag.</li>
+      <li>E. Create an application inference profile for each business unit with cost allocation tags, and invoke models through it.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. Invocation logging records the input and output of every model call to S3 and/or CloudWatch Logs; application inference profiles with cost allocation tags attribute Bedrock usage and cost to each business unit. A: CloudTrail records who called which API, not the prompt and response content. C: usage plans throttle and count API requests on a best-effort basis; they don't allocate Bedrock token costs. D: the tag allocates the Lambda functions' own costs, not the Bedrock charges.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/gen-ai-lifecycle-operational-excellence/preprod-hardening.html">GenAIOps CI/CD</a> · <a href="https://aws.amazon.com/blogs/containers/create-a-ci-cd-pipeline-for-amazon-ecs-with-github-actions-and-aws-codebuild-tests/">Testing with CodeBuild</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-deployments.html">CodeDeploy canary</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html">Model invocation logging</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-create.html">Application inference profiles</a></div>
+</section>
+
+<!-- 26 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -718,13 +735,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });

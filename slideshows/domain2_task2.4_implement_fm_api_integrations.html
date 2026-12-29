@@ -71,6 +71,8 @@
   .q .opts li:hover { border-color: #33496a; }
   .q .opts li.correct { background: #0f2f22; border-color: var(--green); }
   .q .opts li.wrong { background: #2b1515; border-color: var(--red); }
+  .q .opts li.picked { background: #16243a; border-color: var(--blue); }
+  .q .stem { display: block; margin-top: 8px; font-weight: 600; }
   .q .why { display: none; margin-top: 10px; color: var(--muted); }
   .q.answered .why { display: block; }
   .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; margin-top: 14px; }
@@ -742,79 +744,94 @@
 
 <!-- 26 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (1/2)</h2>
-  <div class="q" data-correct="1">
-    <b>1.</b> A support chatbot built on Lambda and Amazon Bedrock returns full answers after 15–20 seconds. Users think it’s broken. The team wants to keep API Gateway authorizers and usage plans in front of the function.
-    <ul class="opts">
-      <li>A. Switch to a larger model and increase the Lambda memory</li>
-      <li>B. Use ConverseStream in a Node.js Lambda and set the REST API integration’s <code>responseTransferMode</code> to <code>STREAM</code></li>
-      <li>C. Put requests on an SQS queue and email the answer</li>
-      <li>D. Enable API Gateway caching for the chat endpoint</li>
-    </ul>
-    <div class="why">✅ <b>B</b>. Streaming improves time to first token, and REST response streaming keeps API Gateway features. A larger model doesn’t help perceived latency; SQS removes interactivity; caching isn’t supported in streaming mode and won’t help unique chats.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (1/3)</h2>
   <div class="q" data-correct="3">
-    <b>2.</b> A document-processing service receives bursts of 5,000 summarization requests. Callers don’t need immediate results. Bedrock calls are failing with ThrottlingException during bursts.
+    <b>1.</b> A media company uses an AWS Lambda function that is invoked for each uploaded document and synchronously calls the Amazon Bedrock Converse API to create a summary. During bursts of 5,000 uploads, many calls fail with ThrottlingException and those documents are never summarized. Summaries are needed within 1 hour, not immediately. The company must stay within its tokens-per-minute quota and must keep documents that repeatedly fail for investigation.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Increase the Lambda function timeout to 15 minutes</li>
-      <li>B. Switch the SDK to retry with <code>max_attempts</code> = 50</li>
-      <li>C. Request a quota increase and remove all retries</li>
-      <li>D. Send requests to SQS and process them with Lambda using maximum concurrency on the event source mapping, a DLQ and idempotent handlers</li>
+      <li>A. Increase the SDK <code>max_attempts</code> setting to 20 and increase the Lambda function timeout to 15 minutes.</li>
+      <li>B. Request a tokens-per-minute quota increase and configure the SDK to use the adaptive retry mode.</li>
+      <li>C. Send each upload to an Amazon SQS queue that is polled by consumers on an Amazon EC2 Auto Scaling group with a custom rate limiter.</li>
+      <li>D. Send each upload to an Amazon SQS queue and configure the Lambda event source mapping with maximum concurrency and a dead-letter queue.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. A queue absorbs bursts and maximum concurrency caps parallel model calls. Huge retry counts amplify load; a longer timeout doesn’t reduce throttling.</div>
+    <div class="why">✅ <b>D</b>. The queue absorbs the burst, maximum concurrency on the event source mapping caps parallel model calls to stay under the quota, and the dead-letter queue keeps messages that fail repeatedly – all serverless. A: more retries add load during a burst, and failed documents are still lost. B: a quota increase isn't guaranteed, and adaptive mode doesn't keep failed documents. C: works, but managing EC2 instances and a custom rate limiter adds operational overhead.</div>
   </div>
-  <div class="q" data-correct="0">
-    <b>3.</b> A mobile team sends requests to a GenAI API. Many requests miss the required <code>prompt</code> field and still invoke the backend model.
+  <div class="q" data-correct="0,2">
+    <b>2.</b> A company's chatbot uses an Amazon API Gateway REST API with an Amazon Cognito authorizer and usage plans. A Lambda proxy integration runs a Node.js function that calls the Amazon Bedrock Converse API. Long answers take 20–40 seconds, so users see a blank screen and some requests fail when the 29-second integration timeout is reached. The company must show the first words within seconds and must keep the Cognito authorizer and usage plans.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
     <ul class="opts">
-      <li>A. Add an API Gateway REST request validator with a JSON Schema model for the request body</li>
-      <li>B. Add Bedrock Guardrails</li>
-      <li>C. Enable X-Ray tracing on the stage</li>
-      <li>D. Add a usage plan with an API key</li>
+      <li>A. Change the function to call ConverseStream and write each chunk to the Lambda response stream.</li>
+      <li>B. Replace the REST API with a Lambda function URL that uses the <code>RESPONSE_STREAM</code> invoke mode.</li>
+      <li>C. Set the response transfer mode of the REST API's Lambda proxy integration to <code>STREAM</code>.</li>
+      <li>D. Enable API Gateway caching on the chat method to return repeated answers faster.</li>
+      <li>E. Increase the Lambda function timeout to 15 minutes and raise the function's memory setting.</li>
     </ul>
-    <div class="why">✅ <b>A</b>. Request validation returns 400 before the backend is called. Guardrails filter content, X-Ray observes, usage plans limit rates.</div>
+    <div class="why">✅ <b>A, C</b>. ConverseStream returns tokens as they are generated, and REST API response streaming forwards the chunks to the client, can last up to 15 minutes, and keeps API Gateway features such as authorizers and usage plans. B: function URLs support only <code>NONE</code> or <code>AWS_IAM</code> auth, so the Cognito authorizer and usage plans are lost. D: caching isn't available in streaming mode and doesn't help unique chat prompts. E: a longer function timeout doesn't change the 29-second integration timeout or the time to the first word.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html">SQS ESM scaling</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html">Request validation</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html">SQS ESM scaling</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html">Lambda with SQS</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html">API Gateway response streaming</a> · <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html">Lambda response streaming</a></div>
 </section>
 
 <!-- 27 -->
 <section class="slide">
-  <div class="kicker">Practice · click an answer</div>
-  <h2>Check yourself (2/2)</h2>
-  <div class="q" data-correct="2">
-    <b>4.</b> During regional peaks, a Bedrock application receives intermittent 503 ServiceUnavailable errors even though usage is well below the account’s quota.
-    <ul class="opts">
-      <li>A. Request a higher tokens-per-minute quota</li>
-      <li>B. Turn off SDK retries to fail fast</li>
-      <li>C. Use a cross-Region inference profile, keep backoff with jitter, and add a pre-tested fallback model behind a circuit breaker</li>
-      <li>D. Move to the AWS CLI for invocations</li>
-    </ul>
-    <div class="why">✅ <b>C</b>. 503 means temporary lack of capacity; a quota is not a reservation. CRIS improves the odds of capacity and a tested fallback degrades gracefully.</div>
-  </div>
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (2/3)</h2>
   <div class="q" data-correct="1">
-    <b>5.</b> An app must send coding questions to a code-specialized model, image questions to a multimodal model, and everything else to a general model, with retries and a fallback per step – using a managed, visual workflow.
+    <b>3.</b> A company exposes a generative AI API to mobile clients through an Amazon API Gateway REST API with a Lambda integration that calls Amazon Bedrock. Many requests arrive without the required <code>prompt</code> field or with <code>maxTokens</code> sent as a string. These requests still invoke the Lambda function and fail, which wastes cost. The company wants to reject malformed requests before the backend is invoked, without changing the backend code.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
     <ul class="opts">
-      <li>A. Bedrock Intelligent Prompt Routing</li>
-      <li>B. AWS Step Functions with a Choice state, Bedrock InvokeModel tasks and Retry/Catch</li>
-      <li>C. API Gateway usage plans</li>
-      <li>D. SQS FIFO queues</li>
+      <li>A. Add validation logic at the start of the Lambda function that returns a 400 error for malformed requests.</li>
+      <li>B. Create a JSON Schema model for the request body and attach a request validator to the API method.</li>
+      <li>C. Configure an Amazon Bedrock guardrail and apply it to every Converse call that the function makes.</li>
+      <li>D. Associate an AWS WAF web ACL that has a rate-based rule with the API stage.</li>
     </ul>
-    <div class="why">✅ <b>B</b>. Choice states route on request content to different specialized models; Retry/Catch add resilience. Prompt routing only picks between two models in the same family based on predicted quality.</div>
+    <div class="why">✅ <b>B</b>. A REST API request validator checks the body against the JSON Schema model and returns 400 before the integration runs – configuration only, no code change. A: changes backend code, and the function is still invoked. C: guardrails filter content, not request structure, and they run after the backend is invoked. D: a rate-based rule limits request rates and doesn't check the body's schema.</div>
   </div>
-  <div class="q" data-correct="3">
-    <b>6.</b> A team wants Bedrock to automatically send simple prompts to Nova Lite and harder ones to Nova Pro to reduce cost, without building a classifier.
+  <div class="q" data-correct="2">
+    <b>4.</b> A company runs an assistant in us-east-1 that invokes an Amazon Bedrock model by using the in-Region model ID. During peak hours, the application receives intermittent ServiceUnavailableException (503) errors. Amazon CloudWatch shows that usage is well below the account's quotas. Requests can be processed in any US Region. The company wants to reduce these errors with the LEAST operational overhead.
+    <span class="stem">Which solution will meet these requirements?</span>
     <ul class="opts">
-      <li>A. Static routing map in application code</li>
-      <li>B. API Gateway routing rules on a header</li>
-      <li>C. Adaptive SDK retry mode</li>
-      <li>D. A configured Bedrock prompt router with Nova Lite and Nova Pro and a response quality difference</li>
+      <li>A. Request a higher tokens-per-minute quota for the model in us-east-1.</li>
+      <li>B. Deploy a copy of the application in us-west-2 and use Amazon Route 53 failover routing between Regions.</li>
+      <li>C. Invoke the model through the US geographic cross-Region inference profile and keep SDK retries with backoff and jitter.</li>
+      <li>D. Lower the API Gateway stage throttling rate limit for the assistant's API.</li>
     </ul>
-    <div class="why">✅ <b>D</b>. Intelligent Prompt Routing predicts quality per request and routes between two models in the same family. Static maps and header rules can’t judge prompt difficulty.</div>
+    <div class="why">✅ <b>C</b>. A 503 means a temporary lack of service capacity. A US cross-Region inference profile spreads requests across US Regions with no extra infrastructure, and backoff with jitter handles the remaining errors. A: a quota is a permission, not a capacity reservation, and usage is already below it. B: a self-built Regional failover adds infrastructure to manage. D: rejecting more requests with 429 errors doesn't add capacity for the requests that remain.</div>
   </div>
-  <div class="src">Sources: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html">Choice state</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a></div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html">Request validation</a> · <a href="https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html">AWS WAF rate-based rules</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/scaling-throughput-best-practices.html">Bedrock throughput best practices</a></div>
 </section>
 
 <!-- 28 -->
+<section class="slide">
+  <div class="kicker">Practice · click an answer (Select TWO = click two)</div>
+  <h2>Check yourself (3/3)</h2>
+  <div class="q" data-correct="1,4">
+    <b>5.</b> A company's assistant receives coding questions, questions that include images, and general questions in free text. Each request must go to a code-specialized model, a multimodal model, or a general model on Amazon Bedrock based on its content. Any request that doesn't match a category must go to the general model. Each model call must retry on throttling and switch to a fallback model if it keeps failing. The company wants a managed, visual workflow.
+    <span class="stem">Which combination of steps will meet these requirements? (Select TWO.)</span>
+    <ul class="opts">
+      <li>A. Configure an Amazon Bedrock prompt router that contains the code, multimodal, and general models.</li>
+      <li>B. Create an AWS Step Functions workflow that classifies the request and uses a Choice state with a Default rule to branch to an InvokeModel task per model.</li>
+      <li>C. Configure API Gateway routing rules that match the request's <code>Content-Type</code> header to select the model.</li>
+      <li>D. Create an AWS Step Functions workflow that uses a Choice state with one rule per category and no Default rule.</li>
+      <li>E. Add a Retry field for throttling errors and a Catch field that moves to a fallback model state on each InvokeModel task.</li>
+    </ul>
+    <div class="why">✅ <b>B, E</b>. A classify step plus a Choice state routes on content, and the Default rule sends unmatched requests to the general model; Retry and Catch add retries and a fallback per step. A: a prompt router uses exactly two models from the same family and routes on predicted quality, not category. C: routing rules see headers, not the meaning of the question. D: without a Default rule, a request that matches no rule fails the execution.</div>
+  </div>
+  <div class="q" data-correct="0">
+    <b>6.</b> A company's English-language FAQ assistant sends every request to Amazon Nova Pro on Amazon Bedrock. Most questions are simple and could be answered well by Amazon Nova Lite. The company wants to send simple prompts to Nova Lite and complex prompts to Nova Pro to reduce cost. The company does not want to build or maintain its own classifier.
+    <span class="stem">Which solution will meet these requirements with the LEAST operational overhead?</span>
+    <ul class="opts">
+      <li>A. Configure an Amazon Bedrock prompt router with Nova Lite and Nova Pro and a response quality difference, and send requests to the router.</li>
+      <li>B. Create an AWS Step Functions workflow that classifies each prompt with a small model and uses a Choice state to select Nova Lite or Nova Pro.</li>
+      <li>C. Store a static routing table in configuration that maps each application feature to the Nova Lite or Nova Pro model ID.</li>
+      <li>D. Create a CloudWatch alarm on the InvocationLatency metric that shifts traffic to Nova Lite when latency rises.</li>
+    </ul>
+    <div class="why">✅ <b>A</b>. Intelligent Prompt Routing predicts response quality per request and routes between two models in the same family, and it is optimized for English prompts – no classifier to build. B: works, but the company would build and maintain the classifier step. C: a static map can't judge the difficulty of each prompt. D: latency alarms react to model health, not to prompt complexity.</div>
+  </div>
+  <div class="src">Sources: <a href="https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html">Choice state</a> · <a href="https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html">Step Functions error handling</a> · <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html">Intelligent prompt routing</a></div>
+</section>
+
+<!-- 29 -->
 <section class="slide">
   <div class="kicker">Summary</div>
   <h2>Key takeaways</h2>
@@ -887,13 +904,21 @@
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
   });
   document.querySelectorAll('.q').forEach((q) => {
-    const correct = Number(q.dataset.correct);
-    q.querySelectorAll('.opts li').forEach((li, idx) => {
+    const correct = q.dataset.correct.split(',').map(Number);
+    const items = q.querySelectorAll('.opts li');
+    const picked = new Set();
+    items.forEach((li, idx) => {
       li.onclick = () => {
-        if (q.classList.contains('answered')) return;
+        if (q.classList.contains('answered') || picked.has(idx)) return;
+        picked.add(idx);
+        li.classList.add('picked');
+        if (picked.size < correct.length) return;
         q.classList.add('answered');
-        li.classList.add(idx === correct ? 'correct' : 'wrong');
-        q.querySelectorAll('.opts li')[correct].classList.add('correct');
+        items.forEach((el, k) => {
+          el.classList.remove('picked');
+          if (correct.includes(k)) el.classList.add('correct');
+          else if (picked.has(k)) el.classList.add('wrong');
+        });
       };
     });
   });
